@@ -13,3 +13,18 @@ test('komut imzası gidip gelir', () => {
   const k = anahtarUret(), g = { komut: 'ac', hedef: 'x', meydanOkuma: 'm', sira: 1, veri: {} }
   assert.deepEqual(komutCoz(komutYap(g, k.gizli), k.acik), { t: 'komut', ...g })
 })
+
+import { kasaKilitle, kasaAc, gizliGecerli } from '../src/tahta/kasa.js'
+test('kasa: parolayla gidip gelir, yanlış parola reddedilir', async () => {
+  const k = anahtarUret()
+  const j = await kasaKilitle(k.gizli, 'gizli-parola')
+  assert.ok(!j.includes(k.gizli))
+  assert.equal(await kasaAc(j, 'gizli-parola'), k.gizli)
+  await assert.rejects(() => kasaAc(j, 'yanlis'), /parola/)
+  await assert.rejects(() => kasaAc('{bozuk', 'x'))
+})
+test('gizliGecerli', () => {
+  assert.equal(gizliGecerli(anahtarUret().gizli), true)
+  assert.equal(gizliGecerli(anahtarUret().acik), false)
+  assert.equal(gizliGecerli('???'), false)
+})
