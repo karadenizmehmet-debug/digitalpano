@@ -1,6 +1,6 @@
 // Çoklu okul: adres yolu -> okul, okul -> ayar belgesi. Pano (Windows 7 / Chrome 109) de bunu yükler; yeni JS özelliği kullanma.
 const TR = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' }
-export const RESERVED = ['assets', 'panel', 'api', 'emoji']
+export const RESERVED = ['assets', 'panel', 'api', 'emoji', 'ac']
 
 // "Karahüyük Ali Akkanat Ortaokulu" -> "karahuyuk-ali-akkanat-ortaokulu"
 export const slugify = (s) => String(s || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()

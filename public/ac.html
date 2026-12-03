@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- Tahta Kilit — öğretmen kodu. Mehmet Karadeniz, 2026-2027 -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="author" content="Mehmet Karadeniz, 2026-2027">
+<title>Tahta Kilidi Aç</title>
+<link rel="manifest" href="ac.webmanifest">
+<style>
+:root { --bg: #f4f6fb; --kart: #fff; --yazi: #172033; --soluk: #64708a; --vurgu: #1e3a8a; --cizgi: #dde3ef }
+[data-tema="koyu"] { --bg: #0c1220; --kart: #151d31; --yazi: #e8eefc; --soluk: #93a0bd; --vurgu: #3b5bdb; --cizgi: #24304b }
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif }
+header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--vurgu); color: #fff }
+header b { flex: 1; font-size: 18px }
+header small { opacity: .75; font-weight: 600; margin-left: 6px; font-size: 12px }
+header button { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 38px; height: 38px; border-radius: 10px; font-size: 18px }
+main { max-width: 420px; margin: 0 auto; padding: 18px 16px 40px }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 18px; margin-bottom: 14px }
+label { display: block; font-weight: 600; margin-bottom: 6px }
+#pin { width: 100%; font-size: 24px; letter-spacing: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi); text-align: center }
+.satir { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--soluk); font-size: 14px; font-weight: 400 }
+.ana { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 14px; background: var(--vurgu); color: #fff; font-size: 18px; font-weight: 700 }
+#kod { font-size: 56px; font-weight: 800; letter-spacing: 8px; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 }
+.ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
+.hata { color: #d9480f; text-align: center; margin: 0 }
+[hidden] { display: none !important }
+</style>
+</head>
+<body>
+<header><b>Tahta Kilidi <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz">🌙</button><button id="paylas" type="button" title="Paylaş">🔗</button></header>
+<main>
+  <div id="bozuk" class="kart" hidden><p class="hata">Bu sayfa tahtadaki QR okutularak açılır. Tahtadaki "Öğretmen kodu" düğmesine basıp QR'ı telefon kamerasıyla okutun.</p></div>
+  <div id="giris" class="kart" hidden>
+    <p class="ipucu">Tahta: <b id="tahta"></b></p>
+    <label for="pin" style="margin-top:12px">Okul PIN'i</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+    <label class="satir"><input id="hatirla" type="checkbox"> Bu telefonda hatırla</label>
+    <button id="hesapla" class="ana" type="button">Kodu göster</button>
+  </div>
+  <div id="sonuc" class="kart" hidden>
+    <p class="ipucu">Tahtadaki tuş takımına yazın</p>
+    <div id="kod"></div>
+    <p class="ipucu">Kod yalnızca bu QR için geçerli. Yanlış yazılırsa QR yenilenir, tekrar okutun.</p>
+  </div>
+  <p id="not" class="ipucu"></p>
+</main>
+<script type="module">
+import { adresCoz, kodHesapla } from './ac-kod.js'
+const SURUM = 'v1.0'
+const $ = (s) => document.getElementById(s)
+$('surum').textContent = SURUM
+const temaUygula = (t) => { document.documentElement.dataset.tema = t; $('tema').textContent = t === 'koyu' ? '☀️' : '🌙' }
+let tema = 'acik'
+try { tema = localStorage.getItem('ac-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik') } catch (e) {}
+temaUygula(tema)
+$('tema').onclick = () => { tema = tema === 'koyu' ? 'acik' : 'koyu'; temaUygula(tema); try { localStorage.setItem('ac-tema', tema) } catch (e) {} }
+$('paylas').onclick = async () => {
+  const url = location.origin + location.pathname
+  if (navigator.share) { try { await navigator.share({ title: 'Tahta Kilidi', url: url }) } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(url); $('not').textContent = 'Adres kopyalandı' } catch (e) {} }
+}
+const a = adresCoz(location.hash)
+if (!a) $('bozuk').hidden = false
+else {
+  $('giris').hidden = false
+  $('tahta').textContent = a.t
+  try { const p = localStorage.getItem('ac-pin'); if (p) { $('pin').value = p; $('hatirla').checked = true } } catch (e) {}
+  const goster = async () => {
+    const pin = $('pin').value.trim()
+    if (!/^\d{4,8}$/.test(pin)) { $('not').textContent = 'PIN 4–8 rakam olmalı.'; return }
+    try { if ($('hatirla').checked) localStorage.setItem('ac-pin', pin); else localStorage.removeItem('ac-pin') } catch (e) {}
+    $('not').textContent = ''
+    $('kod').textContent = await kodHesapla(pin, a.t, a.n)
+    $('sonuc').hidden = false
+  }
+  $('hesapla').onclick = goster
+  $('pin').onkeydown = (e) => { if (e.key === 'Enter') goster() }
+  if ($('pin').value) goster()
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})
+</script>
+</body>
+</html>

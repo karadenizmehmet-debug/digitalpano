@@ -1,0 +1,10 @@
+{
+  "name": "Tahta Kilidi Aç",
+  "short_name": "Tahta Kilidi",
+  "start_url": "ac",
+  "scope": "ac",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1e3a8a",
+  "author": "Mehmet Karadeniz, 2026-2027"
+}
