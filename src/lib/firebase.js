@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { cfgIdOf, imageRefs, okulFromPath, replaceRefs } from './okul.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromServer, deleteDoc } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
 // Web yapılandırması gizli değildir (güvenlik Firestore kurallarındadır).
@@ -108,7 +108,11 @@ export const onUser = (cb) => onAuthStateChanged(auth, cb)
 const imgCache = new Map()
 export async function loadImage(id) {
   if (imgCache.has(id)) return imgCache.get(id)
-  const s = await getDoc(doc(db, 'images', id))
+  // Görsel kimlikleri değişmez (yeni görsel = yeni kimlik): önce yerel önbellek, yoksa sunucu.
+  // Böylece gece yenilemesinde görseller tekrar okunmaz, Firestore kotası harcanmaz.
+  let s = null
+  try { s = await getDocFromCache(doc(db, 'images', id)) } catch (e) { s = null }
+  if (!s || !s.exists()) s = await getDoc(doc(db, 'images', id))
   const v = s.exists() ? s.data().src : ''
   imgCache.set(id, v)
   return v
