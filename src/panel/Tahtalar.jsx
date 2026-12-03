@@ -299,8 +299,8 @@ function DavetGoster({ d, kapat, say }) {
   const [qr, setQr] = useState(null)
   useEffect(() => { QRCode.toDataURL(d.adres, { margin: 1, width: 260 }).then(setQr, () => {}) }, [d.adres])
   const paylas = async () => {
-    const metin = d.ad + ' için tahta kilidi bağlantısı (yalnız size özel, bir kez açılır):\n' + d.adres
-    if (navigator.share) { try { await navigator.share({ title: 'Tahta kilidi', text: metin }) } catch (e) {} } else { try { await navigator.clipboard.writeText(metin); say('Kopyalandı ✓') } catch (e) {} }
+    const metin = d.ad + ' için Kilit-Pano bağlantısı (yalnız size özel, bir kez açılır):\n' + d.adres
+    if (navigator.share) { try { await navigator.share({ title: 'Kilit-Pano', text: metin }) } catch (e) {} } else { try { await navigator.clipboard.writeText(metin); say('Kopyalandı ✓') } catch (e) {} }
   }
   return (
     <div className="p-fld"><label>🔗 {d.ad} için davet bağlantısı</label>

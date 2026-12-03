@@ -1,6 +1,6 @@
 {
-  "name": "Tahta Kilidi Aç",
-  "short_name": "Tahta Kilidi",
+  "name": "Kilit-Pano",
+  "short_name": "Kilit-Pano",
   "start_url": "ac",
   "scope": "ac",
   "display": "standalone",

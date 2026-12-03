@@ -21,7 +21,7 @@ temaUygula(tema)
 $('tema').onclick = () => { tema = tema === 'koyu' ? 'acik' : 'koyu'; temaUygula(tema); try { localStorage.setItem('ac-tema', tema) } catch (e) {} }
 $('paylas').onclick = async () => {
   const url = location.origin + location.pathname
-  if (navigator.share) { try { await navigator.share({ title: 'Tahta Kilidi', url: url }) } catch (e) {} } else { try { await navigator.clipboard.writeText(url); not('Adres kopyalandı') } catch (e) {} }
+  if (navigator.share) { try { await navigator.share({ title: 'Kilit-Pano', url: url }) } catch (e) {} } else { try { await navigator.clipboard.writeText(url); not('Adres kopyalandı') } catch (e) {} }
 }
 
 function kimlikYukle() {
