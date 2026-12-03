@@ -9,7 +9,7 @@ const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-const goster = (id) => ['bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id })
+const goster = (id) => ['ana-ekran', 'bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id })
 const not = (m) => { $('not').textContent = m || '' }
 
 // Başlık: sürüm, gece/gündüz, paylaş
@@ -132,12 +132,82 @@ async function davetIsle(k, kod) {
   } catch (e) { yaz('İnternet yok', 'İnternete bağlanınca bu bağlantıyı yeniden açın.') }
 }
 
+// Ana ekran (adressiz açılış, ör. ana ekran simgesi): sayfanın kendi QR okuyucusu ve kısa kodla açma.
+function anaEkran(k) {
+  goster('ana-ekran')
+  const kayitli = Object.keys(k.okullar).map((o) => k.okullar[o]).filter((o) => o.durum === 'onayli')
+  $('ana-kim').textContent = kayitli.length ? 'Kayıtlı: ' + kayitli.map((o) => o.ad).join(', ') : 'Bu telefon henüz kayıtlı değil. Tahtadaki QR\'ı okutun ya da davet bağlantınızı açın.'
+  $('qr-ac').onclick = () => qrOkut()
+  $('kisa-ac').onclick = () => kisaIle(k)
+  $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }
+}
+
+// Kamerası QR okumayan telefon: tahtadaki 6 haneli kodla yedek hatta tahtanın QR bilgisini iste.
+async function kisaIle(k) {
+  const kod = $('kisa-kod').value.replace(/\D/g, '')
+  if (kod.length !== 6) return not('Tahtadaki 6 haneli kodu yazın.')
+  $('kisa-ac').disabled = true; not('Tahta aranıyor…')
+  const kutu = 'ogr-' + rastgeleKimlik(8), dur = new AbortController(), z = setTimeout(() => dur.abort(), 12000)
+  try {
+    const cevap = fetch(ROLE + kutu, { signal: dur.signal, cache: 'no-store' }).then((r) => r.json())
+    fetch(ROLE + 'kisa-' + kod, { method: 'POST', signal: dur.signal, body: JSON.stringify({ kimden: kutu, m: { t: 'kisa-merhaba' } }) }).catch(() => {})
+    const m = (await cevap).m
+    const q = m && m.t === 'kisa-bilgi' && m.qr
+    const a = q && adresCoz('#t=' + encodeURIComponent(q.t) + '&n=' + encodeURIComponent(q.n) + '&p=' + encodeURIComponent(q.p) + '&o=' + encodeURIComponent(q.o))
+    if (!a) throw new Error('bilgi')
+    not(''); basla(k, a)
+  } catch (e) { not(navigator.onLine ? 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.' : 'İnternet yok. Kodla açmak için internet gerekir.') }
+  finally { clearTimeout(z); dur.abort(); $('kisa-ac').disabled = false }
+}
+
+// Sayfanın kendi QR okuyucusu: önce tarayıcının BarcodeDetector'ı, yoksa jsQR (yalnız gerekince indirilir).
+let akis = null
+function tarayiciKapat() { if (akis) akis.getTracks().forEach((t) => t.stop()); akis = null; $('tarayici').hidden = true }
+$('tarayici-kapat').onclick = tarayiciKapat
+async function qrOkut() {
+  try { akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }) } catch (e) { return not('Kamera açılamadı. İzin verin ya da 6 haneli kodu kullanın.') }
+  const v = $('video'); v.srcObject = akis; $('tarayici').hidden = false; $('tarayici-not').textContent = 'QR\'ı çerçeveye getirin'
+  await v.play().catch(() => {})
+  let bul
+  if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats().catch(() => [])).indexOf('qr_code') >= 0) {
+    const d = new window.BarcodeDetector({ formats: ['qr_code'] })
+    bul = async () => { const r = await d.detect(v); return r[0] && r[0].rawValue }
+  } else {
+    const jsQR = (await import('jsqr')).default, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+    bul = async () => {
+      if (!v.videoWidth) return null
+      c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0)
+      const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+      return r && r.data
+    }
+  }
+  while (akis) {
+    let metin = null
+    try { metin = await bul() } catch (e) {}
+    if (metin) {
+      let u = null
+      try { u = new URL(metin) } catch (e) {}
+      if (u && u.origin === location.origin && /\/ac$/.test(u.pathname) && (adresCoz(u.hash) || davetKoduCoz(u.hash))) { tarayiciKapat(); location.hash = u.hash; return }
+      $('tarayici-not').textContent = 'Bu bir Kilit-Pano QR\'ı değil'
+    }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+}
+
+// Ana ekrana ekleme önerisi (Android: tarayıcının kurulum penceresi; iPhone: Paylaş → Ana Ekrana Ekle).
+let kurOlayi = null
+const kurulu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); kurOlayi = e; if (!kurulu()) $('kur-kutu').hidden = false })
+$('kur').onclick = async () => { if (!kurOlayi) return; kurOlayi.prompt(); await kurOlayi.userChoice.catch(() => {}); kurOlayi = null; $('kur-kutu').hidden = true }
+if (/iPhone|iPad/.test(navigator.userAgent) && !kurulu()) { $('kur-kutu').hidden = false; $('kur').hidden = true; $('kur-ipucu').textContent = 'Ana ekrana eklemek için: Safari\'de Paylaş (□↑) → Ana Ekrana Ekle.' }
+
 const kimlik = kimlikYukle()
 const davetKodu = davetKoduCoz(location.hash)
 const adres = adresCoz(location.hash)
 if (davetKodu) davetIsle(kimlik, davetKodu)
-else if (!adres) goster('bozuk')
-else basla(kimlik, adres)
+else if (adres) basla(kimlik, adres)
+else if (!location.hash || location.hash === '#') anaEkran(kimlik)
+else goster('bozuk')
 // Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
 window.addEventListener('hashchange', () => location.reload())
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})

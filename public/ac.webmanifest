@@ -6,5 +6,18 @@
   "display": "standalone",
   "background_color": "#f4f6fb",
   "theme_color": "#1e3a8a",
-  "author": "Mehmet Karadeniz, 2026-2027"
+  "author": "Mehmet Karadeniz, 2026-2027",
+  "icons": [
+    {
+      "src": "ac-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ac-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

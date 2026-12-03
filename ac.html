@@ -8,6 +8,8 @@
 <meta name="author" content="Mehmet Karadeniz, 2026-2027">
 <title>Kilit-Pano</title>
 <link rel="manifest" href="ac.webmanifest">
+<link rel="icon" href="ac-192.png">
+<link rel="apple-touch-icon" href="ac-192.png">
 <style>
 :root { --bg: #f4f6fb; --kart: #fff; --yazi: #172033; --soluk: #64708a; --vurgu: #1e3a8a; --cizgi: #dde3ef }
 [data-tema="koyu"] { --bg: #0c1220; --kart: #151d31; --yazi: #e8eefc; --soluk: #93a0bd; --vurgu: #3b5bdb; --cizgi: #24304b }
@@ -31,13 +33,34 @@ input[type=text] { width: 100%; font-size: 18px; padding: 12px; border-radius: 1
 .ikinci { width: 100%; margin-top: 10px; padding: 12px; border: 1px solid var(--cizgi); border-radius: 14px; background: transparent; color: var(--yazi); font-size: 16px }
 .buyuk { font-size: 26px; font-weight: 800; text-align: center; margin: 4px 0 }
 .tamam { color: #2b8a3e }
+#kisa-kod { width: 100%; font-size: 30px; letter-spacing: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi); text-align: center; font-variant-numeric: tabular-nums }
+#tarayici { position: fixed; inset: 0; z-index: 9; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px }
+#tarayici video { width: 100%; max-width: 480px; max-height: 70vh; object-fit: cover }
+#tarayici p { color: #fff; margin: 0 }
+#tarayici button { padding: 12px 22px; border: 0; border-radius: 12px; background: #fff; color: #000; font-size: 16px; font-weight: 700 }
 .imza{text-align:center;font-size:11px;letter-spacing:.5px;opacity:.45;margin-top:24px}
 </style>
 </head>
 <body>
 <header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz">🌙</button><button id="paylas" type="button" title="Paylaş">🔗</button></header>
 <main>
-  <div id="bozuk" class="kart" hidden><p class="hata">Bu sayfa tahtadaki QR okutularak açılır. Tahtadaki "Öğretmen kodu" düğmesine basıp QR'ı telefon kamerasıyla okutun.</p></div>
+  <div id="ana-ekran" class="kart" hidden>
+    <p class="ipucu" id="ana-kim"></p>
+    <button id="qr-ac" class="ana" type="button">📷 QR okut</button>
+    <p class="ipucu" style="margin-top:16px">Kamera okumuyorsa tahtada QR'ın altındaki 6 haneli kodu yazın:</p>
+    <input id="kisa-kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
+    <button id="kisa-ac" class="ikinci" type="button">⌨️ Kodla aç</button>
+  </div>
+  <div id="kur-kutu" class="kart" hidden>
+    <p class="ipucu" id="kur-ipucu">Her seferinde kolayca açmak için Kilit-Pano'yu ana ekrana ekleyin.</p>
+    <button id="kur" class="ikinci" type="button">📲 Ana ekrana ekle</button>
+  </div>
+  <div id="tarayici" hidden>
+    <video id="video" playsinline muted></video>
+    <p id="tarayici-not">QR'ı çerçeveye getirin</p>
+    <button id="tarayici-kapat" type="button">Vazgeç</button>
+  </div>
+  <div id="bozuk" class="kart" hidden><p class="hata">Bu bağlantı geçersiz. Tahtadaki QR'ı yeniden okutun.</p></div>
   <div id="basvuru" class="kart" hidden>
     <p class="ipucu">İlk kullanım: bu telefonu tanıtın. Yönetici onaylayınca tahtaları QR ile açabilirsiniz.</p>
     <label for="ad" style="margin-top:12px">Ad Soyad</label>

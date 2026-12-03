@@ -71,6 +71,14 @@ export const qrAdresi = (tahtaId, nonce, peerId, okul) =>
   'https://digitalpano-84947.web.app/ac#t=' + encodeURIComponent(tahtaId) + '&n=' + encodeURIComponent(nonce) +
   '&p=' + encodeURIComponent(peerId) + '&o=' + encodeURIComponent(okul)
 
+// Kısa tahta kodu (6 hane): kamerası QR okumayan telefon için QR'ın yerine geçer. QR'daki nonce'tan türer,
+// nonce değişince değişir. Telefon bu kodla yedek hatta 'kisa-<kod>' kutusuna yazar, tahta QR bilgisini döner.
+export async function kisaKod(nonce) {
+  const h = new Uint8Array(await subtle().digest('SHA-256', enc.encode('kisa|' + nonce)))
+  const sayi = h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]
+  return String(sayi % 1000000).padStart(6, '0')
+}
+
 // Başvuru parmak izi: öğretmenin telefonunda ve panelde aynı görünür; Mehmet yüz yüze karşılaştırıp onaylar.
 export async function parmakIzi(imzaAcik) {
   const h = new Uint8Array(await subtle().digest('SHA-256', enc.encode(String(imzaAcik))))

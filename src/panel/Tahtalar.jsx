@@ -313,7 +313,7 @@ function DavetGoster({ d, kapat, say }) {
 
 function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
   const [mesgul, setMesgul] = useState(false), [izler, setIzler] = useState({})
-  const [davetAd, setDavetAd] = useState(''), [yeniDavet, setYeniDavet] = useState(null), [bekleyenDavet, setBekleyenDavet] = useState(new Set())
+  const [davetAd, setDavetAd] = useState(''), [yeniDavet, setYeniDavet] = useState(null), [bekleyenDavet, setBekleyenDavet] = useState(new Set()), [acik, setAcik] = useState(null)
   useEffect(() => listenDavetler(setBekleyenDavet, (e) => say('Davetler okunamadı: ' + e)), [])
   // Davetle ekle: numara + anahtarlar panelde; kayıt basvurular'a, şifreli paket davetler'e.
   const davetEt = async (ad, eski) => {
@@ -327,7 +327,7 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
       const d = await davetOlustur({ ad, okul, no, gizli: k.gizli, ana: k.ana[okul] })
       await davetYaz(d.id, d.belge)
       if (eski) {
-        await basvuruGuncelle(eski.id, { no, imzaAcik: d.kayit.imzaAcik, davetId: d.id, karar: d.kayit.karar })
+        await basvuruGuncelle(eski.id, { no, imzaAcik: d.kayit.imzaAcik, davet: true, davetId: d.id, karar: d.kayit.karar })
         if (eski.davetId) await davetSil(eski.davetId).catch(() => {})
       } else await basvuruOlustur('davet-' + d.id.slice(0, 24), d.kayit)
       setYeniDavet({ ad, adres: d.adres }); setDavetAd('')
@@ -377,9 +377,13 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
           <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button><button className="p-danger" onClick={() => reddet(b)}>Reddet</button></div>
         </div>))}
       {onayli.map((b) => (
-        <div key={b.id} className="p-fld"><label>{b.davet && bekleyenDavet.has(b.davetId) ? '📨' : '✅'} {b.ad} <small>· no {b.no}{b.davet ? (bekleyenDavet.has(b.davetId) ? ' · davet henüz açılmadı' : ' · davetle') : ''}</small></label>
-          <div className="p-btns">{b.davet && <button disabled={mesgul} onClick={() => confirm(b.ad + ' için yeni bağlantı oluşturulsun mu? Eski bağlantı ve onunla kurulmuş telefon çalışmaz hale gelir (yeni numara verilir).') && davetEt(b.ad, b)}>🔗 Yeni bağlantı</button>}
-            <button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div>
+        <div key={b.id} className="p-fld">
+          <button className="p-link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }} onClick={() => setAcik(acik === b.id ? null : b.id)}>
+            {b.davet && bekleyenDavet.has(b.davetId) ? '📨' : '✅'} {b.ad} <small style={{ fontWeight: 400 }}>· no {b.no}{b.davet ? (bekleyenDavet.has(b.davetId) ? ' · davet henüz açılmadı' : ' · davetle') : ''} {acik === b.id ? '▴' : '▾'}</small></button>
+          {acik === b.id && <>
+            <small>Telefonu değişti ya da tarayıcı verisi silindiyse yeni bağlantı gönderin. Eski bağlantı ve onunla kurulmuş telefon çalışmaz olur, yeni numara verilir.</small>
+            <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => confirm(b.ad + ' için yeni bağlantı oluşturulsun mu?') && davetEt(b.ad, b)}>🔗 Bağlantıyı yeniden gönder</button>
+              <button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div></>}
         </div>))}
       {!bekleyen.length && !onayli.length && <small>Bu okulda başvuru yok.</small>}
     </div>)

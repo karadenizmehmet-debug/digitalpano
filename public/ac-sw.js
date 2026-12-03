@@ -2,7 +2,7 @@
 // Kapsam /ac: yalnızca öğretmen sayfasının kendi isteklerine (aynı kaynak) bakar; panoya dokunmaz.
 const ONBELLEK = 'ac-v3'
 const kok = self.registration.scope.replace(/ac$/, '')
-const SAYFALAR = ['ac', 'ac.html', 'ac.webmanifest'].map((f) => kok + f)
+const SAYFALAR = ['ac', 'ac.html', 'ac.webmanifest', 'ac-192.png'].map((f) => kok + f)
 
 async function onYukle() {
   const c = await caches.open(ONBELLEK)

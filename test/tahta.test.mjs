@@ -190,3 +190,8 @@ test('ekranAyari: genel mod, tahtaya özel mod, başlık; esitlemeler sürüm es
   assert.deepEqual(esitlemeler({ ekranSurum: 2 }, { ekran: ekranAyari(a, 't1', 'Okul') }, {}), [['ekran-ayar', { surum: 3, mod: 'pano', baslik: 'Okul' }]])
   assert.deepEqual(esitlemeler({ ekranSurum: 3 }, { ekran: ekranAyari(a, 't1', 'Okul') }, {}), [])
 })
+
+import { kisaKod } from '../src/tahta/ogretmen.js'
+test('kısa tahta kodu tahta ile aynı (sabit örnek)', async () => {
+  assert.equal(await kisaKod('0123456789abcdef'), '913563')
+})
