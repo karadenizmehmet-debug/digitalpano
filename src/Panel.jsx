@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { AlertEditor } from './panel/Account.jsx'
 import { AnnEditor } from './panel/AnnEditor.jsx'
 import { AutoBackups } from './panel/Backups.jsx'
@@ -16,6 +16,9 @@ import Stage from './Stage.jsx'
 import { CFG_ID, fetchServerConfig, isAdmin, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
 import { minHOf, registry, wantH } from './lib/registry.js'
 import './panel.css'
+
+// Tahta Kilit ekranı yalnızca açılınca indirilir (PeerJS ve kripto kodu panel yüklemesini büyütmesin)
+const TahtalarEditor = lazy(() => import('./panel/Tahtalar.jsx').then((m) => ({ default: m.TahtalarEditor })))
 
 export default function Panel({ cfg, loaded, fresh, err }) {
   const [user, setUser] = useState(undefined), [uname, setUname] = useState('')
@@ -165,7 +168,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">📺</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v1.7.2</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v1.8</small></h1>
         <p className="p-lgs">Dijital Okul Panosu Sistemine Hoş Geldiniz</p>
         <small className="p-lgo">Devam etmek için Google hesabınızla giriş yapın.</small>
         <button className="p-gbtn" onClick={doGoogle}>
@@ -182,7 +185,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">{me && me.durum === 'red' ? '⛔' : '⏳'}</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v1.7.2</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v1.8</small></h1>
         {me === undefined ? <p className="p-lgs">Yetki kontrol ediliyor…</p>
           : me && me.durum === 'red' ? <><p className="p-lgs">Başvurunuz onaylanmadı</p><p>Panel erişimi için yöneticiyle görüşün.</p></>
           : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç →</a></p>)}</>
@@ -201,7 +204,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
   return (
     <div className="pnl">
       <div className="p-top">
-        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v1.7.2</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
+        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v1.8</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
           {mine.length > 1 ? <select className="p-okl" value={CFG_ID} onChange={(e) => { const x = schools.find((k) => k.id === e.target.value); if (x && (!dirty || confirm('Yayınlanmamış değişiklikler kaybolacak. Okul değiştirilsin mi?'))) location.href = schoolUrl(x.yol) + '#/panel' }}>
             {mine.map((x) => <option key={x.id} value={x.id}>🏫 {x.ad}</option>)}</select>
             : here && schools.length > 1 ? <small>🏫 {here.ad}</small> : null}
@@ -265,7 +268,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       )}
       {tab === 'set' && !sub && (
         <div className="p-body"><div className="p-grid">
-          {[['gen', '🏫', 'Genel ayarlar'], ['thm', '🎨', 'Tema ve renkler'], ['mods', '🧩', 'Modüller'], ['lay', '🖼️', 'Düzen'], ['sd', '📅', 'Özel günler'], ['bak', '💾', 'Yedek']].concat(admin ? [['usr', '👥', pend ? 'Kullanıcılar (' + pend + ')' : 'Kullanıcılar'], ['okl', '🏫', 'Okullar']] : []).map(([k, i, l]) => <button key={k} onClick={() => { if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) } else setSub(k); window.scrollTo(0, 0) }}><span>{i}</span>{l}</button>)}
+          {[['gen', '🏫', 'Genel ayarlar'], ['thm', '🎨', 'Tema ve renkler'], ['mods', '🧩', 'Modüller'], ['lay', '🖼️', 'Düzen'], ['sd', '📅', 'Özel günler'], ['bak', '💾', 'Yedek']].concat(admin ? [['usr', '👥', pend ? 'Kullanıcılar (' + pend + ')' : 'Kullanıcılar'], ['okl', '🏫', 'Okullar'], ['thk', '🖥️', 'Tahtalar']] : []).map(([k, i, l]) => <button key={k} onClick={() => { if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) } else setSub(k); window.scrollTo(0, 0) }}><span>{i}</span>{l}</button>)}
           <button onClick={toggleDark}><span>{dark ? '☀️' : '🌙'}</span>{dark ? 'Normal mod' : 'Koyu mod'}</button>
           <button onClick={sharePanel}><span>🔗</span>Adresi paylaş</button>
         </div></div>
@@ -395,6 +398,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       {view === 'al' && <AlertEditor draft={draft} al={draft.al} set={(al) => set({ al })} />}
       {view === 'usr' && admin && <UsersEditor list={users} schools={schools} cur={CFG_ID} say={setMsg} />}
       {view === 'okl' && admin && <SchoolsEditor schools={schools} say={setMsg} />}
+      {view === 'thk' && admin && <Suspense fallback={<div className="p-body"><p className="p-hint">Yükleniyor…</p></div>}><TahtalarEditor schools={schools} say={setMsg} /></Suspense>}
       {view === 'bak' && (
         <div className="p-body">
           <p>Ayarları dosya olarak indirip saklayabilir, gerektiğinde geri yükleyebilirsiniz.</p>

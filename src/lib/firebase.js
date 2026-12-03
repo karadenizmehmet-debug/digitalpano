@@ -115,3 +115,10 @@ export async function loadImage(id) {
 }
 export const saveImage = (id, src) => { imgCache.set(id, src); return setDoc(doc(db, 'images', id), { src }) }
 export const removeImage = (id) => { imgCache.delete(id); return deleteDoc(doc(db, 'images', id)) }
+
+// Tahta Kilit: tahta listesi (yalnızca yönetici okur/yazar). Kumanda trafiği Firestore'a gitmez.
+const tahtaRef = () => doc(db, 'yonetim', 'tahtalar')
+export const listenTahtalar = (cb, onErr) => onSnapshot(tahtaRef(),
+  (s) => cb(s.exists() && Array.isArray(s.data().tahtalar) ? s.data().tahtalar : []),
+  (e) => onErr && onErr(e.code || e.message))
+export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.parse(JSON.stringify(tahtalar)) })

@@ -20,6 +20,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if admin() || onayli();
     }
+    // Tahta Kilit: tahta listesi (ID ve tahtaların açık anahtarları). Yalnızca yönetici.
+    match /yonetim/{id} {
+      allow read, write: if admin();
+    }
     // Okul listesi: herkes okur, yalnızca yönetici ekler/siler.
     match /okullar/{id} {
       allow read: if true;

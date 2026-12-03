@@ -28,3 +28,22 @@ test('gizliGecerli', () => {
   assert.equal(gizliGecerli(anahtarUret().acik), false)
   assert.equal(gizliGecerli('???'), false)
 })
+
+import { KomutSayaci } from '../src/tahta/baglanti.js'
+import { zarfYap, zarfCoz, yeniKutu } from '../src/tahta/role.js'
+test('KomutSayaci: merhabadan meydan okuma alır, sıra artar, yeni merhaba sıfırlar', () => {
+  const s = new KomutSayaci('okul-1')
+  assert.throws(() => s.govde('ac'))
+  s.merhabaAl({ t: 'merhaba', meydanOkuma: 'm1' })
+  assert.deepEqual(s.govde('ac'), { komut: 'ac', hedef: 'okul-1', meydanOkuma: 'm1', sira: 1, veri: {} })
+  assert.equal(s.govde('kilitle', { a: 1 }).sira, 2)
+  s.merhabaAl({ t: 'merhaba', meydanOkuma: 'm2' })
+  assert.equal(s.govde('ac').sira, 1)
+})
+test('role zarfı', () => {
+  const k = yeniKutu()
+  assert.match(k, /^panel-[0-9a-f]{16}$/)
+  assert.deepEqual(zarfCoz(zarfYap('a', { t: 'x' })), { kimden: 'a', m: { t: 'x' } })
+  assert.equal(zarfCoz('bozuk'), null)
+  assert.equal(zarfCoz('{"m":1}'), null)
+})
