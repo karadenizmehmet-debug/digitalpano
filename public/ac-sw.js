@@ -1,6 +1,6 @@
 // Öğretmen sayfası çevrimdışı önbelleği. Mehmet Karadeniz, 2026-2027
 // Kapsam /ac: yalnızca öğretmen sayfasının kendi isteklerine (aynı kaynak) bakar; panoya dokunmaz.
-const ONBELLEK = 'ac-v3'
+const ONBELLEK = 'ac-v4'
 const kok = self.registration.scope.replace(/ac$/, '')
 const SAYFALAR = ['ac', 'ac.html', 'ac.webmanifest', 'ac-192.png'].map((f) => kok + f)
 

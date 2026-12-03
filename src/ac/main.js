@@ -4,7 +4,7 @@ import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgel
 import { acIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.1'
+const SURUM = 'v2.1.1'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)

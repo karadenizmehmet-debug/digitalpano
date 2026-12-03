@@ -269,6 +269,7 @@ export function TahtalarEditor({ schools, say }) {
         <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
         <div className="p-btns"><button onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}>Yedeği indir</button></div>
       </details>
+      <p className="p-hint" style={{ textAlign: 'center', fontSize: 11, lineHeight: 1.5, opacity: .6 }}><b style={{ fontSize: 13 }}>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
     </div>)
 }
 
