@@ -45,3 +45,6 @@ export async function anaParmak(anaB64) {
   const h = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(anaB64)))
   return Array.from(h.subarray(0, 8), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 }
+
+// Ed25519 gizli anahtarın (64 bayt) son 32 baytı açık anahtardır (tahtalara yazılan panel.acik).
+export const acikAnahtar = (gizliB64) => b64(b64coz(gizliB64).subarray(32))

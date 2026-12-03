@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBasvurular, basvuruGuncelle } from '../lib/firebase.js'
 import { kasaAc, kasaKilitle, gizliGecerli } from '../tahta/kasa.js'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak } from '../tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
-import { imzala } from '../tahta/imza.js'
+import { imzala, anahtarUret } from '../tahta/imza.js'
 import { sifreOzeti, parmakIzi } from '../tahta/ogretmen.js'
 
 const KASA = 'tk-anahtar'
@@ -18,16 +18,35 @@ const tarih = (t) => new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', t
 const YOL = { 'qr-internet': 'QR (internet)', 'qr-kod': 'QR kodu', yonetici: 'Yönetici şifresi', usb: 'USB', panel: 'Panel' }
 
 // 1) Anahtar kasası: bu cihazda parolayla şifreli { gizli, ana: { okul: anaAnahtar } }
-function Kasa({ onAc, say }) {
+// Panelin açık anahtarı ayarlarda tutulur: ikinci bir cihazda farklı anahtar oluşturulmasın, yanlış yedek aktarılmasın.
+function Kasa({ onAc, say, ayar }) {
   const [var_, setVar] = useState(!!kasaOku())
   const [p1, setP1] = useState(''), [p2, setP2] = useState(''), [dosya, setDosya] = useState('')
+  const [yeni, setYeni] = useState(false)
+  const parolaUygun = () => { if (p1.length < 6 || p1 !== p2) { say('Parola en az 6 karakter olmalı ve iki kez aynı yazılmalı.'); return false } return true }
+  const olustur = async () => {
+    if (!parolaUygun()) return
+    if (ayar.panelAcik) return say('Bu panelin anahtarı daha önce başka bir cihazda oluşturulmuş. O cihazdan "Anahtar yedeği"ni indirip burada "Yedekten aktar" ile yükleyin.')
+    if (!confirm('Yeni panel anahtarı oluşturulacak ve hemen bir yedek dosyası inecek. Yedeği güvenli bir yerde saklayın: kaybolursa tahtalara komut gönderemezsiniz. Devam?')) return
+    try {
+      const k = { gizli: anahtarUret().gizli, ana: {} }
+      await tahtaAyarIslem((a) => { if (a.panelAcik) throw new Error('Bu arada başka bir cihazda anahtar oluşturulmuş.'); return { ...a, panelAcik: acikAnahtar(k.gizli) } })
+      localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1))
+      indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(k))
+      setVar(true); onAc(k, p1)
+    } catch (e) { say('Oluşturulamadı: ' + (e.code || e.message)) }
+  }
   const ac = async () => { try { onAc(kasaCoz(await kasaAc(kasaOku(), p1)), p1) } catch (e) { say(e.message === 'parola' ? 'Parola yanlış.' : 'Kasa okunamadı.') } }
   const kur = async () => {
     let k
     try { k = kasaCoz(dosya) } catch (e) { return say('Dosya okunamadı.') }
     if (!gizliGecerli(k.gizli)) return say('Bu dosya panel.gizli ya da anahtar yedeği değil.')
-    if (p1.length < 6 || p1 !== p2) return say('Parola en az 6 karakter olmalı ve iki kez aynı yazılmalı.')
-    try { localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1)); setVar(true); onAc(k, p1) } catch (e) { say('Kaydedilemedi: ' + e.message) }
+    if (ayar.panelAcik && ayar.panelAcik !== acikAnahtar(k.gizli)) return say('Bu yedek bu panelin anahtarı değil. Doğru yedek dosyasını seçin.')
+    if (!parolaUygun()) return
+    try {
+      if (!ayar.panelAcik) await tahtaAyarIslem((a) => (a.panelAcik ? a : { ...a, panelAcik: acikAnahtar(k.gizli) }))
+      localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1)); setVar(true); onAc(k, p1)
+    } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   if (var_) return (
     <div className="p-card p-pad">
@@ -36,14 +55,23 @@ function Kasa({ onAc, say }) {
       <div className="p-btns"><button className="p-pri" onClick={ac}>Aç</button>
         <button className="p-danger" onClick={() => { if (confirm('Anahtar bu cihazdan silinsin mi? Yedeğiniz yoksa tahtalara bir daha komut gönderemezsiniz.')) { localStorage.removeItem(KASA); setVar(false) } }}>Bu cihazdan sil</button></div>
     </div>)
+  const ilk = !ayar.panelAcik
   return (
     <div className="p-card p-pad">
-      <div className="p-h">🔐 Panel anahtarını bu cihaza aktar</div>
-      <p className="p-hint"><b>panel.gizli</b> dosyasını ya da panelden indirdiğiniz <b>anahtar yedeğini</b> seçin. Anahtar bu cihazda parolayla şifreli durur, internete gönderilmez.</p>
-      <div className="p-fld"><label>Dosya</label><input type="file" onChange={(e) => e.target.files[0] && e.target.files[0].text().then(setDosya)} /></div>
-      <div className="p-fld"><label>Parola</label><input type="password" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
+      <div className="p-h">🔐 Panel anahtarı</div>
+      <div className="p-chips">
+        <button className={yeni ? 'p-on' : ''} onClick={() => setYeni(true)}>Yeni anahtar oluştur</button>
+        <button className={!yeni ? 'p-on' : ''} onClick={() => setYeni(false)}>Yedekten aktar</button>
+      </div>
+      {yeni
+        ? <p className="p-hint">{ilk ? 'İlk kurulum: anahtar bu cihazda oluşturulur, bir yedek dosyası iner. Diğer cihazlarınıza bu yedekle aktarırsınız.' : 'Bu panelin anahtarı zaten var. Yeni anahtar oluşturmak yerine "Yedekten aktar"ı kullanın.'}</p>
+        : <>
+          <p className="p-hint">Panelden indirdiğiniz <b>anahtar yedeğini</b> (ya da <b>panel.gizli</b>) seçin. Anahtar bu cihazda parolayla şifreli durur, internete gönderilmez.</p>
+          <div className="p-fld"><label>Dosya</label><input type="file" onChange={(e) => e.target.files[0] && e.target.files[0].text().then(setDosya)} /></div>
+        </>}
+      <div className="p-fld"><label>Bu cihaz için parola</label><input type="password" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
       <div className="p-fld"><label>Parola (tekrar)</label><input type="password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
-      <div className="p-btns"><button className="p-pri" onClick={kur}>Kaydet ve aç</button></div>
+      <div className="p-btns">{yeni ? <button className="p-pri" disabled={!ilk} onClick={olustur}>Oluştur, yedeği indir</button> : <button className="p-pri" onClick={kur}>Kaydet ve aç</button>}</div>
     </div>)
 }
 
@@ -132,7 +160,7 @@ export function TahtalarEditor({ schools, say }) {
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
   useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
-  if (!kasa) return <div className="p-body"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} /></div>
+  if (!kasa) return <div className="p-body"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></div>
 
   const kasaKaydet = async (k) => { localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), parola.current)); setKasaDurum(k) }
   const buOkul = (liste || []).filter((t) => t.okul === okul)
@@ -156,6 +184,7 @@ export function TahtalarEditor({ schools, say }) {
       <UsbAnahtar gizli={kasa.gizli} okul={okul} schools={schools} />
       <details className="p-card p-pad"><summary className="p-h">💾 Anahtar yedeği</summary>
         <p className="p-hint">Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
+        <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
         <div className="p-btns"><button onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}>Yedeği indir</button></div>
       </details>
     </div>)

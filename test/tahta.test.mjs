@@ -106,3 +106,8 @@ test('anaParmak kararlı ve kısa', async () => {
   assert.match(await anaParmak('QUFB'), /^[0-9a-f]{16}$/)
   assert.equal(await anaParmak('QUFB'), await anaParmak('QUFB'))
 })
+import { acikAnahtar } from '../src/tahta/onay.js'
+test('acikAnahtar: gizli anahtardan açık anahtar çıkar', () => {
+  const k = anahtarUret()
+  assert.equal(acikAnahtar(k.gizli), k.acik)
+})
