@@ -1,12 +1,12 @@
 // Tahta Kilit yönetimi (yalnızca yönetici). Mehmet Karadeniz, 2026-2027
 // Kumanda PeerJS / yedek hat üzerinden gider; Firestore'da yalnızca tahta listesi, ayarlar ve öğretmen başvuruları durur.
 import { useEffect, useRef, useState } from 'react'
-import { listenTahtalar, saveTahtalar, listenTahtaAyar, saveTahtaAyar, listenBasvurular, basvuruGuncelle } from '../lib/firebase.js'
+import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBasvurular, basvuruGuncelle } from '../lib/firebase.js'
 import { kasaAc, kasaKilitle, gizliGecerli } from '../tahta/kasa.js'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler } from '../tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { imzala } from '../tahta/imza.js'
-import { sifreOzeti } from '../tahta/ogretmen.js'
+import { sifreOzeti, parmakIzi } from '../tahta/ogretmen.js'
 
 const KASA = 'tk-anahtar'
 const kasaOku = () => { try { return localStorage.getItem(KASA) } catch (e) { return null } }
@@ -56,7 +56,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
     const { ayar: a, kasa: k } = son.current
-    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: a.iptal && a.iptal[t.okul] }, b.current.tur)
+    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: a.iptal && a.iptal[t.okul] }, t)
     if (!l.length) return
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
@@ -98,7 +98,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
   return (
     <div className="p-card p-pad">
       <b>{nokta} {t.ad} {d.kilitli === true ? '🔒' : d.kilitli === false ? '🔓' : ''}</b>
-      <small>{d.durum}{d.yol ? ' · ' + d.yol : ''}{d.surum ? ' · v' + d.surum : ''}{d.anaVar === false ? ' · ana anahtar yok (doğrudan bağlanınca yüklenir)' : ''}{d.ilerleme != null ? ' · gönderiliyor %' + d.ilerleme : ''}</small>
+      <small>{d.durum}{d.yol ? ' · ' + d.yol : ''}{d.surum ? ' · v' + d.surum : ''}{d.anaVar === false ? (t.yardimciAcik ? ' · ana anahtar yükleniyor' : ' · ana anahtar yok (kurulum bilgisinde kutu anahtarı eksik)') : ''}{d.ilerleme != null ? ' · gönderiliyor %' + d.ilerleme : ''}</small>
       <div className="p-btns">
         <button onClick={() => kom('kilitle')}>🔒 Kilitle</button>
         <button onClick={() => kom('ac')}>🔓 Aç</button>
@@ -150,7 +150,7 @@ export function TahtalarEditor({ schools, say }) {
       {liste === null ? <p className="p-hint">Liste yükleniyor…</p> : !buOkul.length && <p className="p-hint">Bu okulda kayıtlı tahta yok. Aşağıdan ekleyin.</p>}
       {!!buOkul.length && <div className="p-btns"><button onClick={() => herkese('kilitle')}>🔒 Hepsini kilitle</button><button onClick={() => herkese('ac')}>🔓 Hepsini aç</button></div>}
       {buOkul.map((t) => <TahtaKart key={t.id} t={t} kasa={kasa} ayar={ayar} adlar={adlar} say={say} kayit={kayit} sil={(id) => kaydet(liste.filter((x) => x.id !== id))} />)}
-      <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} ayar={ayar} basvurular={basvurular} say={say} />
+      <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />
       <TahtaEkle okul={okul} liste={liste || []} kaydet={kaydet} say={say} />
       <YoneticiSifre ayar={ayar} say={say} />
       <UsbAnahtar gizli={kasa.gizli} okul={okul} schools={schools} />
@@ -162,21 +162,35 @@ export function TahtalarEditor({ schools, say }) {
 }
 
 // 4) Öğretmen başvuruları ve onaylı öğretmenler
-function Ogretmenler({ okul, kasa, kasaKaydet, ayar, basvurular, say }) {
-  const [mesgul, setMesgul] = useState(false)
+// Onaydan önce panelde görünen parmak izi öğretmenin telefonundakiyle yüz yüze karşılaştırılır
+// (QR'ı her öğrenci görebildiği için başkası öğretmen adıyla başvurabilir).
+function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
+  const [mesgul, setMesgul] = useState(false), [izler, setIzler] = useState({})
   const buOkul = basvurular.filter((b) => b.okul === okul).sort((a, b) => (a.zaman || 0) - (b.zaman || 0))
   const bekleyen = buOkul.filter((b) => b.durum === 'bekliyor'), onayli = buOkul.filter((b) => b.durum === 'onayli')
+  useEffect(() => { let iptal = false; Promise.all(bekleyen.map((b) => parmakIzi(b.imzaAcik).then((p) => [b.id, p]))).then((l) => { if (!iptal) setIzler(Object.fromEntries(l)) }); return () => { iptal = true } }, [bekleyen.map((b) => b.id).join()])
   const onayla = async (b) => {
+    const iz = await parmakIzi(b.imzaAcik)
+    if (!confirm(b.ad + ' onaylansın mı?\n\nÖğretmenin telefonundaki kod: ' + iz + '\nBu kodu öğretmenin kendi telefonunda gördünüz mü?')) return
     setMesgul(true)
     try {
-      let k = kasa
-      if (!k.ana[okul]) {
-        k = { ...k, ana: { ...k.ana, [okul]: b64(rastgele(32)) } }
+      // Okul ana anahtarı: yoksa oluştur. Başka cihazda oluşturulmuşsa o cihazdaki yedek gerekir (iki farklı anahtar olmasın).
+      let k = kasa, yeniAna = null
+      if (!k.ana[okul]) yeniAna = b64(rastgele(32))
+      let no = 0
+      await tahtaAyarIslem(async (a) => {
+        const kayitli = a.anaParmak && a.anaParmak[okul]
+        const ana = yeniAna || k.ana[okul]
+        const iz = await anaParmak(ana)
+        if (kayitli && kayitli !== iz) throw new Error(yeniAna ? 'Bu okulun ana anahtarı başka bir cihazda oluşturulmuş. O cihazdan anahtar yedeğini indirip bu cihaza yükleyin.' : 'Bu cihazdaki ana anahtar okulun kayıtlı anahtarından farklı. Doğru anahtar yedeğini yükleyin.')
+        no = sonrakiNo(a, okul)
+        return { ...a, sonNo: { ...(a.sonNo || {}), [okul]: no }, anaParmak: { ...(a.anaParmak || {}), [okul]: iz } }
+      })
+      if (yeniAna) {
+        k = { ...k, ana: { ...k.ana, [okul]: yeniAna } }
         await kasaKaydet(k)
-        say('Bu okul için ana anahtar oluşturuldu. Anahtar yedeğini yeniden indirin; tahtalara doğrudan bağlanınca yüklenir.')
+        say('Bu okul için ana anahtar oluşturuldu. Anahtar yedeğini yeniden indirin.')
       }
-      const no = sonrakiNo(ayar, okul)
-      await saveTahtaAyar({ ...ayar, sonNo: { ...(ayar.sonNo || {}), [okul]: no } })
       const { paket } = await onayPaketi({ basvuru: b, okul, no, gizli: k.gizli, ana: k.ana[okul] })
       await basvuruGuncelle(b.id, { durum: 'onayli', no, paket, karar: Date.now() })
       say(b.ad + ' onaylandı (no ' + no + ') ✓')
@@ -186,9 +200,12 @@ function Ogretmenler({ okul, kasa, kasaKaydet, ayar, basvurular, say }) {
   const reddet = (b) => basvuruGuncelle(b.id, { durum: 'red', karar: Date.now() }).then(() => say('Reddedildi.'), (e) => say('Olmadı: ' + (e.code || e.message)))
   const iptal = async (b) => {
     if (!confirm(b.ad + ' için erişim kapatılsın mı? Telefonu artık tahtaları açamaz (tahtalar bağlanınca uygulanır).')) return
-    const eski = (ayar.iptal && ayar.iptal[okul]) || { surum: 0, nolar: [] }
     try {
-      await saveTahtaAyar({ ...ayar, iptal: { ...(ayar.iptal || {}), [okul]: { surum: eski.surum + 1, nolar: eski.nolar.concat(b.no) } } })
+      await tahtaAyarIslem((a) => {
+        const eski = (a.iptal && a.iptal[okul]) || { surum: 0, nolar: [] }
+        if (eski.nolar.indexOf(b.no) >= 0) return a
+        return { ...a, iptal: { ...(a.iptal || {}), [okul]: { surum: eski.surum + 1, nolar: eski.nolar.concat(b.no) } } }
+      })
       await basvuruGuncelle(b.id, { durum: 'iptal', karar: Date.now() })
       say(b.ad + ' iptal edildi. Bağlı tahtalara gönderiliyor.')
     } catch (e) { say('Olmadı: ' + (e.code || e.message)) }
@@ -196,9 +213,9 @@ function Ogretmenler({ okul, kasa, kasaKaydet, ayar, basvurular, say }) {
   return (
     <div className="p-card p-pad">
       <div className="p-h">👩‍🏫 Öğretmenler {bekleyen.length ? '(' + bekleyen.length + ' bekliyor)' : ''}</div>
-      <p className="p-hint">Öğretmen tahtadaki QR'ı ilk kez okutunca ad soyadıyla başvurur. Onayladığınız öğretmen bu okulun tahtalarını QR ile açar.</p>
+      <p className="p-hint">Öğretmen tahtadaki QR'ı ilk kez okutunca ad soyadıyla başvurur. Onaylamadan önce öğretmenin telefonunda görünen kodu buradaki kodla yüz yüze karşılaştırın.</p>
       {bekleyen.map((b) => (
-        <div key={b.id} className="p-fld"><label>⏳ {b.ad}</label><small>{tarih(b.zaman)}</small>
+        <div key={b.id} className="p-fld"><label>⏳ {b.ad} · <code>{izler[b.id] || '…'}</code></label><small>{tarih(b.zaman)}</small>
           <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button><button className="p-danger" onClick={() => reddet(b)}>Reddet</button></div>
         </div>))}
       {onayli.map((b) => (
@@ -214,14 +231,14 @@ function TahtaEkle({ okul, liste, kaydet, say }) {
   const ekle = () => {
     let k
     try { k = JSON.parse(metin) } catch (e) { return say('Tahtanın kurulum sonunda verdiği metni yapıştırın.') }
-    if (!k || !k.tahtaId || !k.peerId || !acikGecerli(k.acikAnahtar)) return say('Eksik bilgi: tahtaId, peerId, acikAnahtar gerekli.')
+    if (!k || !k.tahtaId || !k.peerId || !acikGecerli(k.acikAnahtar) || !acikGecerli(k.yardimciAcik)) return say('Eksik bilgi: tahtaId, peerId, acikAnahtar, yardimciAcik gerekli.')
     if (liste.some((t) => t.id === k.tahtaId)) return say('Bu tahta zaten listede.')
-    kaydet(liste.concat({ id: k.tahtaId, okul, ad: k.ad || k.tahtaId, peerId: k.peerId, acikAnahtar: k.acikAnahtar }))
+    kaydet(liste.concat({ id: k.tahtaId, okul, ad: k.ad || k.tahtaId, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik }))
     setMetin('')
   }
   return (
     <details className="p-card p-pad"><summary className="p-h">➕ Tahta ekle</summary>
-      <div className="p-fld"><label>Kurulum bilgisi (JSON)</label><textarea rows={3} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder='{"tahtaId":"…","peerId":"…","acikAnahtar":"…","ad":"6-A"}' /></div>
+      <div className="p-fld"><label>Kurulum bilgisi (JSON)</label><textarea rows={3} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder='{"tahtaId":"…","peerId":"…","acikAnahtar":"…","yardimciAcik":"…","ad":"6-A"}' /></div>
       <div className="p-btns"><button className="p-pri" onClick={ekle}>Seçili okula ekle</button></div>
     </details>)
 }
@@ -230,16 +247,15 @@ const acikGecerli = (s) => { try { return atob(String(s)).length === 32 } catch 
 function YoneticiSifre({ ayar, say }) {
   const [s1, setS1] = useState(''), [s2, setS2] = useState('')
   const kaydet = async () => {
-    if (!/^\d{8,12}$/.test(s1) || s1 !== s2) return say('Şifre 8–12 rakam olmalı ve iki kez aynı yazılmalı.')
-    const tuz = b64(rastgele(16))
-    const eski = (ayar.yonetici && ayar.yonetici.surum) || 0
-    try { await saveTahtaAyar({ ...ayar, yonetici: { surum: eski + 1, tuz, ozet: await sifreOzeti(s1, tuz) } }); setS1(''); setS2(''); say('Yönetici şifresi kaydedildi. Tahtalara doğrudan bağlanınca yüklenir.') }
+    if (!/^\d{10,12}$/.test(s1) || s1 !== s2) return say('Şifre 10–12 rakam olmalı ve iki kez aynı yazılmalı.')
+    const tuz = b64(rastgele(16)), ozet = await sifreOzeti(s1, tuz)
+    try { await tahtaAyarIslem((a) => ({ ...a, yonetici: { surum: ((a.yonetici && a.yonetici.surum) || 0) + 1, tuz, ozet } })); setS1(''); setS2(''); say('Yönetici şifresi kaydedildi. Tahtalar bağlanınca yüklenir.') }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   return (
     <details className="p-card p-pad"><summary className="p-h">🔑 Yönetici şifresi {ayar.yonetici ? '(tanımlı)' : ''}</summary>
       <p className="p-hint">Tahtadaki tuş takımına yazınca her tahtayı açar. Yalnızca siz bilin; kalabalıkta yazmayın.</p>
-      <div className="p-fld"><label>Yeni şifre (8–12 rakam)</label><input inputMode="numeric" type="password" value={s1} onChange={(e) => setS1(e.target.value)} /></div>
+      <div className="p-fld"><label>Yeni şifre (10–12 rakam)</label><input inputMode="numeric" type="password" value={s1} onChange={(e) => setS1(e.target.value)} /></div>
       <div className="p-fld"><label>Tekrar</label><input inputMode="numeric" type="password" value={s2} onChange={(e) => setS2(e.target.value)} /></div>
       <div className="p-btns"><button className="p-pri" onClick={kaydet}>Kaydet</button></div>
     </details>)

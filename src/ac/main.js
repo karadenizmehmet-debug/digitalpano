@@ -1,7 +1,7 @@
 // Öğretmen sayfası (/ac): ilk girişte başvuru, onaydan sonra QR ile anında açma + internetsiz 8 haneli kod.
 // Gizli anahtarlar bu telefondan çıkmaz. Mehmet Karadeniz, 2026-2027
 import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
-import { acIstegiYap, ogretmenKodu } from '../tahta/ogretmen.js'
+import { acIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 
 const SURUM = 'v2.0'
 const ROLE = 'https://ppng.io/tahta-kilit/'
@@ -67,6 +67,7 @@ async function durumYenile(k, a) {
 let bekleZaman = null
 function bekle(k, a) {
   goster('bekliyor'); $('bekliyor-ad').textContent = k.okullar[a.o].ad
+  parmakIzi(k.imza.acik).then((p) => { $('iz').textContent = p })
   $('yenile').onclick = () => durumYenile(k, a)
   clearInterval(bekleZaman); bekleZaman = setInterval(() => durumYenile(k, a), 15000)
   durumYenile(k, a)

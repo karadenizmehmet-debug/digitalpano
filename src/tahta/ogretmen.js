@@ -4,10 +4,12 @@
 // - Sertifika: panel imzalı { t:'ogretmen', okul, no, ad, imzaAcik } — süresiz, iptal listesiyle kalkar.
 // - İnternetli açma: öğretmen telefonu sertifika + (tahtaId|nonce) imzası gönderir.
 // - İnternetsiz açma: 'NN' + HMAC(türetilmiş anahtar, tahtaId|nonce) mod 10^6.
+import nacl from 'tweetnacl'
 import { imzala, dogrula } from './imza.js'
 
 const TUZ_SIFRE = 'tahta-kilit-yonetici-v1'
 const TUR = 100000
+const TUR_SIFRE = 600000
 const enc = new TextEncoder()
 const subtle = () => globalThis.crypto.subtle
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -62,9 +64,30 @@ export function acIstegiDogrula(i, panelAcik, okul, tahtaId, nonce) {
 export async function sifreOzeti(sifre, tuzB64) {
   const temel = await subtle().importKey('raw', enc.encode(String(sifre)), 'PBKDF2', false, ['deriveBits'])
   const tuz = new Uint8Array([...enc.encode(TUZ_SIFRE), ...b64coz(tuzB64)])
-  return b64(new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: TUR }, temel, 256)))
+  return b64(new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: TUR_SIFRE }, temel, 256)))
 }
 
 export const qrAdresi = (tahtaId, nonce, peerId, okul) =>
   'https://digitalpano-84947.web.app/ac#t=' + encodeURIComponent(tahtaId) + '&n=' + encodeURIComponent(nonce) +
   '&p=' + encodeURIComponent(peerId) + '&o=' + encodeURIComponent(okul)
+
+// Başvuru parmak izi: öğretmenin telefonunda ve panelde aynı görünür; Mehmet yüz yüze karşılaştırıp onaylar.
+export async function parmakIzi(imzaAcik) {
+  const h = new Uint8Array(await subtle().digest('SHA-256', enc.encode(String(imzaAcik))))
+  const hex = Array.from(h.subarray(0, 4), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('').toUpperCase()
+  return hex.slice(0, 4) + '-' + hex.slice(4, 8)
+}
+
+// Gizli ayarlar (ana anahtar, yönetici şifre özeti) tahtaya yardımcının kutu anahtarına şifreli gider;
+// arada duran uygulama (oturum kullanıcısı) içeriği göremez.
+export function kutuyaKoy(nesne, aliciAcikB64) {
+  const gec = nacl.box.keyPair(), nonce = nacl.randomBytes(24)
+  const sifreli = nacl.box(enc.encode(JSON.stringify(nesne)), nonce, b64coz(aliciAcikB64), gec.secretKey)
+  return { sifreli: b64(sifreli), nonce: b64(nonce), gondericiAcik: b64(gec.publicKey) }
+}
+export function kutudanAl(kutu, aliciGizliB64) {
+  try {
+    const a = nacl.box.open(b64coz(kutu.sifreli), b64coz(kutu.nonce), b64coz(kutu.gondericiAcik), b64coz(aliciGizliB64))
+    return a ? JSON.parse(new TextDecoder().decode(a)) : null
+  } catch (e) { return null }
+}

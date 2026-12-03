@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { cfgIdOf, imageRefs, okulFromPath, replaceRefs } from './okul.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
 // Web yapılandırması gizli değildir (güvenlik Firestore kurallarındadır).
@@ -130,8 +130,16 @@ export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.pa
 // Tahta Kilit: yönetim ayarları (iptal listeleri, son öğretmen numaraları, yönetici şifre özeti) — yalnızca yönetici
 const ayarRef = () => doc(db, 'yonetim', 'ayarlar')
 export const listenTahtaAyar = (cb, onErr) => onSnapshot(ayarRef(), (s) => cb(s.exists() ? s.data() : {}), (e) => onErr && onErr(e.code || e.message))
-export const saveTahtaAyar = (veri) => setDoc(ayarRef(), JSON.parse(JSON.stringify(veri)))
+// Ayarlar tek belgede: iki cihaz aynı anda yazarsa (ör. onay + iptal) biri ötekini ezmesin diye işlem (transaction) içinde güncellenir.
+// fn(güncelAyar) → yeni ayar (ya da hata fırlatır). Döndürülen değer fn'in ikinci dönüşü değil, yazılan ayardır.
+export const tahtaAyarIslem = (fn) => runTransaction(db, async (tx) => {
+  const s = await tx.get(ayarRef())
+  const yeni = await fn(s.exists() ? s.data() : {})
+  tx.set(ayarRef(), JSON.parse(JSON.stringify(yeni)))
+  return yeni
+})
 // Öğretmen başvuruları (öğretmen sayfası /ac yazar; yalnızca yönetici listeler ve karar verir)
-export const listenBasvurular = (cb, onErr) => onSnapshot(collection(db, 'basvurular'),
+// Yalnızca bekleyen ve onaylı başvurular, en çok 300 (sahte başvuru seli okuma kotasını tüketmesin)
+export const listenBasvurular = (cb, onErr) => onSnapshot(query(collection(db, 'basvurular'), where('durum', 'in', ['bekliyor', 'onayli']), limit(300)),
   (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => onErr && onErr(e.code || e.message))
 export const basvuruGuncelle = (id, alanlar) => updateDoc(doc(db, 'basvurular', id), alanlar)

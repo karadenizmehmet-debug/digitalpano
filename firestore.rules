@@ -33,6 +33,7 @@ service cloud.firestore {
         && request.resource.data.durum == 'bekliyor'
         && request.resource.data.ad is string && request.resource.data.ad.size() >= 3 && request.resource.data.ad.size() <= 60
         && request.resource.data.okul is string && request.resource.data.okul.size() >= 1 && request.resource.data.okul.size() <= 60
+        && (request.resource.data.okul == 'pano' || exists(/databases/$(database)/documents/okullar/$(request.resource.data.okul)))
         && request.resource.data.imzaAcik is string && request.resource.data.imzaAcik.size() == 44
         && request.resource.data.kutuAcik is string && request.resource.data.kutuAcik.size() == 44
         && request.resource.data.zaman is int;

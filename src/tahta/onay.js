@@ -1,6 +1,6 @@
 // Tahta Kilit panel: öğretmen onayı ve tahta eşitleme mantığı (saf). Mehmet Karadeniz, 2026-2027
 import nacl from 'tweetnacl'
-import { sertifikaYap, turetilmisAnahtar } from './ogretmen.js'
+import { sertifikaYap, turetilmisAnahtar, kutuyaKoy } from './ogretmen.js'
 
 const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -28,11 +28,20 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
   return { sertifika, paket: { sifreli: b64(sifreli), nonce: b64(nonce), gondericiAcik: b64(gec.publicKey) } }
 }
 
-// Tahta durumuna göre gönderilmesi gereken komutlar: [komut, veri]. Gizliler (ana anahtar, şifre özeti) yalnızca doğrudan bağlantıda.
-export function esitlemeler(durum, { ana, yonetici, iptal }, tur) {
-  const l = []
-  if (tur === 'p2p' && ana && !durum.anaVar) l.push(['ana-anahtar', { anahtar: ana }])
-  if (tur === 'p2p' && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', yonetici])
+// Tahta durumuna göre gönderilmesi gereken komutlar: [komut, veri].
+// Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
+// (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
+// kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
+export function esitlemeler(durum, { ana, yonetici, iptal }, tahta) {
+  const l = [], k = tahta && tahta.yardimciAcik
+  if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
+  if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
   if (iptal && (durum.iptalSurum || 0) < iptal.surum) l.push(['iptal-listesi', { surum: iptal.surum, nolar: iptal.nolar }])
   return l
+}
+
+// Okul ana anahtarının kısa izi: aynı okul için iki cihazda farklı anahtar oluşmasını önlemek için ayarlarda tutulur.
+export async function anaParmak(anaB64) {
+  const h = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(anaB64)))
+  return Array.from(h.subarray(0, 8), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 }

@@ -66,7 +66,8 @@ test('gelenDogrula: imza, nonce, meydan okuma, sıra', () => {
 })
 
 import nacl from 'tweetnacl'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler } from '../src/tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak } from '../src/tahta/onay.js'
+import { kutudanAl } from '../src/tahta/ogretmen.js'
 import { paketAc } from '../src/ac/mantik.js'
 import { sertifikaDogrula } from '../src/tahta/ogretmen.js'
 test('kasaCoz: eski düz anahtar ve yeni biçim', () => {
@@ -88,10 +89,20 @@ test('sonrakiNo', () => {
   assert.equal(sonrakiNo({ sonNo: { pano: 4 } }, 'pano'), 5)
   assert.throws(() => sonrakiNo({ sonNo: { pano: 99 } }, 'pano'))
 })
-test('esitlemeler: gizliler yalnızca p2p, iptal her yoldan', () => {
+test('esitlemeler: gizliler yardımcının kutusuna şifreli, kutu anahtarı yoksa gönderilmez', async () => {
+  const yk = nacl.box.keyPair(), b = (u) => Buffer.from(u).toString('base64')
   const d = { anaVar: false, yoneticiSurum: 0, iptalSurum: 1 }
-  const a = { ana: 'A', yonetici: { surum: 2, tuz: 't', ozet: 'o' }, iptal: { surum: 3, nolar: [5] } }
-  assert.deepEqual(esitlemeler(d, a, 'p2p').map((x) => x[0]), ['ana-anahtar', 'yonetici-sifre', 'iptal-listesi'])
-  assert.deepEqual(esitlemeler(d, a, 'role').map((x) => x[0]), ['iptal-listesi'])
-  assert.deepEqual(esitlemeler({ anaVar: true, yoneticiSurum: 2, iptalSurum: 3 }, a, 'p2p'), [])
+  const a = { ana: 'QUFB', yonetici: { surum: 2, tuz: 't', ozet: 'o' }, iptal: { surum: 3, nolar: [5] } }
+  const l = esitlemeler(d, a, { yardimciAcik: b(yk.publicKey) })
+  assert.deepEqual(l.map((x) => x[0]), ['ana-anahtar', 'yonetici-sifre', 'iptal-listesi'])
+  assert.equal(JSON.stringify(l).includes('QUFB'), false)
+  assert.deepEqual(kutudanAl(l[0][1].kutu, b(yk.secretKey)), { anahtar: 'QUFB' })
+  assert.deepEqual(kutudanAl(l[1][1].kutu, b(yk.secretKey)), { tuz: 't', ozet: 'o' })
+  assert.equal(l[1][1].surum, 2)
+  assert.deepEqual(esitlemeler(d, a, {}).map((x) => x[0]), ['iptal-listesi'])
+  assert.deepEqual(esitlemeler({ anaVar: true, yoneticiSurum: 2, iptalSurum: 3 }, a, { yardimciAcik: b(yk.publicKey) }), [])
+})
+test('anaParmak kararlı ve kısa', async () => {
+  assert.match(await anaParmak('QUFB'), /^[0-9a-f]{16}$/)
+  assert.equal(await anaParmak('QUFB'), await anaParmak('QUFB'))
 })
