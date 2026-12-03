@@ -1,0 +1,58 @@
+// Öğretmen sayfası (/ac) saf mantığı. Mehmet Karadeniz, 2026-2027
+// Chrome 109'da çalışır. Firestore'a SDK olmadan REST ile yazılır (sayfa küçük kalsın).
+import nacl from 'tweetnacl'
+
+export const PROJE = 'digitalpano-84947'
+export const API_ANAHTARI = 'AIzaSyB9mFJzlFR-Bm87jn9WbzHlVu-_kzdN1c4'
+export const BELGE_KOK = 'https://firestore.googleapis.com/v1/projects/' + PROJE + '/databases/(default)/documents/'
+
+const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
+const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const GUVENLI = /^[A-Za-z0-9_-]{1,80}$/
+
+// QR: #t=<tahtaId>&n=<nonce>&p=<peerId>&o=<okul>
+export function adresCoz(hash) {
+  const q = new URLSearchParams(String(hash || '').replace(/^#/, ''))
+  const t = q.get('t'), n = q.get('n'), p = q.get('p'), o = q.get('o')
+  if (!t || !n || !p || !o || !GUVENLI.test(t) || !GUVENLI.test(p) || !GUVENLI.test(o) || !/^[0-9a-f]{8,64}$/.test(n)) return null
+  return { t, n, p, o }
+}
+
+// Düz nesne ↔ Firestore REST alanları (yalnızca kullandığımız türler)
+export function firestoreAlanlari(o) {
+  const f = {}
+  Object.keys(o).forEach((k) => {
+    const v = o[k]
+    f[k] = typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'string' ? { stringValue: v } : { mapValue: { fields: firestoreAlanlari(v) } }
+  })
+  return f
+}
+function deger(v) {
+  if ('stringValue' in v) return v.stringValue
+  if ('integerValue' in v) return Number(v.integerValue)
+  if ('booleanValue' in v) return v.booleanValue
+  if ('mapValue' in v) return firestoreOku(v.mapValue)
+  return null
+}
+export function firestoreOku(belge) {
+  const o = {}, f = (belge && belge.fields) || {}
+  Object.keys(f).forEach((k) => { o[k] = deger(f[k]) })
+  return o
+}
+
+// Onay paketi: panel nacl.box ile öğretmenin kutu anahtarına şifreler. Açılamazsa null.
+export function paketAc(paket, kutuGizliB64) {
+  try {
+    const acik = nacl.box.open(b64coz(paket.sifreli), b64coz(paket.nonce), b64coz(paket.gondericiAcik), b64coz(kutuGizliB64))
+    return acik ? JSON.parse(new TextDecoder().decode(acik)) : null
+  } catch (e) { return null }
+}
+
+export function kimlikUret() {
+  const i = nacl.sign.keyPair(), k = nacl.box.keyPair()
+  return { imza: { acik: b64(i.publicKey), gizli: b64(i.secretKey) }, kutu: { acik: b64(k.publicKey), gizli: b64(k.secretKey) }, okullar: {} }
+}
+
+export function rastgeleKimlik(n) {
+  return Array.from(nacl.randomBytes(n), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
+}

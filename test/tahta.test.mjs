@@ -1,13 +1,13 @@
 // Tahta Kilit paneli: ortak kripto ve kasa. Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pinAnahtari, kodHesapla, qrAdresi } from '../src/tahta/ogretmen.js'
+import { turetilmisAnahtar, ogretmenKodu, qrAdresi } from '../src/tahta/ogretmen.js'
 import { anahtarUret } from '../src/tahta/imza.js'
 import { komutYap, komutCoz } from '../src/tahta/protokol.js'
 
-test('öğretmen kodu tahta ile aynı (sabit örnek)', async () => {
-  assert.equal(await kodHesapla(await pinAnahtari('2468'), 'nnihoo-6a', '0123456789abcdef'), '330175')
-  assert.equal(qrAdresi('a-1', 'ff'), 'https://digitalpano-84947.web.app/ac#t=a-1&n=ff')
+test('öğretmen kodu tahta ile aynı (sabit örnek, türetilmiş anahtar)', async () => {
+  assert.equal(await ogretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'nnihoo-6a', '0123456789abcdef'), '03248344')
+  assert.equal(qrAdresi('a-1', 'ff', 'p', 'o'), 'https://digitalpano-84947.web.app/ac#t=a-1&n=ff&p=p&o=o')
 })
 test('komut imzası gidip gelir', () => {
   const k = anahtarUret(), g = { komut: 'ac', hedef: 'x', meydanOkuma: 'm', sira: 1, veri: {} }
@@ -63,4 +63,35 @@ test('gelenDogrula: imza, nonce, meydan okuma, sıra', () => {
   assert.equal(gelenDogrula(parcaTamamYap({ meydanOkuma: 'm', no: 0, ok: true }, t.gizli), t.acik, s, 'n').tur, 'parca-tamam')
   assert.equal(gelenDogrula(durumYap({ tahta: 'x', surum: '1', kilitli: true, ekran: true, calismaSuresi: 1, meydanOkuma: 'eski' }, t.gizli), t.acik, s, 'n'), null)
   assert.equal(gelenDogrula(durumYap({ tahta: 'x', surum: '1', kilitli: true, ekran: true, calismaSuresi: 1, meydanOkuma: 'm' }, t.gizli), t.acik, s, 'n').tur, 'durum')
+})
+
+import nacl from 'tweetnacl'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler } from '../src/tahta/onay.js'
+import { paketAc } from '../src/ac/mantik.js'
+import { sertifikaDogrula } from '../src/tahta/ogretmen.js'
+test('kasaCoz: eski düz anahtar ve yeni biçim', () => {
+  const k = anahtarUret()
+  assert.deepEqual(kasaCoz(k.gizli), { gizli: k.gizli, ana: {} })
+  assert.deepEqual(kasaCoz(JSON.stringify({ gizli: k.gizli, ana: { pano: 'x' } })), { gizli: k.gizli, ana: { pano: 'x' } })
+})
+test('onay paketi öğretmenin kutusunda açılır, sertifika panelce doğrulanır', async () => {
+  const p = anahtarUret(), kutu = nacl.box.keyPair(), b = (u) => Buffer.from(u).toString('base64')
+  const ana = b(new Uint8Array(32).fill(9))
+  const basvuru = { ad: 'Ayşe Yılmaz', imzaAcik: anahtarUret().acik, kutuAcik: b(kutu.publicKey) }
+  const { paket } = await onayPaketi({ basvuru, okul: 'pano', no: 4, gizli: p.gizli, ana })
+  const ic = paketAc(paket, b(kutu.secretKey))
+  assert.equal(ic.no, 4); assert.equal(Buffer.from(ic.turetilmis, 'base64').length, 32)
+  assert.equal(sertifikaDogrula(ic.sertifika, p.acik).ad, 'Ayşe Yılmaz')
+})
+test('sonrakiNo', () => {
+  assert.equal(sonrakiNo({}, 'pano'), 1)
+  assert.equal(sonrakiNo({ sonNo: { pano: 4 } }, 'pano'), 5)
+  assert.throws(() => sonrakiNo({ sonNo: { pano: 99 } }, 'pano'))
+})
+test('esitlemeler: gizliler yalnızca p2p, iptal her yoldan', () => {
+  const d = { anaVar: false, yoneticiSurum: 0, iptalSurum: 1 }
+  const a = { ana: 'A', yonetici: { surum: 2, tuz: 't', ozet: 'o' }, iptal: { surum: 3, nolar: [5] } }
+  assert.deepEqual(esitlemeler(d, a, 'p2p').map((x) => x[0]), ['ana-anahtar', 'yonetici-sifre', 'iptal-listesi'])
+  assert.deepEqual(esitlemeler(d, a, 'role').map((x) => x[0]), ['iptal-listesi'])
+  assert.deepEqual(esitlemeler({ anaVar: true, yoneticiSurum: 2, iptalSurum: 3 }, a, 'p2p'), [])
 })

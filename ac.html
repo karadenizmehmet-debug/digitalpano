@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Tahta Kilit — öğretmen kodu. Mehmet Karadeniz, 2026-2027 -->
+<!-- Tahta Kilit — öğretmen sayfası. Mehmet Karadeniz, 2026-2027 -->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -27,60 +27,41 @@ label { display: block; font-weight: 600; margin-bottom: 6px }
 .ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
 .hata { color: #d9480f; text-align: center; margin: 0 }
 [hidden] { display: none !important }
+input[type=text] { width: 100%; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi) }
+.ikinci { width: 100%; margin-top: 10px; padding: 12px; border: 1px solid var(--cizgi); border-radius: 14px; background: transparent; color: var(--yazi); font-size: 16px }
+.buyuk { font-size: 26px; font-weight: 800; text-align: center; margin: 4px 0 }
+.tamam { color: #2b8a3e }
 </style>
 </head>
 <body>
 <header><b>Tahta Kilidi <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz">🌙</button><button id="paylas" type="button" title="Paylaş">🔗</button></header>
 <main>
   <div id="bozuk" class="kart" hidden><p class="hata">Bu sayfa tahtadaki QR okutularak açılır. Tahtadaki "Öğretmen kodu" düğmesine basıp QR'ı telefon kamerasıyla okutun.</p></div>
-  <div id="giris" class="kart" hidden>
-    <p class="ipucu">Tahta: <b id="tahta"></b></p>
-    <label for="pin" style="margin-top:12px">Okul PIN'i</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
-    <label class="satir"><input id="hatirla" type="checkbox"> Bu telefonda hatırla</label>
-    <button id="hesapla" class="ana" type="button">Kodu göster</button>
+  <div id="basvuru" class="kart" hidden>
+    <p class="ipucu">İlk kullanım: bu telefonu tanıtın. Yönetici onaylayınca tahtaları QR ile açabilirsiniz.</p>
+    <label for="ad" style="margin-top:12px">Ad Soyad</label>
+    <input id="ad" type="text" autocomplete="name" maxlength="60">
+    <button id="gonder" class="ana" type="button">Başvur</button>
   </div>
-  <div id="sonuc" class="kart" hidden>
-    <p class="ipucu">Tahtadaki tuş takımına yazın</p>
-    <div id="kod"></div>
-    <p class="ipucu">Kod yalnızca bu QR için geçerli. Yanlış yazılırsa QR yenilenir, tekrar okutun.</p>
+  <div id="bekliyor" class="kart" hidden>
+    <p class="buyuk">⏳ Onay bekleniyor</p>
+    <p class="ipucu" id="bekliyor-ad"></p>
+    <button id="yenile" class="ikinci" type="button">Durumu yenile</button>
+  </div>
+  <div id="red" class="kart" hidden>
+    <p class="hata">Başvurunuz onaylanmadı. Yöneticiyle görüşün.</p>
+    <button id="yeniden" class="ikinci" type="button">Yeniden başvur</button>
+  </div>
+  <div id="acma" class="kart" hidden>
+    <p class="buyuk" id="durum">Tahta açılıyor…</p>
+    <p class="ipucu" id="kim"></p>
+    <div id="kod-kutu" hidden>
+      <p class="ipucu" style="margin-top:14px">İnternet yoksa tahtadaki tuş takımına yazın:</p>
+      <div id="kod"></div>
+    </div>
   </div>
   <p id="not" class="ipucu"></p>
 </main>
-<script type="module">
-import { adresCoz, kodHesapla } from './ac-kod.js'
-const SURUM = 'v1.0'
-const $ = (s) => document.getElementById(s)
-$('surum').textContent = SURUM
-const temaUygula = (t) => { document.documentElement.dataset.tema = t; $('tema').textContent = t === 'koyu' ? '☀️' : '🌙' }
-let tema = 'acik'
-try { tema = localStorage.getItem('ac-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik') } catch (e) {}
-temaUygula(tema)
-$('tema').onclick = () => { tema = tema === 'koyu' ? 'acik' : 'koyu'; temaUygula(tema); try { localStorage.setItem('ac-tema', tema) } catch (e) {} }
-$('paylas').onclick = async () => {
-  const url = location.origin + location.pathname
-  if (navigator.share) { try { await navigator.share({ title: 'Tahta Kilidi', url: url }) } catch (e) {} }
-  else { try { await navigator.clipboard.writeText(url); $('not').textContent = 'Adres kopyalandı' } catch (e) {} }
-}
-const a = adresCoz(location.hash)
-if (!a) $('bozuk').hidden = false
-else {
-  $('giris').hidden = false
-  $('tahta').textContent = a.t
-  try { const p = localStorage.getItem('ac-pin'); if (p) { $('pin').value = p; $('hatirla').checked = true } } catch (e) {}
-  const goster = async () => {
-    const pin = $('pin').value.trim()
-    if (!/^\d{4,8}$/.test(pin)) { $('not').textContent = 'PIN 4–8 rakam olmalı.'; return }
-    try { if ($('hatirla').checked) localStorage.setItem('ac-pin', pin); else localStorage.removeItem('ac-pin') } catch (e) {}
-    $('not').textContent = ''
-    $('kod').textContent = await kodHesapla(pin, a.t, a.n)
-    $('sonuc').hidden = false
-  }
-  $('hesapla').onclick = goster
-  $('pin').onkeydown = (e) => { if (e.key === 'Enter') goster() }
-  if ($('pin').value) goster()
-}
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})
-</script>
+<script type="module" src="/src/ac/main.js"></script>
 </body>
 </html>

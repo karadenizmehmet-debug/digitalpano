@@ -126,3 +126,12 @@ export const listenTahtalar = (cb, onErr) => onSnapshot(tahtaRef(),
   (s) => cb(s.exists() && Array.isArray(s.data().tahtalar) ? s.data().tahtalar : []),
   (e) => onErr && onErr(e.code || e.message))
 export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.parse(JSON.stringify(tahtalar)) })
+
+// Tahta Kilit: yönetim ayarları (iptal listeleri, son öğretmen numaraları, yönetici şifre özeti) — yalnızca yönetici
+const ayarRef = () => doc(db, 'yonetim', 'ayarlar')
+export const listenTahtaAyar = (cb, onErr) => onSnapshot(ayarRef(), (s) => cb(s.exists() ? s.data() : {}), (e) => onErr && onErr(e.code || e.message))
+export const saveTahtaAyar = (veri) => setDoc(ayarRef(), JSON.parse(JSON.stringify(veri)))
+// Öğretmen başvuruları (öğretmen sayfası /ac yazar; yalnızca yönetici listeler ve karar verir)
+export const listenBasvurular = (cb, onErr) => onSnapshot(collection(db, 'basvurular'),
+  (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => onErr && onErr(e.code || e.message))
+export const basvuruGuncelle = (id, alanlar) => updateDoc(doc(db, 'basvurular', id), alanlar)
