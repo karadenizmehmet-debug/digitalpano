@@ -3,18 +3,29 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle', 'durum', 'pin-degistir']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'pin-degistir']
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
-export const merhabaYap = ({ tahta, surum, meydanOkuma }, tahtaGizli) =>
-  imzala({ t: 'merhaba', tahta, surum, meydanOkuma }, tahtaGizli)
+// panelNonce: panelin 'baglan' ile gönderdiği rastgele değer; eski merhabanın tekrar oynatılmasını önler.
+export const merhabaYap = ({ tahta, surum, meydanOkuma, panelNonce = null }, tahtaGizli) =>
+  imzala({ t: 'merhaba', tahta, surum, meydanOkuma, panelNonce }, tahtaGizli)
 
 export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGizli) =>
   imzala({ t: 'komut', komut, hedef, meydanOkuma, sira, veri }, panelGizli)
 
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi }, tahtaGizli)
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma }, tahtaGizli)
+
+// Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
+export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>
+  imzala({ t: 'yanit', meydanOkuma, sira, ok: !!ok, veri }, tahtaGizli)
+export const parcaTamamYap = ({ meydanOkuma, no, ok }, tahtaGizli) =>
+  imzala({ t: 'parca-tamam', meydanOkuma, no, ok: !!ok }, tahtaGizli)
+export function yanitCoz(zarf, tahtaAcik, meydanOkuma, sira) {
+  const g = dogrula(zarf, tahtaAcik)
+  return g && g.t === 'yanit' && g.meydanOkuma === meydanOkuma && g.sira === sira ? g : null
+}
 
 export function komutCoz(zarf, panelAcik) {
   const g = dogrula(zarf, panelAcik)

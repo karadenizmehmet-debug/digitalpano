@@ -47,3 +47,20 @@ test('role zarfı', () => {
   assert.equal(zarfCoz('bozuk'), null)
   assert.equal(zarfCoz('{"m":1}'), null)
 })
+
+import { yanitYap, parcaTamamYap, durumYap, merhabaYap } from '../src/tahta/protokol.js'
+import { gelenDogrula } from '../src/tahta/baglanti.js'
+test('gelenDogrula: imza, nonce, meydan okuma, sıra', () => {
+  const t = anahtarUret(), b = anahtarUret()
+  const s = new KomutSayaci('x'); s.merhabaAl({ meydanOkuma: 'm' }); s.govde('ac')
+  const mh = merhabaYap({ tahta: 'x', surum: '1', meydanOkuma: 'm2', panelNonce: 'n' }, t.gizli)
+  assert.equal(gelenDogrula(mh, t.acik, s, 'n').tur, 'merhaba')
+  assert.equal(gelenDogrula(mh, t.acik, s, 'baska'), null)
+  assert.equal(gelenDogrula(mh, b.acik, s, 'n'), null)
+  assert.equal(gelenDogrula(yanitYap({ meydanOkuma: 'm', sira: 1, ok: true }, t.gizli), t.acik, s, 'n').tur, 'yanit')
+  assert.equal(gelenDogrula(yanitYap({ meydanOkuma: 'eski', sira: 1, ok: true }, t.gizli), t.acik, s, 'n'), null)
+  assert.equal(gelenDogrula({ t: 'yanit', ok: true }, t.acik, s, 'n'), null)
+  assert.equal(gelenDogrula(parcaTamamYap({ meydanOkuma: 'm', no: 0, ok: true }, t.gizli), t.acik, s, 'n').tur, 'parca-tamam')
+  assert.equal(gelenDogrula(durumYap({ tahta: 'x', surum: '1', kilitli: true, ekran: true, calismaSuresi: 1, meydanOkuma: 'eski' }, t.gizli), t.acik, s, 'n'), null)
+  assert.equal(gelenDogrula(durumYap({ tahta: 'x', surum: '1', kilitli: true, ekran: true, calismaSuresi: 1, meydanOkuma: 'm' }, t.gizli), t.acik, s, 'n').tur, 'durum')
+})

@@ -1,13 +1,16 @@
 // Panel ↔ tahta bağlantısı: önce PeerJS (WebRTC), olmazsa yedek hat (ppng.io). Mehmet Karadeniz, 2026-2027
-// Tahtadan gelen merhaba ve durum, tahtanın açık anahtarıyla doğrulanır; tutmazsa bağlantı kullanılmaz.
+// Tahtadan gelen her şey (merhaba, durum, yanıt, parça onayı) tahtanın açık anahtarıyla doğrulanır ve
+// bu oturumun meydan okumasına / panelin nonce'una bağlıdır. İmzasız ya da eski mesajlar yok sayılır.
 import { dogrula } from './imza.js'
 import { komutYap } from './protokol.js'
 import { ROLE_KOK, ROLE_ONEK, yeniKutu, zarfYap, zarfCoz } from './role.js'
 
 const PARCA = 256 * 1024
 const YANIT_MS = 30000
+const SESSIZLIK_MS = 75000
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u.subarray(i, i + 0x8000))); return btoa(s) }
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms))
+const rastgele = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 
 // Saf: meydan okuma + artan sıra takibi
 export class KomutSayaci {
@@ -17,6 +20,16 @@ export class KomutSayaci {
     if (!this.meydanOkuma) throw new Error('merhaba yok')
     return { komut, hedef: this.hedef, meydanOkuma: this.meydanOkuma, sira: ++this.sira, veri: veri || {} }
   }
+}
+
+// Saf: tahtadan gelen mesajı doğrula. Geçerliyse { tur, govde }, değilse null.
+export function gelenDogrula(m, tahtaAcik, sayac, panelNonce) {
+  const g = dogrula(m, tahtaAcik)
+  if (!g) return null
+  if (g.t === 'merhaba') return g.panelNonce === panelNonce && typeof g.meydanOkuma === 'string' ? { tur: 'merhaba', govde: g } : null
+  if (!sayac.meydanOkuma || g.meydanOkuma !== sayac.meydanOkuma) return null
+  if (g.t === 'yanit' || g.t === 'parca-tamam' || g.t === 'durum') return { tur: g.t, govde: g }
+  return null
 }
 
 // Paylaşılan PeerJS istemcisi (panel oturumu başına bir tane)
@@ -40,6 +53,7 @@ function roleBaslat(kok) {
     for (;;) {
       try {
         const r = await fetch(kok + ROLE_ONEK + roleKutu, { cache: 'no-store' })
+        if (!r.ok) throw new Error('kutu ' + r.status)
         const z = zarfCoz(await r.text()); hata = 0
         const f = z && roleDinleyiciler.get(z.kimden)
         if (f) f(z.m)
@@ -48,63 +62,97 @@ function roleBaslat(kok) {
   })()
   return roleKutu
 }
+// Aynı tahta kutusuna aynı anda tek gönderici olabilir: zaman aşımı ve yeniden denemeyle gönder.
+async function roleGonder(adres, govde) {
+  for (let d = 0; d < 5; d++) {
+    const ac = new AbortController(), z = setTimeout(() => ac.abort(), 15000)
+    try { const r = await fetch(adres, { method: 'POST', body: govde, signal: ac.signal }); if (r.ok) return } catch (e) { if (e.name === 'AbortError') throw new Error('tahta yanıt vermiyor') } finally { clearTimeout(z) }
+    await bekle(300 + Math.random() * 700 * (d + 1))
+  }
+  throw new Error('gönderilemedi')
+}
 
 export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, rolePayi = 12000, olay = () => {} }) {
   const sayac = new KomutSayaci(tahta.id)
-  let gonder = null, tur = null, kapali = false, merhabaCoz, conn = null
-  const merhabaSoz = new Promise((r) => { merhabaCoz = r })
+  let gonder = null, tur = null, kapali = false, conn = null, nonce = null, sonSinyal = Date.now()
+  let merhabaCoz = null, merhabaSoz = null
   const bekleyenler = []   // { f, coz, red, z }
 
   function al(m) {
-    if (m && m.govde && m.govde.t === 'merhaba') {
-      if (!dogrula(m, tahta.acikAnahtar)) { olay({ tur: 'hata', neden: 'imza' }); return }
-      sayac.merhabaAl(m.govde); merhabaCoz(true); olay({ tur: 'baglandi', yol: tur, surum: m.govde.surum }); return
-    }
-    if (m && m.govde && m.govde.t === 'durum') { if (dogrula(m, tahta.acikAnahtar)) olay({ tur: 'durum', durum: m.govde }); return }
-    const i = bekleyenler.findIndex((b) => b.f(m))
-    if (i >= 0) { const b = bekleyenler.splice(i, 1)[0]; clearTimeout(b.z); b.coz(m) }
+    const d = gelenDogrula(m, tahta.acikAnahtar, sayac, nonce)
+    if (!d) { if (m && m.govde && m.govde.t === 'merhaba' && !dogrula(m, tahta.acikAnahtar)) olay({ tur: 'hata', neden: 'imza' }); return }
+    sonSinyal = Date.now()
+    if (d.tur === 'merhaba') { sayac.merhabaAl(d.govde); nonce = null; if (merhabaCoz) merhabaCoz(true); olay({ tur: 'baglandi', yol: tur, surum: d.govde.surum }); return }
+    if (d.tur === 'durum') { olay({ tur: 'durum', durum: d.govde }); return }
+    const i = bekleyenler.findIndex((b) => b.f(d.govde))
+    if (i >= 0) { const b = bekleyenler.splice(i, 1)[0]; clearTimeout(b.z); b.coz(d.govde) }
   }
   function yanitBekle(f) {
-    return new Promise((coz, red) => { const b = { f, coz, red }; b.z = setTimeout(() => { bekleyenler.splice(bekleyenler.indexOf(b), 1); red(new Error('yanıt yok')) }, YANIT_MS); bekleyenler.push(b) })
+    return new Promise((coz, red) => {
+      const b = { f, coz, red }
+      b.z = setTimeout(() => { bekleyenler.splice(bekleyenler.indexOf(b), 1); red(new Error('yanıt yok')) }, YANIT_MS)
+      bekleyenler.push(b)
+    })
   }
+  // Yeni el sıkışma: yeni nonce → tahta yeni meydan okuma verir, eski oturumdaki bekleyen komutlar geçersizleşir.
+  function elSikis() {
+    nonce = rastgele(); sayac.meydanOkuma = null
+    merhabaSoz = new Promise((r) => { merhabaCoz = r })
+    gonder({ t: 'baglan', nonce }).catch(() => {})
+    return merhabaSoz
+  }
+  const merhabaBekle = (ms) => Promise.race([merhabaSoz, bekle(ms).then(() => false)])
 
-  async function p2pDene() {
+  async function p2pKur() {
     const peer = await peerAl(peerSunucu)
     conn = peer.connect(tahta.peerId, { reliable: true })
     conn.on('data', al)
     conn.on('close', () => { if (tur === 'p2p' && !kapali) olay({ tur: 'koptu' }) })
-    tur = 'p2p'; gonder = (m) => { conn.send(m); return Promise.resolve() }
+    tur = 'p2p'; gonder = (m) => { if (!conn.open) return Promise.reject(new Error('kapalı')); conn.send(m); return Promise.resolve() }
+    await new Promise((coz, red) => { conn.on('open', coz); conn.on('error', red); setTimeout(() => red(new Error('p2p')), rolePayi) })
+    elSikis()
   }
   function roleKur() {
     if (conn) { try { conn.close() } catch (e) {} conn = null }
     const kutu = roleBaslat(roleSunucu)
     roleDinleyiciler.set(tahta.peerId, al)
     tur = 'role'
-    gonder = (m) => fetch(roleSunucu + ROLE_ONEK + tahta.peerId, { method: 'POST', body: zarfYap(kutu, m) })
-    return gonder({ t: 'baglan' })
+    gonder = (m) => roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap(kutu, m))
+    elSikis()
   }
 
   const hazir = (async () => {
-    try { await p2pDene(); if (await Promise.race([merhabaSoz, bekle(rolePayi).then(() => false)])) return } catch (e) {}
+    try { await p2pKur(); if (await merhabaBekle(rolePayi)) return } catch (e) {}
     if (kapali) return
-    await roleKur()
-    if (!(await Promise.race([merhabaSoz, bekle(25000).then(() => false)]))) { olay({ tur: 'hata', neden: 'ulasilamadi' }); throw new Error('ulaşılamadı') }
+    roleKur()
+    if (!(await merhabaBekle(25000))) { olay({ tur: 'hata', neden: 'ulasilamadi' }); throw new Error('ulaşılamadı') }
   })()
   hazir.catch(() => {})
 
+  // Uzun süre imzalı durum gelmezse yeniden el sık (yedek hat oturumu 10 dk'da kapanır, P2P kopabilir).
+  const bekci = setInterval(() => {
+    if (kapali || !gonder || !sayac.meydanOkuma || Date.now() - sonSinyal < SESSIZLIK_MS) return
+    sonSinyal = Date.now(); olay({ tur: 'koptu' }); elSikis()
+  }, 15000)
+
   async function komut(adi, veri) {
     await hazir
-    const z = komutYap(sayac.govde(adi, veri), gizli)
-    const yanit = yanitBekle((m) => m && m.t === 'yanit')
-    await gonder(z)
-    return yanit
+    if (adi === 'pin-degistir' && tur === 'role') throw new Error('PIN yalnızca doğrudan bağlantıyla gönderilir (yedek hat açık)')
+    if (!sayac.meydanOkuma && !(await merhabaBekle(20000))) throw new Error('tahta yanıt vermiyor')
+    const govde = sayac.govde(adi, veri)
+    const yanit = yanitBekle((g) => g.t === 'yanit' && g.sira === govde.sira)
+    try { await gonder(komutYap(govde, gizli)); return await yanit } catch (e) {
+      // Yanıt gelmediyse komut yolda kalmış olabilir: yeni el sıkışmayla eski oturumu geçersiz kıl.
+      elSikis(); throw e
+    }
   }
   async function guncellemeGonder(buf, manifesto, ilerleme = () => {}) {
     await hazir
     const u = new Uint8Array(buf), toplam = Math.max(1, Math.ceil(u.length / PARCA))
+    if (!(await komut('guncelle-basla', { boyut: u.length, toplam })).ok) throw new Error('tahta güncellemeyi başlatmadı')
     for (let no = 0; no < toplam; no++) {
       const p = u.subarray(no * PARCA, (no + 1) * PARCA)
-      const ack = yanitBekle((m) => m && m.t === 'parca-tamam' && m.no === no)
+      const ack = yanitBekle((g) => g.t === 'parca-tamam' && g.no === no)
       await gonder({ t: 'parca', no, toplam, veri: tur === 'p2p' ? p.slice().buffer : b64(p) })
       if (!(await ack).ok) throw new Error('parça reddedildi')
       ilerleme((no + 1) / toplam)
@@ -112,7 +160,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, r
     return komut('guncelle', { manifesto })
   }
   function kapat() {
-    kapali = true
+    kapali = true; clearInterval(bekci)
     if (conn) { try { conn.close() } catch (e) {} }
     roleDinleyiciler.delete(tahta.peerId)
   }

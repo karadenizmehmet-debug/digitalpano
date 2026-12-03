@@ -151,6 +151,7 @@ function PinDegistir({ herkese, say }) {
   }
   return (
     <details className="p-card p-pad"><summary className="p-h">🔢 Öğretmen PIN'ini değiştir</summary>
+      <p className="p-hint">PIN yalnızca doğrudan bağlı (yedek hatta olmayan) tahtalara gider; yedek hat herkese açık olduğu için anahtar oradan gönderilmez.</p>
       <div className="p-fld"><label>Yeni PIN</label><input inputMode="numeric" type="password" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
       <div className="p-fld"><label>Yeni PIN (tekrar)</label><input inputMode="numeric" type="password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
       <div className="p-btns"><button className="p-pri" onClick={degistir}>Bağlı tahtalara gönder</button></div>
