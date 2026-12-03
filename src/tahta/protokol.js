@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit']
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -37,3 +37,7 @@ export function komutCoz(zarf, panelAcik) {
   if (!nesne(g.veri)) return null
   return g
 }
+
+// Tahtanın imzaladığı mesaj türleri. Üretimde imza root yardımcıda atılır (tahta.key oturum kullanıcısına kapalı).
+export const TAHTA_MESAJ = { merhaba: merhabaYap, durum: durumYap, yanit: yanitYap, 'parca-tamam': parcaTamamYap }
+export const yerelImzalayici = (tahtaGizli) => async (tur, govde) => TAHTA_MESAJ[tur](govde, tahtaGizli)

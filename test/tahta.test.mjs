@@ -111,3 +111,26 @@ test('acikAnahtar: gizli anahtardan açık anahtar çıkar', () => {
   const k = anahtarUret()
   assert.equal(acikAnahtar(k.gizli), k.acik)
 })
+
+import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap, JETON_BASLIK } from '../src/tahta/usb.js'
+import { dogrula } from '../src/tahta/imza.js'
+test('USB jetonu tahtanın beklediği biçimde (başlık + satır JSON), panel imzalı', () => {
+  const k = anahtarUret(), z = usbJetonYap({ okul: '*', seri: '', belgeNo: 7 }, k.gizli)
+  assert.deepEqual(dogrula(z, k.acik), { t: 'usb', okul: '*', seri: '', belgeNo: 7 })
+  assert.equal(JETON_BASLIK, 'TAHTA-KILIT-USB-1')
+  assert.equal(jetonMetni(z), 'TAHTA-KILIT-USB-1\n' + JSON.stringify(z) + '\n')
+  assert.throws(() => usbJetonYap({ okul: 'o', seri: '', belgeNo: 0 }, k.gizli))
+})
+test('iptalBirlesik: öğretmen ve USB iptalleri tek sürümde, ikisi de artınca sürüm artar', () => {
+  assert.equal(iptalBirlesik({}, 'o'), null)
+  const a = { iptal: { o: { surum: 2, nolar: [4] } }, usbIptalSurum: 1, usbler: { 3: { iptal: true }, 5: { iptal: false }, 9: { iptal: true } } }
+  assert.deepEqual(iptalBirlesik(a, 'o'), { surum: 3, nolar: [4], usbNolar: [3, 9] })
+  assert.deepEqual(iptalBirlesik(a, 'baska'), { surum: 1, nolar: [], usbNolar: [3, 9] })
+  assert.deepEqual(esitlemeler({ iptalSurum: 2 }, { iptal: iptalBirlesik(a, 'o') }, {}), [['iptal-listesi', { surum: 3, nolar: [4], usbNolar: [3, 9] }]])
+})
+test('güncelleme manifestosu panelde imzalanır (sha256, boyut, sürüm)', async () => {
+  const k = anahtarUret(), veri = new TextEncoder().encode('abc')
+  const m = await manifestoYap(veri, '1.2.3', k.gizli)
+  assert.deepEqual(dogrula(m, k.acik), { t: 'paket', surum: '1.2.3', sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', boyut: 3 })
+  await assert.rejects(() => manifestoYap(veri, '1.2', k.gizli))
+})

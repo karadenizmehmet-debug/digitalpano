@@ -5,7 +5,8 @@ import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBa
 import { kasaAc, kasaKilitle, gizliGecerli } from '../tahta/kasa.js'
 import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
-import { imzala, anahtarUret } from '../tahta/imza.js'
+import { anahtarUret } from '../tahta/imza.js'
+import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap } from '../tahta/usb.js'
 import { sifreOzeti, parmakIzi } from '../tahta/ogretmen.js'
 
 const KASA = 'tk-anahtar'
@@ -13,9 +14,25 @@ const kasaOku = () => { try { return localStorage.getItem(KASA) } catch (e) { re
 const indir = (ad, metin) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'application/json' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const rastgele = (n) => crypto.getRandomValues(new Uint8Array(n))
-const rastgeleHex = (n) => Array.from(rastgele(n), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 const tarih = (t) => new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })
 const YOL = { 'qr-internet': 'QR (internet)', 'qr-kod': 'QR kodu', yonetici: 'Yönetici şifresi', usb: 'USB', panel: 'Panel' }
+
+// USB bellek kayıtları (ayarlar.usbler): belge numarası panelde verilir, jetona imzalanır; tahtalara yalnız iptaller gider.
+async function usbKaydiAc({ ad, okul, seri, yol }) {
+  let no = 0
+  await tahtaAyarIslem((a) => {
+    no = (a.sonUsbNo || 0) + 1
+    return { ...a, sonUsbNo: no, usbler: { ...(a.usbler || {}), [no]: { ad, okul, seri, yol, zaman: Date.now(), iptal: false } } }
+  })
+  return no
+}
+const usbKaydiSil = (no) => tahtaAyarIslem((a) => { const u = { ...(a.usbler || {}) }; delete u[no]; return { ...a, usbler: u } })
+function usbSor(schools, okul) {
+  const ad = (prompt('Bellek kimin? (ör. Ayşe Yılmaz)') || '').trim().slice(0, 60)
+  if (!ad) return null
+  const okulAdi = (schools.find((s) => s.id === okul) || { ad: okul }).ad
+  return { ad, okul: confirm('Bellek bütün okullardaki tahtaları açsın mı?\n\nTamam: bütün okullar\nİptal: yalnız ' + okulAdi) ? '*' : okul }
+}
 
 // 1) Anahtar kasası: bu cihazda parolayla şifreli { gizli, ana: { okul: anaAnahtar } }
 // Panelin açık anahtarı ayarlarda tutulur: ikinci bir cihazda farklı anahtar oluşturulmasın, yanlış yedek aktarılmasın.
@@ -76,7 +93,7 @@ function Kasa({ onAc, say, ayar }) {
 }
 
 // 2) Tek tahta kartı: bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptal listesi) kendisi eşitler
-function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
+function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools }) {
   const [d, setD] = useState({ durum: 'bağlanıyor' })
   const [kayitlar, setKayitlar] = useState(null)
   const b = useRef(null), paket = useRef({}), esitleniyor = useRef(false), son = useRef({ ayar, kasa })
@@ -84,7 +101,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
     const { ayar: a, kasa: k } = son.current
-    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: a.iptal && a.iptal[t.okul] }, t)
+    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul) }, t)
     if (!l.length) return
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
@@ -112,14 +129,42 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
   const kayitGetir = async () => {
     try { const r = await b.current.komut('kayitlar'); setKayitlar(r.ok && r.veri ? r.veri.kayitlar.slice().reverse() : []) } catch (e) { say(t.ad + ': ' + e.message) }
   }
+  // Manifesto panelde imzalanır: yalnız paket seçilir, sürüm dosya adından (tahta-kilit-1.2.3.tar.gz) okunur.
   const guncelle = async () => {
-    const { tar, man } = paket.current
-    if (!tar || !man) return say('Önce .tar.gz ve .manifesto.json seçin.')
+    const { tar } = paket.current
+    if (!tar) return say('Önce paketi (.tar.gz) seçin.')
+    const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(tar.name)
+    const surum = m ? m[1] : (prompt('Paketin sürümü (ör. 1.2.3):') || '').trim()
+    if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
+    if (!confirm(t.ad + ' tahtasına v' + surum + ' gönderilsin mi?')) return
     try {
-      const r = await b.current.guncellemeGonder(await tar.arrayBuffer(), JSON.parse(await man.text()), (o) => setD((x) => ({ ...x, ilerleme: Math.round(o * 100) })))
+      const buf = await tar.arrayBuffer()
+      const r = await b.current.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => setD((x) => ({ ...x, ilerleme: Math.round(o * 100) })))
       say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, tahta yeniden başlayınca denenecek ✓' : 'reddedildi'))
     } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
     setD((x) => ({ ...x, ilerleme: null }))
+  }
+  // Belleği bu tahtaya takın: tahta serisini okur, panel jetonu imzalar, tahta üç yere yazar.
+  const usbTanit = async () => {
+    try {
+      const r = await b.current.komut('usb-bilgi')
+      const l = (r.ok && r.veri && r.veri.aygitlar) || []
+      if (!l.length) return say(t.ad + ': takılı USB bellek bulunamadı.')
+      let a = l[0]
+      if (l.length > 1) {
+        const i = Number(prompt('Birden çok bellek takılı. Hangisi?\n' + l.map((x, j) => (j + 1) + ') ' + x.baglanti.split('/').pop() + (x.seri ? ' · seri ' + x.seri : ' · serisiz')).join('\n'), '1')) - 1
+        a = l[i]
+        if (!a) return
+        if (!a.seri) return say('Birden çok bellek takılıyken serisiz bellek tanıtılamaz. Yalnız onu takın.')
+      }
+      if (!a.seri && !confirm('Bu bellek seri numarası vermiyor: kopyalanırsa kopyası da açar. Kaybolursa listeden iptal edersiniz. Devam?')) return
+      const s = usbSor(schools, t.okul)
+      if (!s) return
+      const no = await usbKaydiAc({ ad: s.ad, okul: s.okul, seri: a.seri, yol: 'tahta' })
+      const y = await b.current.komut('usb-tanit', { jeton: usbJetonYap({ okul: s.okul, seri: a.seri, belgeNo: no }, kasa.gizli) })
+      if (!y.ok) { await usbKaydiSil(no); return say(t.ad + ': belleğe yazılamadı.') }
+      say(s.ad + ' tanıtıldı (USB #' + no + ': ' + y.veri.dosya + ' dosya' + (y.veri.sektor ? ' + gizli bölge' : '') + ') ✓')
+    } catch (e) { say(t.ad + ': ' + e.message) }
   }
   const nokta = d.durum === 'bağlı' ? '🟢' : /bağlanıyor/.test(d.durum) ? '🟡' : '🔴'
   const kimAdi = (k) => (k && k.indexOf('no:') === 0 ? (adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)) : k || '')
@@ -134,6 +179,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
         <button onClick={() => kom('ekran-ac')}>💡 Ekranı aç</button>
         <button onClick={mesaj}>💬 Mesaj</button>
         <button onClick={kayitGetir}>📋 Açılış kaydı</button>
+        <button onClick={usbTanit}>💽 USB tanıt</button>
         <button onClick={() => kom('yeniden-baslat', {}, t.ad + ' yeniden başlatılsın mı?')}>🔄 Yeniden başlat</button>
         <button className="p-danger" onClick={() => kom('kapat', {}, t.ad + ' kapatılsın mı? Uzaktan yeniden açılamaz.')}>⏻ Kapat</button>
       </div>
@@ -143,8 +189,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit }) {
           <div className="p-btns"><button onClick={() => setKayitlar(null)}>Kapat</button></div>
         </div>)}
       <details><summary>Güncelleme gönder / sil</summary>
-        <div className="p-fld"><label>Paket (.tar.gz)</label><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0] }} /></div>
-        <div className="p-fld"><label>Manifesto (.manifesto.json)</label><input type="file" accept=".json" onChange={(e) => { paket.current.man = e.target.files[0] }} /></div>
+        <div className="p-fld"><label>Paket (tahta-kilit-X.Y.Z.tar.gz)</label><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0] }} /></div>
         <div className="p-btns"><button className="p-pri" onClick={guncelle}>Bu tahtaya gönder</button>
           <button className="p-danger" onClick={() => confirm(t.ad + ' listeden silinsin mi?') && sil(t.id)}>Listeden sil</button></div>
       </details>
@@ -177,11 +222,11 @@ export function TahtalarEditor({ schools, say }) {
       <div className="p-chips">{schools.map((s) => <button key={s.id} className={okul === s.id ? 'p-on' : ''} onClick={() => setOkul(s.id)}>{s.ad}</button>)}</div>
       {liste === null ? <p className="p-hint">Liste yükleniyor…</p> : !buOkul.length && <p className="p-hint">Bu okulda kayıtlı tahta yok. Aşağıdan ekleyin.</p>}
       {!!buOkul.length && <div className="p-btns"><button onClick={() => herkese('kilitle')}>🔒 Hepsini kilitle</button><button onClick={() => herkese('ac')}>🔓 Hepsini aç</button></div>}
-      {buOkul.map((t) => <TahtaKart key={t.id} t={t} kasa={kasa} ayar={ayar} adlar={adlar} say={say} kayit={kayit} sil={(id) => kaydet(liste.filter((x) => x.id !== id))} />)}
+      {buOkul.map((t) => <TahtaKart key={t.id} t={t} kasa={kasa} ayar={ayar} adlar={adlar} say={say} kayit={kayit} schools={schools} sil={(id) => kaydet(liste.filter((x) => x.id !== id))} />)}
       <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />
       <TahtaEkle okul={okul} liste={liste || []} kaydet={kaydet} say={say} />
       <YoneticiSifre ayar={ayar} say={say} />
-      <UsbAnahtar gizli={kasa.gizli} okul={okul} schools={schools} />
+      <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />
       <details className="p-card p-pad"><summary className="p-h">💾 Anahtar yedeği</summary>
         <p className="p-hint">Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
         <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
@@ -290,15 +335,57 @@ function YoneticiSifre({ ayar, say }) {
     </details>)
 }
 
-function UsbAnahtar({ gizli, okul, schools }) {
-  const [hepsi, setHepsi] = useState(false), [tarih_, setTarih] = useState('')
-  const uret = () => indir('tahta-kilit.anahtar', JSON.stringify(imzala({ t: 'usb', okul: hepsi ? '*' : okul, gecerlilik: tarih_ || null, seri: rastgeleHex(6) }, gizli)))
-  const ad = (schools.find((s) => s.id === okul) || { ad: okul }).ad
+// USB bellekler: tanıtılanların listesi, iptal ve bu bilgisayarda (Chrome/Edge) tanıtma.
+// Tarayıcı belleğin seri numarasını okuyamaz ve gizli bölgeye yazamaz: jeton seriye bağlanmaz,
+// gizli bölge kopyasını tahta ilk kullanımda kendisi ekler.
+function UsbBellekler({ gizli, okul, schools, ayar, say }) {
+  const usbler = ayar.usbler || {}
+  const nolar = Object.keys(usbler).map(Number).sort((a, b) => b - a)
+  const okulAdi = (o) => (o === '*' ? 'bütün okullar' : (schools.find((s) => s.id === o) || { ad: o }).ad)
+  const pcTanit = async () => {
+    if (!window.showDirectoryPicker) return say('Bu tarayıcı belleğe yazamıyor. Bilgisayarda Chrome ya da Edge ile açın ya da belleği bir tahtada tanıtın.')
+    let klasor
+    try { klasor = await window.showDirectoryPicker({ mode: 'readwrite' }) } catch (e) { return }
+    const s = usbSor(schools, okul)
+    if (!s) return
+    let no = 0
+    try {
+      no = await usbKaydiAc({ ad: s.ad, okul: s.okul, seri: '', yol: 'pc' })
+      const metin = jetonMetni(usbJetonYap({ okul: s.okul, seri: '', belgeNo: no }, gizli))
+      const yaz = async (k, ad) => { const f = await k.getFileHandle(ad, { create: true }); const w = await f.createWritable(); await w.write(metin); await w.close() }
+      await yaz(klasor, 'TAHTA-KILIT-ANAHTAR.txt')
+      let ikinci = true
+      try { await yaz(await klasor.getDirectoryHandle('.tahta-kilit', { create: true }), 'anahtar.txt') } catch (e) { ikinci = false }
+      say(s.ad + ' tanıtıldı (USB #' + no + ', ' + (ikinci ? '2' : '1') + ' dosya). Gizli bölge kopyası ilk tahtada eklenir ✓')
+    } catch (e) {
+      if (no) await usbKaydiSil(no).catch(() => {})
+      say('Belleğe yazılamadı: ' + e.message)
+    }
+  }
+  const iptal = async (no) => {
+    if (!confirm((usbler[no].ad || 'USB #' + no) + ' belleği iptal edilsin mi? Tahtalar panele bağlandıkça uygulanır.')) return
+    try {
+      await tahtaAyarIslem((a) => {
+        const u = (a.usbler || {})[no]
+        if (!u || u.iptal) return a
+        return { ...a, usbIptalSurum: (a.usbIptalSurum || 0) + 1, usbler: { ...a.usbler, [no]: { ...u, iptal: true } } }
+      })
+      say('İptal edildi. Bağlı tahtalara gönderiliyor.')
+    } catch (e) { say('Olmadı: ' + (e.code || e.message)) }
+  }
   return (
-    <details className="p-card p-pad"><summary className="p-h">💽 USB anahtarı oluştur</summary>
-      <p className="p-hint">İnen <b>tahta-kilit.anahtar</b> dosyasını USB belleğe kopyalayın. Bellek takılınca kilit açılır. Kaybolursa son tarihe kadar geçerli kalır; kısa tarih verin.</p>
-      <label className="p-chk"><input type="checkbox" checked={hepsi} onChange={(e) => setHepsi(e.target.checked)} /> Bütün okullarda geçerli (yoksa yalnızca {ad})</label>
-      <div className="p-fld"><label>Son geçerlilik tarihi (boş: süresiz)</label><input type="date" value={tarih_} onChange={(e) => setTarih(e.target.value)} /></div>
-      <div className="p-btns"><button className="p-pri" onClick={uret}>Dosyayı indir</button></div>
+    <details className="p-card p-pad"><summary className="p-h">💽 USB bellekler {nolar.length ? '(' + nolar.filter((n) => !usbler[n].iptal).length + ')' : ''}</summary>
+      <p className="p-hint"><b>Tahtada tanıt</b> (önerilen): belleği bir tahtaya takın, tahta kartında "USB tanıt"a basın. Bellek seri numarasına bağlanır, kopyası çalışmaz.</p>
+      <p className="p-hint"><b>Bu bilgisayarda tanıt</b>: Chrome ya da Edge'de belleği seçin (izin vermezse bellekte bir klasör seçin). Seriye bağlanmaz; kaybolursa buradan iptal edin.</p>
+      <div className="p-btns"><button className="p-pri" onClick={pcTanit}>Bu bilgisayarda tanıt</button></div>
+      {nolar.map((n) => {
+        const u = usbler[n]
+        return (
+          <div key={n} className="p-fld"><label>{u.iptal ? '⛔' : '💽'} {u.ad} <small>· #{n} · {okulAdi(u.okul)} · {u.seri ? 'seri ' + u.seri : 'seriye bağlı değil'}</small></label>
+            <small>{tarih(u.zaman)} · {u.yol === 'pc' ? 'bilgisayarda' : 'tahtada'} tanıtıldı{u.iptal ? ' · iptal' : ''}</small>
+            {!u.iptal && <div className="p-btns"><button className="p-danger" onClick={() => iptal(n)}>İptal et</button></div>}
+          </div>)
+      })}
+      {!nolar.length && <small>Henüz tanıtılmış bellek yok.</small>}
     </details>)
 }

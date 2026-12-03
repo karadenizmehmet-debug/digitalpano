@@ -36,7 +36,11 @@ export function esitlemeler(durum, { ana, yonetici, iptal }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
-  if (iptal && (durum.iptalSurum || 0) < iptal.surum) l.push(['iptal-listesi', { surum: iptal.surum, nolar: iptal.nolar }])
+  if (iptal && (durum.iptalSurum || 0) < iptal.surum) {
+    const v = { surum: iptal.surum, nolar: iptal.nolar }
+    if (iptal.usbNolar) v.usbNolar = iptal.usbNolar
+    l.push(['iptal-listesi', v])
+  }
   return l
 }
 
