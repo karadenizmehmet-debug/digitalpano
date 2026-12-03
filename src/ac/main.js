@@ -2,13 +2,14 @@
 // Gizli anahtarlar bu telefondan çıkmaz. Mehmet Karadeniz, 2026-2027
 import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
+import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.0'
+const SURUM = 'v2.1'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-const goster = (id) => ['bozuk', 'basvuru', 'bekliyor', 'red', 'acma'].forEach((x) => { $(x).hidden = x !== id })
+const goster = (id) => ['bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id })
 const not = (m) => { $('not').textContent = m || '' }
 
 // Başlık: sürüm, gece/gündüz, paylaş
@@ -27,7 +28,7 @@ function kimlikYukle() {
   try { const k = JSON.parse(localStorage.getItem(KAYIT)); if (k && k.imza && k.kutu) { k.okullar = k.okullar || {}; return k } } catch (e) {}
   const k = kimlikUret(); kaydet(k); return k
 }
-function kaydet(k) { try { localStorage.setItem(KAYIT, JSON.stringify(k)) } catch (e) { not('Bu tarayıcı veri saklamıyor; gizli sekme kullanmayın.') } }
+function kaydet(k) { try { localStorage.setItem(KAYIT, JSON.stringify(k)); return true } catch (e) { not('Bu tarayıcı veri saklamıyor; gizli sekme kullanmayın.'); return false } }
 
 async function basvuruGonder(k, a) {
   const ad = $('ad').value.trim().replace(/\s+/g, ' ')
@@ -79,7 +80,7 @@ async function uzaktanAc(o, a) {
   const ac = new AbortController(), zaman = setTimeout(() => ac.abort(), 15000)
   try {
     const cevap = fetch(ROLE + kutu, { signal: ac.signal, cache: 'no-store' }).then((r) => r.json())
-    await fetch(ROLE + a.p, { method: 'POST', signal: ac.signal, body: JSON.stringify({ kimden: kutu, m: { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, kimlik.imza.gizli) } }) })
+    await fetch(ROLE + a.p, { method: 'POST', signal: ac.signal, body: JSON.stringify({ kimden: kutu, m: { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, o.imzaGizli || kimlik.imza.gizli) } }) })
     const z = await cevap
     return z && z.m ? z.m : null
   } catch (e) { return null } finally { clearTimeout(zaman) }
@@ -111,8 +112,32 @@ function basla(k, a) {
   bekle(k, a)
 }
 
+// Davet bağlantısı (/ac#d=<kod>): panelin hazırladığı paketi okur, saklar, sunucudaki kopyayı siler (tek kullanımlık).
+// Kod adresten ancak paket telefona kaydedildikten sonra silinir; internet yoksa bağlantı yeniden açılabilir.
+async function davetIsle(k, kod) {
+  goster('davet')
+  const yaz = (durum, ipucu, tamam) => { $('davet-durum').textContent = durum; $('davet-durum').className = 'buyuk' + (tamam ? ' tamam' : ''); $('davet-ipucu').textContent = ipucu || '' }
+  try {
+    const id = await davetKimligi(kod), yol = BELGE_KOK + 'davetler/' + id + '?key=' + API_ANAHTARI
+    const r = await fetch(yol, { cache: 'no-store' })
+    if (r.status === 404 || r.status === 403) return yaz('Bu davet kullanılmış ya da iptal edilmiş', 'Yeni bağlantı için yöneticiye başvurun.')
+    if (!r.ok) throw new Error(String(r.status))
+    const ic = await davetAc(firestoreOku(await r.json()), kod)
+    if (!ic) return yaz('Davet açılamadı', 'Bağlantının tamamını kopyaladığınızdan emin olun.')
+    k.okullar[ic.okul] = { davet: true, ad: ic.ad, durum: 'onayli', no: ic.no, sertifika: ic.sertifika, turetilmis: ic.turetilmis, imzaGizli: ic.imzaGizli }
+    if (!kaydet(k)) return yaz('Kaydedilemedi', 'Gizli sekmede değil, normal tarayıcıda açın.')
+    try { history.replaceState(null, '', location.pathname) } catch (e) {}
+    await fetch(yol, { method: 'DELETE' }).catch(() => {})
+    yaz('✓ Hazırsınız', ic.ad + ': tahtadaki "Öğretmen kodu" düğmesine basıp QR\'ı telefon kamerasıyla okutun, tahta açılır.', true)
+  } catch (e) { yaz('İnternet yok', 'İnternete bağlanınca bu bağlantıyı yeniden açın.') }
+}
+
 const kimlik = kimlikYukle()
+const davetKodu = davetKoduCoz(location.hash)
 const adres = adresCoz(location.hash)
-if (!adres) goster('bozuk')
+if (davetKodu) davetIsle(kimlik, davetKodu)
+else if (!adres) goster('bozuk')
 else basla(kimlik, adres)
+// Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
+window.addEventListener('hashchange', () => location.reload())
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})

@@ -24,11 +24,16 @@ service cloud.firestore {
     match /yonetim/{id} {
       allow read, write: if admin();
     }
-    // Tahta Kilit öğretmen başvuruları: /ac sayfası oluşturur (alanlar sınırlı), kimliği bilen okur, karar yöneticide.
+    // Tahta Kilit öğretmen davet paketi (şifreli): kimliği yalnız davet bağlantısındaki koddan türetilir. Telefon okuyunca siler.
+    match /davetler/{id} {
+      allow get, delete: if true;
+      allow list, create, update: if admin();
+    }
+    // Tahta Kilit öğretmen başvuruları: /ac sayfası oluşturur (alanlar sınırlı), yönetici davetle ekler; kimliği bilen okur, karar yöneticide.
     match /basvurular/{id} {
       allow get: if true;
       allow list, update, delete: if admin();
-      allow create: if id.size() >= 20 && id.size() <= 40
+      allow create: if admin() || (id.size() >= 20 && id.size() <= 40
         && request.resource.data.keys().hasOnly(['ad', 'okul', 'imzaAcik', 'kutuAcik', 'zaman', 'durum'])
         && request.resource.data.durum == 'bekliyor'
         && request.resource.data.ad is string && request.resource.data.ad.size() >= 3 && request.resource.data.ad.size() <= 60
@@ -36,7 +41,7 @@ service cloud.firestore {
         && (request.resource.data.okul == 'pano' || exists(/databases/$(database)/documents/okullar/$(request.resource.data.okul)))
         && request.resource.data.imzaAcik is string && request.resource.data.imzaAcik.size() == 44
         && request.resource.data.kutuAcik is string && request.resource.data.kutuAcik.size() == 44
-        && request.resource.data.zaman is int;
+        && request.resource.data.zaman is int);
     }
     // Okul listesi: herkes okur, yalnızca yönetici ekler/siler.
     match /okullar/{id} {

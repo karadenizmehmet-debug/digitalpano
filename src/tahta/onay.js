@@ -32,7 +32,7 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
 // Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
 // (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
 // kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
-export function esitlemeler(durum, { ana, yonetici, iptal, sure }, tahta) {
+export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
@@ -41,6 +41,7 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure }, tahta) {
     if (iptal.usbNolar) v.usbNolar = iptal.usbNolar
     l.push(['iptal-listesi', v])
   }
+  if (ekran && (durum.ekranSurum || 0) < ekran.surum) l.push(['ekran-ayar', ekran])
   if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami }])
   return l
 }
@@ -53,3 +54,11 @@ export async function anaParmak(anaB64) {
 
 // Ed25519 gizli anahtarın (64 bayt) son 32 baytı açık anahtardır (tahtalara yazılan panel.acik).
 export const acikAnahtar = (gizliB64) => b64(b64coz(gizliB64).subarray(32))
+
+// Kilit ekranı (§7.12): ayar.ekran = { surum, varsayilan: 'pano'|'sade', ozel: { tahtaId: 'pano'|'sade' } }
+export function ekranAyari(ayar, tahtaId, baslik) {
+  const e = ayar && ayar.ekran
+  if (!e || !e.surum) return null
+  const mod = (e.ozel && e.ozel[tahtaId]) || e.varsayilan
+  return { surum: e.surum, mod: mod === 'sade' ? 'sade' : 'pano', baslik: String(baslik || '').slice(0, 80) }
+}

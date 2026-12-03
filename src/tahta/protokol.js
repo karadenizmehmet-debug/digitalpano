@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar']
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -14,10 +14,10 @@ export const merhabaYap = ({ tahta, surum, meydanOkuma, panelNonce = null }, tah
 export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGizli) =>
   imzala({ t: 'komut', komut, hedef, meydanOkuma, sira, veri }, panelGizli)
 
-// iptalSurum / yoneticiSurum / anaVar / sureSurum: panel bunlara bakıp eksik ayarları tahtaya eşitler.
+// iptalSurum / yoneticiSurum / anaVar / sureSurum / ekranSurum: panel bunlara bakıp eksik ayarları tahtaya eşitler.
 // kalan: açık kalma süresinden kalan saniye (süresizse null); acan: { yol, kim } (kilitliyse null).
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan }, tahtaGizli)
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0 }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

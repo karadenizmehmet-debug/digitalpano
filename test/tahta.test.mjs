@@ -157,3 +157,36 @@ test('kalan ve açan yazısı', () => {
   assert.equal(acanYazi({ yol: 'yonetici', kim: 'yönetici' }, 'o', adlar, usbler), 'Yönetici şifresi')
   assert.equal(acanYazi(null, 'o', adlar, usbler), '')
 })
+
+import { davetOlustur, davetKimligi, davetAc, davetKoduCoz } from '../src/tahta/davet.js'
+import { acIstegiYap, acIstegiDogrula } from '../src/tahta/ogretmen.js'
+import { ekranAyari } from '../src/tahta/onay.js'
+test('davet: oluştur → kodla aç; sertifika panel imzalı, imza anahtarı sertifikayla eşleşir, açma isteği geçer', async () => {
+  const p = anahtarUret(), ana = btoa(String.fromCharCode(...new Uint8Array(32).fill(3)))
+  const d = await davetOlustur({ ad: 'Ayşe Yılmaz', okul: 'nnihoo', no: 5, gizli: p.gizli, ana })
+  assert.match(d.kod, /^[A-Za-z0-9_-]{22}$/)
+  assert.equal(d.id, await davetKimligi(d.kod)); assert.match(d.id, /^[0-9a-f]{40}$/)
+  assert.deepEqual(Object.keys(d.belge).sort(), ['nonce', 'sifreli', 'zaman'])
+  assert.deepEqual([d.kayit.ad, d.kayit.okul, d.kayit.no, d.kayit.durum, d.kayit.davet, d.kayit.davetId], ['Ayşe Yılmaz', 'nnihoo', 5, 'onayli', true, d.id])
+  assert.equal(d.adres, 'https://digitalpano-84947.web.app/ac#d=' + d.kod)
+  const ic = await davetAc(d.belge, d.kod)
+  assert.deepEqual([ic.ad, ic.okul, ic.no], ['Ayşe Yılmaz', 'nnihoo', 5])
+  assert.equal(sertifikaDogrula(ic.sertifika, p.acik).imzaAcik, d.kayit.imzaAcik)
+  const s = acIstegiDogrula(acIstegiYap(ic.sertifika, 'nnihoo-6a', 'ab12', ic.imzaGizli), p.acik, 'nnihoo', 'nnihoo-6a', 'ab12')
+  assert.equal(s.no, 5)
+  assert.equal(ic.turetilmis.length, 44)
+  assert.equal(await davetAc(d.belge, (await davetOlustur({ ad: 'B', okul: 'nnihoo', no: 6, gizli: p.gizli, ana })).kod), null)
+  assert.equal(await davetAc({ sifreli: 'bozuk', nonce: 'x' }, d.kod), null)
+})
+test('davet kodu adresten çözülür', () => {
+  assert.equal(davetKoduCoz('#d=AbCdEfGhIjKlMnOpQrStUv'), 'AbCdEfGhIjKlMnOpQrStUv')
+  for (const h of ['', '#d=kisa', '#t=x&n=y', '#d=AbCdEfGhIjKlMnOpQrSt$v']) assert.equal(davetKoduCoz(h), null)
+})
+test('ekranAyari: genel mod, tahtaya özel mod, başlık; esitlemeler sürüm eskiyse gönderir', () => {
+  assert.equal(ekranAyari({}, 't1', 'Okul'), null)
+  const a = { ekran: { surum: 3, varsayilan: 'pano', ozel: { t2: 'sade' } } }
+  assert.deepEqual(ekranAyari(a, 't1', 'Okul'), { surum: 3, mod: 'pano', baslik: 'Okul' })
+  assert.deepEqual(ekranAyari(a, 't2', 'x'.repeat(100)), { surum: 3, mod: 'sade', baslik: 'x'.repeat(80) })
+  assert.deepEqual(esitlemeler({ ekranSurum: 2 }, { ekran: ekranAyari(a, 't1', 'Okul') }, {}), [['ekran-ayar', { surum: 3, mod: 'pano', baslik: 'Okul' }]])
+  assert.deepEqual(esitlemeler({ ekranSurum: 3 }, { ekran: ekranAyari(a, 't1', 'Okul') }, {}), [])
+})

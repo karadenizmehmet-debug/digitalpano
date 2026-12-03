@@ -45,6 +45,13 @@ export default function App() {
     return () => { dead = true; clearTimeout(id) }
   }, [fresh])
   const isPanel = hash.startsWith('#/panel')
+  // Tahta kilit ekranında (iframe) pano ayarı gelince ve dakikada bir "hazırım" der; gelmezse tahta sade ekrana geçer.
+  useEffect(() => {
+    if (isPanel || !cfg || window.parent === window) return
+    const de = () => { try { window.parent.postMessage({ tahtaKilit: 'pano-hazir' }, '*') } catch (e) {} }
+    de(); const id = setInterval(de, 60000)
+    return () => clearInterval(id)
+  }, [isPanel, !!cfg])
   // Sayfa modu, ölçek hesabından ÖNCE ayarlanmalı
   useLayoutEffect(() => {
     document.body.classList.toggle('disp', !isPanel)

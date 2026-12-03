@@ -1,9 +1,11 @@
 // Tahta Kilit yönetimi (yalnızca yönetici). Mehmet Karadeniz, 2026-2027
 // Kumanda PeerJS / yedek hat üzerinden gider; Firestore'da yalnızca tahta listesi, ayarlar ve öğretmen başvuruları durur.
 import { useEffect, useRef, useState } from 'react'
-import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBasvurular, basvuruGuncelle } from '../lib/firebase.js'
+import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBasvurular, basvuruGuncelle, basvuruOlustur, davetYaz, davetSil, listenDavetler } from '../lib/firebase.js'
 import { kasaAc, kasaKilitle, gizliGecerli } from '../tahta/kasa.js'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar } from '../tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar, ekranAyari } from '../tahta/onay.js'
+import { davetOlustur } from '../tahta/davet.js'
+import QRCode from 'qrcode'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { anahtarUret } from '../tahta/imza.js'
 import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap, kalanYazi, acanYazi } from '../tahta/usb.js'
@@ -103,7 +105,8 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
     const { ayar: a, kasa: k } = son.current
-    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure }, t)
+    const okulAdi = (schools.find((x) => x.id === t.okul) || { ad: '' }).ad
+    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi) }, t)
     if (!l.length) return
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
@@ -168,6 +171,13 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
       say(s.ad + ' tanıtıldı (USB #' + no + ': ' + y.veri.dosya + ' dosya' + (y.veri.sektor ? ' + gizli bölge' : '') + ') ✓')
     } catch (e) { say(t.ad + ': ' + e.message) }
   }
+  // Kilit ekranı: genel ayarı izle ya da bu tahtaya özel pano/sade (§7.12)
+  const ekranOzel = (ayar.ekran && ayar.ekran.ozel && ayar.ekran.ozel[t.id]) || ''
+  const ekranSec = (mod) => tahtaAyarIslem((a) => {
+    const e = a.ekran || { surum: 0, varsayilan: 'pano', ozel: {} }, ozel = { ...(e.ozel || {}) }
+    if (mod) ozel[t.id] = mod; else delete ozel[t.id]
+    return { ...a, ekran: { ...e, surum: (e.surum || 0) + 1, ozel } }
+  }).then(() => say(t.ad + ': kilit ekranı ' + (mod || 'genel ayar') + ' ✓'), (e) => say('Olmadı: ' + (e.code || e.message)))
   const nokta = d.durum === 'bağlı' ? '🟢' : /bağlanıyor/.test(d.durum) ? '🟡' : '🔴'
   const kimAdi = (k) => {
     if (k && k.indexOf('no:') === 0) return adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)
@@ -197,6 +207,8 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
           {!kayitlar.length ? <small>Kayıt yok.</small> : kayitlar.slice(0, 30).map((k, i) => <small key={i}>{tarih(k.zaman)} · {YOL[k.yol] || k.yol}{k.kim ? ' · ' + kimAdi(k.kim) : ''}</small>)}
           <div className="p-btns"><button onClick={() => setKayitlar(null)}>Kapat</button></div>
         </div>)}
+      <div className="p-fld"><label>Kilit ekranı</label>
+        <div className="p-chips">{[['', 'Genel ayar'], ['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button key={m} className={ekranOzel === m ? 'p-on' : ''} onClick={() => ekranSec(m)}>{ad}</button>)}</div></div>
       <details><summary>Güncelleme gönder / sil</summary>
         <div className="p-fld"><label>Paket (tahta-kilit-X.Y.Z.tar.gz)</label><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0] }} /></div>
         <div className="p-btns"><button className="p-pri" onClick={guncelle}>Bu tahtaya gönder</button>
@@ -250,6 +262,7 @@ export function TahtalarEditor({ schools, say }) {
       <TahtaEkle okul={okul} liste={liste || []} kaydet={kaydet} say={say} />
       <YoneticiSifre ayar={ayar} say={say} />
       <Sureler ayar={ayar} say={say} />
+      <KilitEkrani ayar={ayar} say={say} />
       <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />
       <details className="p-card p-pad"><summary className="p-h">💾 Anahtar yedeği</summary>
         <p className="p-hint">Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
@@ -262,8 +275,65 @@ export function TahtalarEditor({ schools, say }) {
 // 4) Öğretmen başvuruları ve onaylı öğretmenler
 // Onaydan önce panelde görünen parmak izi öğretmenin telefonundakiyle yüz yüze karşılaştırılır
 // (QR'ı her öğrenci görebildiği için başkası öğretmen adıyla başvurabilir).
+// Öğretmene numara verir; okulun ana anahtarı yoksa oluşturur (başka cihazdakiyle çakışmasın diye işlemle).
+async function numaraVer(okul, kasa, kasaKaydet, say) {
+  let k = kasa, yeniAna = null, no = 0
+  if (!k.ana[okul]) yeniAna = b64(rastgele(32))
+  await tahtaAyarIslem(async (a) => {
+    const kayitli = a.anaParmak && a.anaParmak[okul]
+    const iz = await anaParmak(yeniAna || k.ana[okul])
+    if (kayitli && kayitli !== iz) throw new Error(yeniAna ? 'Bu okulun ana anahtarı başka bir cihazda oluşturulmuş. O cihazdan anahtar yedeğini indirip bu cihaza yükleyin.' : 'Bu cihazdaki ana anahtar okulun kayıtlı anahtarından farklı. Doğru anahtar yedeğini yükleyin.')
+    no = sonrakiNo(a, okul)
+    return { ...a, sonNo: { ...(a.sonNo || {}), [okul]: no }, anaParmak: { ...(a.anaParmak || {}), [okul]: iz } }
+  })
+  if (yeniAna) {
+    k = { ...k, ana: { ...k.ana, [okul]: yeniAna } }
+    await kasaKaydet(k)
+    say('Bu okul için ana anahtar oluşturuldu. Anahtar yedeğini yeniden indirin.')
+  }
+  return { no, k }
+}
+
+// Davet bağlantısı: yalnız oluşturulduğu anda gösterilir (kod hiçbir yerde saklanmaz). Kaybolursa yenisi üretilir.
+function DavetGoster({ d, kapat, say }) {
+  const [qr, setQr] = useState(null)
+  useEffect(() => { QRCode.toDataURL(d.adres, { margin: 1, width: 260 }).then(setQr, () => {}) }, [d.adres])
+  const paylas = async () => {
+    const metin = d.ad + ' için tahta kilidi bağlantısı (yalnız size özel, bir kez açılır):\n' + d.adres
+    if (navigator.share) { try { await navigator.share({ title: 'Tahta kilidi', text: metin }) } catch (e) {} } else { try { await navigator.clipboard.writeText(metin); say('Kopyalandı ✓') } catch (e) {} }
+  }
+  return (
+    <div className="p-fld"><label>🔗 {d.ad} için davet bağlantısı</label>
+      <p className="p-hint">Bu bağlantıyı yalnız {d.ad} ile paylaşın. Telefonunda bir kez açınca hazır olur, bağlantı bir daha çalışmaz. Bu ekranı kapatınca bağlantı bir daha gösterilmez.</p>
+      {qr && <img src={qr} alt="Davet QR" style={{ width: 200, height: 200, background: '#fff', borderRadius: 10 }} />}
+      <input readOnly value={d.adres} onFocus={(e) => e.target.select()} />
+      <div className="p-btns"><button className="p-pri" onClick={paylas}>Paylaş / kopyala</button><button onClick={kapat}>Kapat</button></div>
+    </div>)
+}
+
 function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
   const [mesgul, setMesgul] = useState(false), [izler, setIzler] = useState({})
+  const [davetAd, setDavetAd] = useState(''), [yeniDavet, setYeniDavet] = useState(null), [bekleyenDavet, setBekleyenDavet] = useState(new Set())
+  useEffect(() => listenDavetler(setBekleyenDavet, (e) => say('Davetler okunamadı: ' + e)), [])
+  // Davetle ekle: numara + anahtarlar panelde; kayıt basvurular'a, şifreli paket davetler'e.
+  const davetEt = async (ad, eski) => {
+    ad = String(ad || '').trim().replace(/\s+/g, ' ')
+    if (ad.length < 3) return say('Ad soyad yazın.')
+    setMesgul(true)
+    try {
+      // Yeni bağlantıda eski numara iptal edilir: eski bağlantıyla kurulmuş bir telefon varsa o da çalışmaz.
+      if (eski) await iptalEkle(eski.no)
+      const { no, k } = await numaraVer(okul, kasa, kasaKaydet, say)
+      const d = await davetOlustur({ ad, okul, no, gizli: k.gizli, ana: k.ana[okul] })
+      await davetYaz(d.id, d.belge)
+      if (eski) {
+        await basvuruGuncelle(eski.id, { no, imzaAcik: d.kayit.imzaAcik, davetId: d.id, karar: d.kayit.karar })
+        if (eski.davetId) await davetSil(eski.davetId).catch(() => {})
+      } else await basvuruOlustur('davet-' + d.id.slice(0, 24), d.kayit)
+      setYeniDavet({ ad, adres: d.adres }); setDavetAd('')
+    } catch (e) { say('Davet oluşturulamadı: ' + (e.code || e.message)) }
+    setMesgul(false)
+  }
   const buOkul = basvurular.filter((b) => b.okul === okul).sort((a, b) => (a.zaman || 0) - (b.zaman || 0))
   const bekleyen = buOkul.filter((b) => b.durum === 'bekliyor'), onayli = buOkul.filter((b) => b.durum === 'onayli')
   useEffect(() => { let iptal = false; Promise.all(bekleyen.map((b) => parmakIzi(b.imzaAcik).then((p) => [b.id, p]))).then((l) => { if (!iptal) setIzler(Object.fromEntries(l)) }); return () => { iptal = true } }, [bekleyen.map((b) => b.id).join()])
@@ -272,23 +342,7 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
     if (!confirm(b.ad + ' onaylansın mı?\n\nÖğretmenin telefonundaki kod: ' + iz + '\nBu kodu öğretmenin kendi telefonunda gördünüz mü?')) return
     setMesgul(true)
     try {
-      // Okul ana anahtarı: yoksa oluştur. Başka cihazda oluşturulmuşsa o cihazdaki yedek gerekir (iki farklı anahtar olmasın).
-      let k = kasa, yeniAna = null
-      if (!k.ana[okul]) yeniAna = b64(rastgele(32))
-      let no = 0
-      await tahtaAyarIslem(async (a) => {
-        const kayitli = a.anaParmak && a.anaParmak[okul]
-        const ana = yeniAna || k.ana[okul]
-        const iz = await anaParmak(ana)
-        if (kayitli && kayitli !== iz) throw new Error(yeniAna ? 'Bu okulun ana anahtarı başka bir cihazda oluşturulmuş. O cihazdan anahtar yedeğini indirip bu cihaza yükleyin.' : 'Bu cihazdaki ana anahtar okulun kayıtlı anahtarından farklı. Doğru anahtar yedeğini yükleyin.')
-        no = sonrakiNo(a, okul)
-        return { ...a, sonNo: { ...(a.sonNo || {}), [okul]: no }, anaParmak: { ...(a.anaParmak || {}), [okul]: iz } }
-      })
-      if (yeniAna) {
-        k = { ...k, ana: { ...k.ana, [okul]: yeniAna } }
-        await kasaKaydet(k)
-        say('Bu okul için ana anahtar oluşturuldu. Anahtar yedeğini yeniden indirin.')
-      }
+      const { no, k } = await numaraVer(okul, kasa, kasaKaydet, say)
       const { paket } = await onayPaketi({ basvuru: b, okul, no, gizli: k.gizli, ana: k.ana[okul] })
       await basvuruGuncelle(b.id, { durum: 'onayli', no, paket, karar: Date.now() })
       say(b.ad + ' onaylandı (no ' + no + ') ✓')
@@ -296,29 +350,36 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
     setMesgul(false)
   }
   const reddet = (b) => basvuruGuncelle(b.id, { durum: 'red', karar: Date.now() }).then(() => say('Reddedildi.'), (e) => say('Olmadı: ' + (e.code || e.message)))
+  const iptalEkle = (no) => tahtaAyarIslem((a) => {
+    const eski = (a.iptal && a.iptal[okul]) || { surum: 0, nolar: [] }
+    if (eski.nolar.indexOf(no) >= 0) return a
+    return { ...a, iptal: { ...(a.iptal || {}), [okul]: { surum: eski.surum + 1, nolar: eski.nolar.concat(no) } } }
+  })
   const iptal = async (b) => {
     if (!confirm(b.ad + ' için erişim kapatılsın mı? Telefonu artık tahtaları açamaz (tahtalar bağlanınca uygulanır).')) return
     try {
-      await tahtaAyarIslem((a) => {
-        const eski = (a.iptal && a.iptal[okul]) || { surum: 0, nolar: [] }
-        if (eski.nolar.indexOf(b.no) >= 0) return a
-        return { ...a, iptal: { ...(a.iptal || {}), [okul]: { surum: eski.surum + 1, nolar: eski.nolar.concat(b.no) } } }
-      })
+      await iptalEkle(b.no)
       await basvuruGuncelle(b.id, { durum: 'iptal', karar: Date.now() })
+      if (b.davetId) await davetSil(b.davetId).catch(() => {})
       say(b.ad + ' iptal edildi. Bağlı tahtalara gönderiliyor.')
     } catch (e) { say('Olmadı: ' + (e.code || e.message)) }
   }
   return (
     <div className="p-card p-pad">
       <div className="p-h">👩‍🏫 Öğretmenler {bekleyen.length ? '(' + bekleyen.length + ' bekliyor)' : ''}</div>
-      <p className="p-hint">Öğretmen tahtadaki QR'ı ilk kez okutunca ad soyadıyla başvurur. Onaylamadan önce öğretmenin telefonunda görünen kodu buradaki kodla yüz yüze karşılaştırın.</p>
+      <p className="p-hint"><b>Davetle ekle</b> (önerilen): adını yazın, çıkan bağlantıyı öğretmene gönderin. Öğretmen açınca telefonu hazır olur, onay beklemez.</p>
+      <div className="p-fld"><label>Öğretmenin adı soyadı</label><input value={davetAd} maxLength={60} onChange={(e) => setDavetAd(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && davetEt(davetAd)} /></div>
+      <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => davetEt(davetAd)}>➕ Davet bağlantısı oluştur</button></div>
+      {yeniDavet && <DavetGoster d={yeniDavet} kapat={() => setYeniDavet(null)} say={say} />}
+      <p className="p-hint">Öğretmen tahtadaki QR'ı davetsiz okutursa ad soyadıyla başvurur. Onaylamadan önce telefonunda görünen kodu buradaki kodla yüz yüze karşılaştırın.</p>
       {bekleyen.map((b) => (
         <div key={b.id} className="p-fld"><label>⏳ {b.ad} · <code>{izler[b.id] || '…'}</code></label><small>{tarih(b.zaman)}</small>
           <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button><button className="p-danger" onClick={() => reddet(b)}>Reddet</button></div>
         </div>))}
       {onayli.map((b) => (
-        <div key={b.id} className="p-fld"><label>✅ {b.ad} <small>· no {b.no}</small></label>
-          <div className="p-btns"><button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div>
+        <div key={b.id} className="p-fld"><label>{b.davet && bekleyenDavet.has(b.davetId) ? '📨' : '✅'} {b.ad} <small>· no {b.no}{b.davet ? (bekleyenDavet.has(b.davetId) ? ' · davet henüz açılmadı' : ' · davetle') : ''}</small></label>
+          <div className="p-btns">{b.davet && <button disabled={mesgul} onClick={() => confirm(b.ad + ' için yeni bağlantı oluşturulsun mu? Eski bağlantı ve onunla kurulmuş telefon çalışmaz hale gelir (yeni numara verilir).') && davetEt(b.ad, b)}>🔗 Yeni bağlantı</button>}
+            <button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div>
         </div>))}
       {!bekleyen.length && !onayli.length && <small>Bu okulda başvuru yok.</small>}
     </div>)
@@ -341,6 +402,21 @@ function TahtaEkle({ okul, liste, kaydet, say }) {
     </details>)
 }
 const acikGecerli = (s) => { try { return atob(String(s)).length === 32 } catch (e) { return false } }
+
+// Bütün tahtaların kilit ekranı: pano ya da sade (okul adı + saat). Tahta kartında tek tahtaya özel seçilebilir.
+function KilitEkrani({ ayar, say }) {
+  const e = ayar.ekran || { varsayilan: 'pano', ozel: {} }, ozelSayi = Object.keys(e.ozel || {}).length
+  const sec = (mod) => tahtaAyarIslem((a) => {
+    const x = a.ekran || { surum: 0, ozel: {} }
+    return { ...a, ekran: { ...x, surum: (x.surum || 0) + 1, varsayilan: mod } }
+  }).then(() => say('Kilit ekranı: ' + (mod === 'sade' ? 'sade' : 'pano') + '. Tahtalar bağlanınca uygulanır.'), (er) => say('Olmadı: ' + (er.code || er.message)))
+  return (
+    <div className="p-card p-pad"><div className="p-h">🖥️ Kilit ekranı</div>
+      <p className="p-hint">Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
+      <div className="p-chips">{[['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button key={m} className={(e.varsayilan || 'pano') === m ? 'p-on' : ''} onClick={() => sec(m)}>{ad}</button>)}</div>
+      {!!ozelSayi && <small>{ozelSayi} tahtada özel ayar var (tahta kartından değiştirilir).</small>}
+    </div>)
+}
 
 // QR / kodla açılışta tahtadaki varsayılan süre ve öğretmenin seçebileceği en uzun süre (bütün okullar).
 function Sureler({ ayar, say }) {

@@ -143,3 +143,9 @@ export const tahtaAyarIslem = (fn) => runTransaction(db, async (tx) => {
 export const listenBasvurular = (cb, onErr) => onSnapshot(query(collection(db, 'basvurular'), where('durum', 'in', ['bekliyor', 'onayli']), limit(300)),
   (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => onErr && onErr(e.code || e.message))
 export const basvuruGuncelle = (id, alanlar) => updateDoc(doc(db, 'basvurular', id), alanlar)
+// Davetle eklenen öğretmen (yönetici yazar): kayıt basvurular'a, şifreli paket davetler'e. Telefon paketi okuyunca siler.
+export const basvuruOlustur = (id, alanlar) => setDoc(doc(db, 'basvurular', id), alanlar)
+export const davetYaz = (id, belge) => setDoc(doc(db, 'davetler', id), belge)
+export const davetSil = (id) => deleteDoc(doc(db, 'davetler', id))
+export const listenDavetler = (cb, onErr) => onSnapshot(query(collection(db, 'davetler'), limit(300)),
+  (s) => cb(new Set(s.docs.map((d) => d.id))), (e) => onErr && onErr(e.code || e.message))
