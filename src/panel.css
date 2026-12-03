@@ -326,3 +326,54 @@ html.p-dark .stg-pv,html.p-dark .p-th,html.p-dark .p-themes i,html.p-dark .p-sw 
 @keyframes pHgBg{0%,80%{opacity:1}100%{opacity:0}}
 .pnl .p-bb{display:flex;align-items:center;justify-content:center;gap:6px}
 .pnl .p-bb input.p-gap{width:64px;padding:4px 6px;text-align:center;font-size:14px;font-weight:700}
+
+/* Kilit-Pano: telefon uygulaması düzeni (yalnız panel) */
+.pnl .kp-ust{display:flex;align-items:center;gap:10px;padding:8px 2px 10px}
+.pnl .kp-ust b{flex:1;font-size:21px;font-weight:800}
+.pnl .kp-ust small{font-size:13px;font-weight:700}
+.pnl .kp-ust select{width:auto;max-width:58%;padding:8px 12px;border-radius:999px;font-weight:700}
+.pnl .kp-geri{width:40px;height:40px;padding:0;border-radius:12px;font-size:20px}
+.pnl .kp-sekmeler{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e4ebf1;border-radius:14px;padding:4px;margin-bottom:12px}
+.pnl .kp-sekmeler button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;background:none;border-radius:10px;font-size:12px;color:#4c6276}
+.pnl .kp-sekmeler button span{font-size:19px}
+.pnl .kp-sekmeler button.p-on{background:#fff;color:#0f2433;box-shadow:0 1px 4px #0a2a4a1f}
+.pnl .kp-sekmeler em{position:absolute;top:2px;right:8px;min-width:18px;height:18px;border-radius:9px;background:#e03131;color:#fff;font-style:normal;font-size:11px;line-height:18px}
+.pnl .kp-ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.pnl .kp-ozet div{background:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 2px 8px #0a2a4a14}
+.pnl .kp-ozet small{display:block;color:#5d7083;font-size:12px;font-weight:700}
+.pnl .kp-ozet b{font-size:24px;font-weight:800}
+.pnl .kp-arac{display:flex;align-items:center;gap:8px;margin:2px 0 8px;flex-wrap:wrap}
+.pnl .kp-etiket{font-size:13px;font-weight:700;color:#5d7083}
+.pnl .kp-mini{display:flex;gap:4px;flex-wrap:wrap}
+.pnl .kp-mini button{padding:6px 10px;border-radius:999px;font-size:13px;background:#e8eef4}
+.pnl .kp-mini button.p-on{background:#0f9b8e;color:#fff}
+.pnl .kp-liste{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0a2a4a1a;margin-bottom:12px}
+.pnl .kp-satir{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid #eef2f6;border-radius:0;background:none;text-align:left;font-weight:400;cursor:pointer;min-height:58px}
+.pnl .kp-satir:last-child{border-bottom:0}
+.pnl .kp-nokta{width:10px;height:10px;border-radius:50%;flex:none}
+.pnl .kp-ad{flex:1;min-width:0;display:flex;flex-direction:column}
+.pnl .kp-ad b{font-weight:700;font-size:16px}
+.pnl .kp-ad small{color:#5d7083;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnl .kp-ikon{width:28px;text-align:center;font-size:19px;flex:none}
+.pnl .kp-ok{color:#9aabba;font-size:20px}
+.pnl .kp-kirmizi b{color:#c92a2a}
+.pnl .kp-kilit{width:46px;height:46px;padding:0;border-radius:14px;font-size:21px;flex:none;background:#eef2f6}
+.pnl .kp-kilit.acik{background:#d3f9d8}
+.pnl .kp-ic{padding:6px 14px 12px 54px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid #eef2f6}
+.pnl .kp-ic small{color:#5d7083}
+.pnl .kp-iki{display:flex;gap:8px;margin-bottom:12px}
+.pnl .kp-iki button{flex:1;padding:13px 8px}
+.pnl .kp-orta{justify-content:center;margin:0 0 12px}
+.pnl .kp-durum{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 0 16px;text-align:center}
+.pnl .kp-durum b{font-size:24px;font-weight:800}
+.pnl .kp-durum small{color:#5d7083}
+.pnl .kp-buyuk{font-size:38px}
+.pnl .kp-imza{text-align:center;font-size:11px;line-height:1.5;color:#7b8c9c;margin:18px 0}
+.pnl .kp-imza b{font-size:13px}
+.pnl .kp,.pnl .kp *{box-sizing:border-box}
+.pnl .kp-satir .kp-mini{flex-wrap:nowrap;flex:none}
+.pnl .kp-kart{background:#fff;border-radius:16px;box-shadow:0 2px 8px #0a2a4a1a;padding:14px;margin-bottom:12px}
+.pnl .kp-kart h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.pnl .kp-satirform{display:flex;gap:8px}
+.pnl .kp-satirform input{flex:1;min-width:0}
+.pnl .kp-baslik{font-size:13px;font-weight:800;color:#5d7083;margin:14px 4px 6px;text-transform:none}

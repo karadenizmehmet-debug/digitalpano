@@ -95,12 +95,10 @@ function Kasa({ onAc, say, ayar }) {
     </div>)
 }
 
-// 2) Tek tahta kartı: bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptal listesi) kendisi eşitler
-function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec, acmaVeri }) {
-  const [d, setD] = useState({ durum: 'bağlanıyor' })
-  const [kayitlar, setKayitlar] = useState(null), [, setTik] = useState(0)
-  useEffect(() => { const z = setInterval(() => setTik((x) => x + 1), 10000); return () => clearInterval(z) }, [])
-  const b = useRef(null), paket = useRef({}), esitleniyor = useRef(false), son = useRef({ ayar, kasa })
+// 2) Tahta bağlantısı (görünmez): her tahta için bağlantıyı tutar, durumu üst bileşene yazar,
+// bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptaller, süreler, ekran) kendisi eşitler.
+function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
+  const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
   son.current = { ayar, kasa }
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
@@ -115,24 +113,51 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
   useEffect(() => {
     const k = tahtaBaglan(t, { gizli: kasa.gizli, olay: (o) => {
       if (o.tur === 'durum') esitle(o.durum)
-      setD((x) => {
+      durumYaz(t.id, (x) => {
         if (o.tur === 'baglandi') return { ...x, durum: 'bağlı', yol: o.yol === 'role' ? 'yedek hat' : 'doğrudan', surum: o.surum }
         if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
-        if (o.tur === 'hata') return { ...x, durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamadı' }
+        if (o.tur === 'hata') return { ...x, durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x
       })
     } })
     b.current = k; kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
   }, [t.peerId, t.acikAnahtar, kasa.gizli])
+  return null
+}
+
+// Son durumdan bu yana geçen süre düşülür (durum 15–30 sn'de bir gelir).
+const kalanSn = (d) => (d.kalan === null || d.kalan === undefined ? null : Math.max(0, d.kalan - Math.floor((Date.now() - (d.alindi || Date.now())) / 1000)))
+const bagli = (d) => d.durum === 'bağlı'
+
+// Liste satırı: dokununca detay, sağdaki düğme tek dokunuşla kilitler/açar. Seçim modunda işaret kutusu.
+function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli }) {
+  const alt = !bagli(d) ? d.durum : d.kilitli ? 'Kilitli' : kalanYazi(kalanSn(d)) + (d.acan ? ' · ' + acanYazi(d.acan, t.okul, adlar, usbler) : '')
+  const renk = bagli(d) ? '#2f9e44' : /bağlanıyor/.test(d.durum) ? '#f59f00' : '#e03131'
+  return (
+    <div className="kp-satir" onClick={() => (secim ? sec(t.id, !secili) : detay(t.id))}>
+      {secim && <input type="checkbox" checked={secili} readOnly />}
+      <span className="kp-nokta" style={{ background: renk }} />
+      <span className="kp-ad"><b>{t.ad}</b><small>{alt}</small></span>
+      {!secim && <button className={'kp-kilit' + (bagli(d) && d.kilitli === false ? ' acik' : '')} disabled={!bagli(d)} aria-label={d.kilitli ? 'Aç' : 'Kilitle'}
+        onClick={(e) => { e.stopPropagation(); hizli(t, d.kilitli ? 'ac' : 'kilitle') }}>{!bagli(d) ? '⋯' : d.kilitli ? '🔒' : '🔓'}</button>}
+    </div>)
+}
+
+// Tahta detayı: bütün işlemler tek sayfada, uygulama gibi.
+function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, acmaSure, setAcmaSure, durumYaz }) {
+  const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), paket = useRef({})
   const kom = async (adi, veri, onay) => {
     if (onay && !confirm(onay)) return
-    try { const r = await b.current.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
+    if (!b) return say(t.ad + ': bağlı değil')
+    try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
   }
+  const acmaVeri = acmaSure ? { sureDk: acmaSure } : {}
   const mesaj = () => { const m = prompt('Tahtada gösterilecek mesaj:'); if (m) kom('mesaj', { metin: m.slice(0, 500), sn: 15 }) }
   const kayitGetir = async () => {
-    try { const r = await b.current.komut('kayitlar'); setKayitlar(r.ok && r.veri ? r.veri.kayitlar.slice().reverse() : []) } catch (e) { say(t.ad + ': ' + e.message) }
+    if (kayitlar) return setKayitlar(null)
+    try { const r = await b.komut('kayitlar'); setKayitlar(r.ok && r.veri ? r.veri.kayitlar.slice().reverse() : []) } catch (e) { say(t.ad + ': ' + e.message) }
   }
   // Manifesto panelde imzalanır: yalnız paket seçilir, sürüm dosya adından (tahta-kilit-1.2.3.tar.gz) okunur.
   const guncelle = async () => {
@@ -144,15 +169,16 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
     if (!confirm(t.ad + ' tahtasına v' + surum + ' gönderilsin mi?')) return
     try {
       const buf = await tar.arrayBuffer()
-      const r = await b.current.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => setD((x) => ({ ...x, ilerleme: Math.round(o * 100) })))
+      const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
       say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, tahta yeniden başlayınca denenecek ✓' : 'reddedildi'))
     } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
-    setD((x) => ({ ...x, ilerleme: null }))
+    durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
   }
   // Belleği bu tahtaya takın: tahta serisini okur, panel jetonu imzalar, tahta üç yere yazar.
   const usbTanit = async () => {
+    if (!b) return say(t.ad + ': bağlı değil')
     try {
-      const r = await b.current.komut('usb-bilgi')
+      const r = await b.komut('usb-bilgi')
       const l = (r.ok && r.veri && r.veri.aygitlar) || []
       if (!l.length) return say(t.ad + ': takılı USB bellek bulunamadı.')
       let a = l[0]
@@ -166,7 +192,7 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
       const s = usbSor(schools, t.okul)
       if (!s) return
       const no = await usbKaydiAc({ ad: s.ad, okul: s.okul, seri: a.seri, yol: 'tahta' })
-      const y = await b.current.komut('usb-tanit', { jeton: usbJetonYap({ okul: s.okul, seri: a.seri, belgeNo: no }, kasa.gizli) })
+      const y = await b.komut('usb-tanit', { jeton: usbJetonYap({ okul: s.okul, seri: a.seri, belgeNo: no }, kasa.gizli) })
       if (!y.ok) { await usbKaydiSil(no); return say(t.ad + ': belleğe yazılamadı.') }
       say(s.ad + ' tanıtıldı (USB #' + no + ': ' + y.veri.dosya + ' dosya' + (y.veri.sektor ? ' + gizli bölge' : '') + ') ✓')
     } catch (e) { say(t.ad + ': ' + e.message) }
@@ -178,62 +204,66 @@ function TahtaKart({ t, kasa, ayar, adlar, say, sil, kayit, schools, secili, sec
     if (mod) ozel[t.id] = mod; else delete ozel[t.id]
     return { ...a, ekran: { ...e, surum: (e.surum || 0) + 1, ozel } }
   }).then(() => say(t.ad + ': kilit ekranı ' + (mod || 'genel ayar') + ' ✓'), (e) => say('Olmadı: ' + (e.code || e.message)))
-  const nokta = d.durum === 'bağlı' ? '🟢' : /bağlanıyor/.test(d.durum) ? '🟡' : '🔴'
   const kimAdi = (k) => {
     if (k && k.indexOf('no:') === 0) return adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)
     const u = k && k.indexOf('USB #') === 0 && ayar.usbler && ayar.usbler[k.slice(5)]
     return u ? u.ad + ' (' + k + ')' : k || ''
   }
-  // Son durumdan bu yana geçen süre düşülür (durum 15–30 sn'de bir gelir).
-  const kalan = d.kalan === null || d.kalan === undefined ? null : Math.max(0, d.kalan - Math.floor((Date.now() - (d.alindi || Date.now())) / 1000))
+  const acik = bagli(d) && d.kilitli === false
   return (
-    <div className="p-card p-pad">
-      <label className="p-chk"><input type="checkbox" checked={secili} onChange={(e) => sec(t.id, e.target.checked)} /> <b>{nokta} {t.ad} {d.kilitli === true ? '🔒' : d.kilitli === false ? '🔓' : ''}</b></label>
-      {d.kilitli === false && d.durum === 'bağlı' && <small>🔓 {kalanYazi(kalan)}{d.acan ? ' · ' + acanYazi(d.acan, t.okul, adlar, ayar.usbler) : ''}</small>}
-      <small>{d.durum}{d.yol ? ' · ' + d.yol : ''}{d.surum ? ' · v' + d.surum : ''}{d.anaVar === false ? (t.yardimciAcik ? ' · ana anahtar yükleniyor' : ' · ana anahtar yok (kurulum bilgisinde kutu anahtarı eksik)') : ''}{d.ilerleme != null ? ' · gönderiliyor %' + d.ilerleme : ''}</small>
-      <div className="p-btns">
-        <button onClick={() => kom('kilitle')}>🔒 Kilitle</button>
-        <button onClick={() => kom('ac', acmaVeri)}>🔓 Aç</button>
-        <button onClick={() => kom('ekran-kapat')}>🌑 Ekranı kapat</button>
-        <button onClick={() => kom('ekran-ac')}>💡 Ekranı aç</button>
-        <button onClick={mesaj}>💬 Mesaj</button>
-        <button onClick={kayitGetir}>📋 Açılış kaydı</button>
-        <button onClick={usbTanit}>💽 USB tanıt</button>
-        <button onClick={() => kom('yeniden-baslat', {}, t.ad + ' yeniden başlatılsın mı?')}>🔄 Yeniden başlat</button>
-        <button className="p-danger" onClick={() => kom('kapat', {}, t.ad + ' kapatılsın mı? Uzaktan yeniden açılamaz.')}>⏻ Kapat</button>
+    <div>
+      <div className="kp-ust"><button className="kp-geri" onClick={geri} aria-label="Geri">←</button><b>{t.ad}</b>
+        <small style={{ color: bagli(d) ? '#2f9e44' : '#e03131' }}>{d.durum}{d.yol && bagli(d) ? ' · ' + d.yol : ''}{d.surum ? ' · v' + d.surum : ''}</small></div>
+      <div className="kp-durum">
+        <div className="kp-buyuk">{!bagli(d) ? '⋯' : acik ? '🔓' : '🔒'}</div>
+        <b>{!bagli(d) ? 'Bağlantı yok' : acik ? kalanYazi(kalanSn(d)) : 'Kilitli'}</b>
+        {acik && d.acan && <small>{acanYazi(d.acan, t.okul, adlar, ayar.usbler)}</small>}
+        {d.anaVar === false && <small style={{ color: '#b3262e' }}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik'}</small>}
+        {d.ilerleme != null && <small>Güncelleme gönderiliyor %{d.ilerleme}</small>}
       </div>
-      {kayitlar && (
-        <div className="p-fld"><label>Son açılışlar</label>
-          {!kayitlar.length ? <small>Kayıt yok.</small> : kayitlar.slice(0, 30).map((k, i) => <small key={i}>{tarih(k.zaman)} · {YOL[k.yol] || k.yol}{k.kim ? ' · ' + kimAdi(k.kim) : ''}</small>)}
-          <div className="p-btns"><button onClick={() => setKayitlar(null)}>Kapat</button></div>
-        </div>)}
-      <div className="p-fld"><label>Kilit ekranı</label>
-        <div className="p-chips">{[['', 'Genel ayar'], ['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button key={m} className={ekranOzel === m ? 'p-on' : ''} onClick={() => ekranSec(m)}>{ad}</button>)}</div></div>
-      <details><summary>Güncelleme gönder / sil</summary>
-        <div className="p-fld"><label>Paket (tahta-kilit-X.Y.Z.tar.gz)</label><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0] }} /></div>
-        <div className="p-btns"><button className="p-pri" onClick={guncelle}>Bu tahtaya gönder</button>
-          <button className="p-danger" onClick={() => confirm(t.ad + ' listeden silinsin mi?') && sil(t.id)}>Listeden sil</button></div>
-      </details>
+      <div className="kp-iki"><button onClick={() => kom('kilitle')}>🔒 Kilitle</button><button className="p-pri" onClick={() => kom('ac', acmaVeri)}>🔓 Aç</button></div>
+      <div className="p-chips kp-orta">{SURELER.map(([dk, ad]) => <button key={dk} className={acmaSure === dk ? 'p-on' : ''} onClick={() => setAcmaSure(dk)}>{ad}</button>)}</div>
+      <div className="kp-liste">
+        <button className="kp-satir" onClick={mesaj}><span className="kp-ikon">💬</span><span className="kp-ad"><b>Mesaj gönder</b></span><span className="kp-ok">›</span></button>
+        <button className="kp-satir" onClick={usbTanit}><span className="kp-ikon">💽</span><span className="kp-ad"><b>USB tanıt</b><small>Belleği önce bu tahtaya takın</small></span><span className="kp-ok">›</span></button>
+        <button className="kp-satir" onClick={kayitGetir}><span className="kp-ikon">📋</span><span className="kp-ad"><b>Açılış kaydı</b></span><span className="kp-ok">{kayitlar ? '▴' : '›'}</span></button>
+        {kayitlar && <div className="kp-ic">{!kayitlar.length ? <small>Kayıt yok.</small> : kayitlar.slice(0, 30).map((k, i) => <small key={i}>{tarih(k.zaman)} · {YOL[k.yol] || k.yol}{k.kim ? ' · ' + kimAdi(k.kim) : ''}</small>)}</div>}
+        <div className="kp-satir"><span className="kp-ikon">🖼️</span><span className="kp-ad"><b>Kilit ekranı</b></span>
+          <span className="kp-mini">{[['', 'Genel'], ['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button key={m} className={ekranOzel === m ? 'p-on' : ''} onClick={() => ekranSec(m)}>{ad}</button>)}</span></div>
+        <div className="kp-satir"><span className="kp-ikon">🌙</span><span className="kp-ad"><b>Ekran</b></span>
+          <span className="kp-mini"><button onClick={() => kom('ekran-kapat')}>Kapat</button><button onClick={() => kom('ekran-ac')}>Aç</button></span></div>
+        <button className="kp-satir" onClick={() => kom('yeniden-baslat', {}, t.ad + ' yeniden başlatılsın mı?')}><span className="kp-ikon">🔄</span><span className="kp-ad"><b>Yeniden başlat</b></span></button>
+        <button className="kp-satir" onClick={() => setGuncelAcik(!guncelAcik)}><span className="kp-ikon">⬆️</span><span className="kp-ad"><b>Güncelleme gönder</b></span><span className="kp-ok">{guncelAcik ? '▴' : '›'}</span></button>
+        {guncelAcik && <div className="kp-ic"><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0] }} /><div className="p-btns"><button className="p-pri" onClick={guncelle}>Bu tahtaya gönder</button></div></div>}
+        <button className="kp-satir kp-kirmizi" onClick={() => kom('kapat', {}, t.ad + ' kapatılsın mı? Uzaktan yeniden açılamaz.')}><span className="kp-ikon">⏻</span><span className="kp-ad"><b>Kapat</b></span></button>
+        <button className="kp-satir kp-kirmizi" onClick={() => { if (confirm(t.ad + ' listeden silinsin mi?')) { sil(t.id); geri() } }}><span className="kp-ikon">🗑️</span><span className="kp-ad"><b>Listeden sil</b></span></button>
+      </div>
     </div>)
 }
 
-// 3) Ana ekran
+// 3) Ana ekran: üstte okul ve sekmeler (Tahtalar, Öğretmenler, USB, Ayarlar), telefon uygulaması düzeni.
+const SEKMELER = [['tahta', '🖥️', 'Tahtalar'], ['ogretmen', '👩‍🏫', 'Öğretmenler'], ['usb', '💽', 'USB'], ['ayar', '⚙️', 'Ayarlar']]
 export function TahtalarEditor({ schools, say }) {
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
   const [liste, setListe] = useState(null), [ayar, setAyar] = useState({}), [basvurular, setBasvurular] = useState([])
   const [okul, setOkul] = useState((schools[0] && schools[0].id) || 'pano')
   const baglar = useRef({})
-  const [acmaSure, setAcmaSure] = useState(40), [secili, setSecili] = useState({})
+  const [acmaSure, setAcmaSure] = useState(40), [secili, setSecili] = useState({}), [secim, setSecim] = useState(false)
+  const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0)
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
   useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
+  useEffect(() => { const z = setInterval(() => setTik((x) => x + 1), 10000); return () => clearInterval(z) }, [])
   if (!kasa) return <div className="p-body"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></div>
 
   const kasaKaydet = async (k) => { localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), parola.current)); setKasaDurum(k) }
-  const buOkul = (liste || []).filter((t) => t.okul === okul)
+  const tumu = liste || [], buOkul = tumu.filter((t) => t.okul === okul)
   const adlar = {}
   basvurular.forEach((b) => { if (b.no) adlar[b.okul + ':' + b.no] = b.ad })
+  const bekleyenSayi = basvurular.filter((b) => b.okul === okul && b.durum === 'bekliyor').length
   const kayit = (id, k) => { if (k) baglar.current[id] = k; else delete baglar.current[id] }
+  const durumYaz = (id, f) => setDurumlar((x) => ({ ...x, [id]: f(x[id] || { durum: 'bağlanıyor' }) }))
+  const dur = (id) => durumlar[id] || { durum: 'bağlanıyor' }
   const kaydet = (yeni) => saveTahtalar(yeni).then(() => say('Kaydedildi ✓')).catch((e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   const acmaVeri = acmaSure ? { sureDk: acmaSure } : {}
   const secililer = buOkul.filter((t) => secili[t.id])
@@ -241,35 +271,61 @@ export function TahtalarEditor({ schools, say }) {
     const r = await Promise.all(hedef.map((t) => (baglar.current[t.id] ? baglar.current[t.id].komut(adi, veri).then((x) => x.ok, () => false) : false)))
     say(r.filter(Boolean).length + ' / ' + hedef.length + ' tahtada tamam')
   }
+  const hizli = (t, adi) => { const k = baglar.current[t.id]; if (k) k.komut(adi, adi === 'ac' ? acmaVeri : {}).then((r) => say(t.ad + ': ' + (r.ok ? (adi === 'ac' ? 'açıldı' : 'kilitlendi') + ' ✓' : 'olmadı')), (e) => say(t.ad + ': ' + e.message)) }
   const sec = (id, v) => setSecili((x) => ({ ...x, [id]: v }))
+  const detay = detayId && tumu.find((t) => t.id === detayId)
+  const acikSayi = buOkul.filter((t) => bagli(dur(t.id)) && dur(t.id).kilitli === false).length
+  const bagliSayi = buOkul.filter((t) => bagli(dur(t.id))).length
   return (
-    <div className="p-body">
-      <div className="p-chips">{schools.map((s) => <button key={s.id} className={okul === s.id ? 'p-on' : ''} onClick={() => setOkul(s.id)}>{s.ad}</button>)}</div>
-      {liste === null ? <p className="p-hint">Liste yükleniyor…</p> : !buOkul.length && <p className="p-hint">Bu okulda kayıtlı tahta yok. Aşağıdan ekleyin.</p>}
-      {!!buOkul.length && (
-        <div className="p-card p-pad">
-          <div className="p-fld"><label>Açma süresi (Aç düğmeleri bu süreyle açar)</label>
-            <div className="p-chips">{SURELER.map(([dk, ad]) => <button key={dk} className={acmaSure === dk ? 'p-on' : ''} onClick={() => setAcmaSure(dk)}>{ad}</button>)}</div></div>
-          <div className="p-btns"><button onClick={() => herkese('kilitle')}>🔒 Hepsini kilitle</button><button onClick={() => herkese('ac', acmaVeri)}>🔓 Hepsini aç</button>
-            <button onClick={() => setSecili(Object.fromEntries(buOkul.map((t) => [t.id, true])))}>☑ Hepsini seç</button></div>
-          {!!secililer.length && <div className="p-btns">
-            <button className="p-pri" onClick={() => herkese('kilitle', {}, secililer)}>🔒 Seçilileri kilitle ({secililer.length})</button>
-            <button className="p-pri" onClick={() => herkese('ac', acmaVeri, secililer)}>🔓 Seçilileri aç ({secililer.length})</button>
-            <button onClick={() => setSecili({})}>Seçimi temizle</button></div>}
-        </div>)}
-      {buOkul.map((t) => <TahtaKart key={t.id} t={t} kasa={kasa} ayar={ayar} adlar={adlar} say={say} kayit={kayit} schools={schools} secili={!!secili[t.id]} sec={sec} acmaVeri={acmaVeri} sil={(id) => kaydet(liste.filter((x) => x.id !== id))} />)}
-      <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />
-      <TahtaEkle okul={okul} liste={liste || []} kaydet={kaydet} say={say} />
-      <YoneticiSifre ayar={ayar} say={say} />
-      <Sureler ayar={ayar} say={say} />
-      <KilitEkrani ayar={ayar} say={say} />
-      <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />
-      <details className="p-card p-pad"><summary className="p-h">💾 Anahtar yedeği</summary>
-        <p className="p-hint">Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
-        <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
-        <div className="p-btns"><button onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}>Yedeği indir</button></div>
-      </details>
-      <p className="p-hint" style={{ textAlign: 'center', fontSize: 11, lineHeight: 1.5, opacity: .6 }}><b style={{ fontSize: 13 }}>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
+    <div className="p-body kp">
+      {tumu.map((t) => <TahtaBag key={t.id} t={t} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
+      {detay ? (
+        <TahtaDetay t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+          geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} acmaSure={acmaSure} setAcmaSure={setAcmaSure} durumYaz={durumYaz} />
+      ) : <>
+        <div className="kp-ust"><b>Kilit-Pano</b>
+          {schools.length > 1 && <select value={okul} onChange={(e) => { setOkul(e.target.value); setSecili({}) }}>{schools.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}</select>}</div>
+        <div className="kp-sekmeler">{SEKMELER.map(([k, i, l]) => <button key={k} className={sekme === k ? 'p-on' : ''} onClick={() => setSekme(k)}>
+          <span>{i}</span>{l}{k === 'ogretmen' && bekleyenSayi ? <em>{bekleyenSayi}</em> : null}</button>)}</div>
+
+        {sekme === 'tahta' && <>
+          <div className="kp-ozet"><div><small>Açık</small><b>{acikSayi} / {buOkul.length}</b></div><div><small>Bağlı</small><b>{bagliSayi} / {buOkul.length}</b></div></div>
+          {liste === null ? <p className="p-hint">Liste yükleniyor…</p> : !buOkul.length && <p className="p-hint">Bu okulda kayıtlı tahta yok. Aşağıdan ekleyin.</p>}
+          {!!buOkul.length && <>
+            <div className="kp-arac">
+              <span className="kp-etiket">Açma süresi</span>
+              <span className="kp-mini">{SURELER.map(([dk, ad]) => <button key={dk} className={acmaSure === dk ? 'p-on' : ''} onClick={() => setAcmaSure(dk)}>{ad}</button>)}</span>
+            </div>
+            <div className="kp-liste">{buOkul.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={setDetayId} hizli={hizli} />)}</div>
+            {secim ? (
+              <div className="kp-iki">
+                <button onClick={() => herkese('kilitle', {}, secililer)} disabled={!secililer.length}>🔒 Kilitle ({secililer.length})</button>
+                <button className="p-pri" onClick={() => herkese('ac', acmaVeri, secililer)} disabled={!secililer.length}>🔓 Aç ({secililer.length})</button>
+                <button onClick={() => { setSecim(false); setSecili({}) }}>Bitti</button>
+              </div>) : (
+              <div className="kp-iki">
+                <button onClick={() => herkese('kilitle')}>🔒 Hepsini kilitle</button>
+                <button onClick={() => herkese('ac', acmaVeri)}>🔓 Hepsini aç</button>
+                <button onClick={() => setSecim(true)}>☑ Seç</button>
+              </div>)}
+          </>}
+          <TahtaEkle okul={okul} liste={tumu} kaydet={kaydet} say={say} />
+        </>}
+        {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}
+        {sekme === 'usb' && <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />}
+        {sekme === 'ayar' && <>
+          <Sureler ayar={ayar} say={say} />
+          <KilitEkrani ayar={ayar} say={say} />
+          <YoneticiSifre ayar={ayar} say={say} />
+          <details className="p-card p-pad"><summary className="p-h">💾 Anahtar yedeği</summary>
+            <p className="p-hint">Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
+            <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
+            <div className="p-btns"><button onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}>Yedeği indir</button></div>
+          </details>
+          <div className="p-btns"><button onClick={() => setKasaDurum(null)}>🔐 Panel anahtarını kilitle</button></div>
+          <p className="kp-imza"><b>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
+        </>}
+      </>}
     </div>)
 }
 
@@ -366,27 +422,37 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
     } catch (e) { say('Olmadı: ' + (e.code || e.message)) }
   }
   return (
-    <div className="p-card p-pad">
-      <div className="p-h">👩‍🏫 Öğretmenler {bekleyen.length ? '(' + bekleyen.length + ' bekliyor)' : ''}</div>
-      <p className="p-hint"><b>Davetle ekle</b> (önerilen): adını yazın, çıkan bağlantıyı öğretmene gönderin. Öğretmen açınca telefonu hazır olur, onay beklemez.</p>
-      <div className="p-fld"><label>Öğretmenin adı soyadı</label><input value={davetAd} maxLength={60} onChange={(e) => setDavetAd(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && davetEt(davetAd)} /></div>
-      <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => davetEt(davetAd)}>➕ Davet bağlantısı oluştur</button></div>
-      {yeniDavet && <DavetGoster d={yeniDavet} kapat={() => setYeniDavet(null)} say={say} />}
-      <p className="p-hint">Öğretmen tahtadaki QR'ı davetsiz okutursa ad soyadıyla başvurur. Onaylamadan önce telefonunda görünen kodu buradaki kodla yüz yüze karşılaştırın.</p>
-      {bekleyen.map((b) => (
-        <div key={b.id} className="p-fld"><label>⏳ {b.ad} · <code>{izler[b.id] || '…'}</code></label><small>{tarih(b.zaman)}</small>
-          <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button><button className="p-danger" onClick={() => reddet(b)}>Reddet</button></div>
-        </div>))}
-      {onayli.map((b) => (
-        <div key={b.id} className="p-fld">
-          <button className="p-link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }} onClick={() => setAcik(acik === b.id ? null : b.id)}>
-            {b.davet && bekleyenDavet.has(b.davetId) ? '📨' : '✅'} {b.ad} <small style={{ fontWeight: 400 }}>· no {b.no}{b.davet ? (bekleyenDavet.has(b.davetId) ? ' · davet henüz açılmadı' : ' · davetle') : ''} {acik === b.id ? '▴' : '▾'}</small></button>
-          {acik === b.id && <>
-            <small>Telefonu değişti ya da tarayıcı verisi silindiyse yeni bağlantı gönderin. Eski bağlantı ve onunla kurulmuş telefon çalışmaz olur, yeni numara verilir.</small>
-            <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => confirm(b.ad + ' için yeni bağlantı oluşturulsun mu?') && davetEt(b.ad, b)}>🔗 Bağlantıyı yeniden gönder</button>
-              <button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div></>}
-        </div>))}
-      {!bekleyen.length && !onayli.length && <small>Bu okulda başvuru yok.</small>}
+    <div>
+      <div className="kp-kart"><h3>➕ Öğretmen davet et</h3>
+        <div className="kp-satirform"><input value={davetAd} maxLength={60} placeholder="Ad soyad" onChange={(e) => setDavetAd(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && davetEt(davetAd)} />
+          <button className="p-pri" disabled={mesgul} onClick={() => davetEt(davetAd)}>Oluştur</button></div>
+        <small className="p-hint" style={{ display: 'block' }}>Çıkan bağlantıyı öğretmene gönderin; açınca telefonu hazır olur, onay beklemez.</small>
+        {yeniDavet && <DavetGoster d={yeniDavet} kapat={() => setYeniDavet(null)} say={say} />}
+      </div>
+      {!!bekleyen.length && <>
+        <div className="kp-baslik">ONAY BEKLEYENLER ({bekleyen.length})</div>
+        <div className="kp-liste">{bekleyen.map((b) => (
+          <div key={b.id} className="kp-satir" style={{ cursor: 'default' }}><span className="kp-ikon">⏳</span>
+            <span className="kp-ad"><b>{b.ad}</b><small>Telefondaki kod: <code>{izler[b.id] || '…'}</code> · {tarih(b.zaman)}</small></span>
+            <span className="kp-mini"><button className="p-on" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button><button onClick={() => reddet(b)}>Reddet</button></span>
+          </div>))}</div>
+        <small className="p-hint" style={{ display: 'block', margin: '-4px 4px 10px' }}>Onaylamadan önce öğretmenin telefonundaki kodu buradakiyle yüz yüze karşılaştırın.</small>
+      </>}
+      <div className="kp-baslik">ÖĞRETMENLER ({onayli.length})</div>
+      <div className="kp-liste">
+        {onayli.map((b) => (
+          <div key={b.id}>
+            <button className="kp-satir" onClick={() => setAcik(acik === b.id ? null : b.id)}>
+              <span className="kp-ikon">{b.davet && bekleyenDavet.has(b.davetId) ? '📨' : '👤'}</span>
+              <span className="kp-ad"><b>{b.ad}</b><small>no {b.no}{b.davet ? (bekleyenDavet.has(b.davetId) ? ' · davet henüz açılmadı' : ' · davetle') : ''}</small></span>
+              <span className="kp-ok">{acik === b.id ? '▴' : '›'}</span></button>
+            {acik === b.id && <div className="kp-ic">
+              <small>Telefonu değiştiyse ya da tarayıcı verisi silindiyse yeni bağlantı gönderin. Eski bağlantı ve onunla kurulmuş telefon çalışmaz olur, yeni numara verilir.</small>
+              <div className="p-btns"><button className="p-pri" disabled={mesgul} onClick={() => confirm(b.ad + ' için yeni bağlantı oluşturulsun mu?') && davetEt(b.ad, b)}>🔗 Bağlantıyı yeniden gönder</button>
+                <button className="p-danger" onClick={() => iptal(b)}>Erişimi kapat</button></div></div>}
+          </div>))}
+        {!onayli.length && <div className="kp-satir" style={{ cursor: 'default' }}><span className="kp-ad"><small>Henüz öğretmen yok. Yukarıdan davet edin.</small></span></div>}
+      </div>
     </div>)
 }
 
@@ -499,7 +565,7 @@ function UsbBellekler({ gizli, okul, schools, ayar, say }) {
     } catch (e) { say('Olmadı: ' + (e.code || e.message)) }
   }
   return (
-    <details className="p-card p-pad"><summary className="p-h">💽 USB bellekler {nolar.length ? '(' + nolar.filter((n) => !usbler[n].iptal).length + ')' : ''}</summary>
+    <div className="p-card p-pad"><div className="p-h">💽 USB bellekler {nolar.length ? '(' + nolar.filter((n) => !usbler[n].iptal).length + ')' : ''}</div>
       <p className="p-hint"><b>Tahtada tanıt</b> (önerilen): belleği bir tahtaya takın, tahta kartında "USB tanıt"a basın. Bellek seri numarasına bağlanır, kopyası çalışmaz.</p>
       <p className="p-hint"><b>Bu bilgisayarda tanıt</b>: Chrome ya da Edge'de belleği seçin (izin vermezse bellekte bir klasör seçin). Seriye bağlanmaz; kaybolursa buradan iptal edin.</p>
       <div className="p-btns"><button className="p-pri" onClick={pcTanit}>Bu bilgisayarda tanıt</button></div>
@@ -512,5 +578,5 @@ function UsbBellekler({ gizli, okul, schools, ayar, say }) {
           </div>)
       })}
       {!nolar.length && <small>Henüz tanıtılmış bellek yok.</small>}
-    </details>)
+    </div>)
 }
