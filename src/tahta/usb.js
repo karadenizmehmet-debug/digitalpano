@@ -30,3 +30,21 @@ export async function manifestoYap(veri, surum, gizli) {
   const sha256 = Array.from(h, (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
   return imzala({ t: 'paket', surum, sha256, boyut: u.length }, gizli)
 }
+
+// Tahta kartı yazıları (açık kalma süresi, §7.11).
+export function kalanYazi(sn) {
+  if (sn === null || sn === undefined) return 'süresiz'
+  if (sn <= 0) return 'süre doldu'
+  const dk = Math.ceil(sn / 60)
+  return (dk >= 60 ? Math.floor(dk / 60) + ' sa ' + (dk % 60) + ' dk' : dk + ' dk') + ' kaldı'
+}
+const YOL_ADI = { 'qr-internet': 'QR', 'qr-kod': 'kod', usb: 'USB' }
+export function acanYazi(acan, okul, adlar, usbler) {
+  if (!acan) return ''
+  if (acan.yol === 'panel') return 'Panel'
+  if (acan.yol === 'yonetici') return 'Yönetici şifresi'
+  let kim = acan.kim || ''
+  if (kim.indexOf('no:') === 0) kim = adlar[okul + ':' + kim.slice(3)] || 'Öğretmen ' + kim.slice(3)
+  else if (kim.indexOf('USB #') === 0) { const u = usbler && usbler[kim.slice(5)]; if (u && u.ad) kim = u.ad }
+  return kim + ' (' + (YOL_ADI[acan.yol] || acan.yol) + ')'
+}

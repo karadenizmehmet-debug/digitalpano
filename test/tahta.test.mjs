@@ -134,3 +134,26 @@ test('güncelleme manifestosu panelde imzalanır (sha256, boyut, sürüm)', asyn
   assert.deepEqual(dogrula(m, k.acik), { t: 'paket', surum: '1.2.3', sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', boyut: 3 })
   await assert.rejects(() => manifestoYap(veri, '1.2', k.gizli))
 })
+
+import { kalanYazi, acanYazi } from '../src/tahta/usb.js'
+test('esitlemeler: süre ayarı sürümü eskiyse gönderilir', () => {
+  const sure = { surum: 2, varsayilan: 30, azami: 90 }
+  assert.deepEqual(esitlemeler({ sureSurum: 1 }, { sure }, {}), [['sure-ayar', { surum: 2, varsayilan: 30, azami: 90 }]])
+  assert.deepEqual(esitlemeler({ sureSurum: 2 }, { sure }, {}), [])
+  assert.deepEqual(esitlemeler({}, {}, {}), [])
+})
+test('kalan ve açan yazısı', () => {
+  assert.equal(kalanYazi(null), 'süresiz')
+  assert.equal(kalanYazi(0), 'süre doldu')
+  assert.equal(kalanYazi(59), '1 dk kaldı')
+  assert.equal(kalanYazi(32 * 60), '32 dk kaldı')
+  assert.equal(kalanYazi(95 * 60), '1 sa 35 dk kaldı')
+  const adlar = { 'o:3': 'Ayşe Yılmaz' }, usbler = { 7: { ad: 'Ali Kaya' } }
+  assert.equal(acanYazi({ yol: 'qr-internet', kim: 'Ayşe Yılmaz' }, 'o', adlar, usbler), 'Ayşe Yılmaz (QR)')
+  assert.equal(acanYazi({ yol: 'qr-kod', kim: 'no:3' }, 'o', adlar, usbler), 'Ayşe Yılmaz (kod)')
+  assert.equal(acanYazi({ yol: 'usb', kim: 'USB #7' }, 'o', adlar, usbler), 'Ali Kaya (USB)')
+  assert.equal(acanYazi({ yol: 'usb', kim: 'USB #9' }, 'o', adlar, usbler), 'USB #9 (USB)')
+  assert.equal(acanYazi({ yol: 'panel', kim: null }, 'o', adlar, usbler), 'Panel')
+  assert.equal(acanYazi({ yol: 'yonetici', kim: 'yönetici' }, 'o', adlar, usbler), 'Yönetici şifresi')
+  assert.equal(acanYazi(null, 'o', adlar, usbler), '')
+})

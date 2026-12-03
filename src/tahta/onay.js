@@ -32,7 +32,7 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
 // Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
 // (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
 // kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
-export function esitlemeler(durum, { ana, yonetici, iptal }, tahta) {
+export function esitlemeler(durum, { ana, yonetici, iptal, sure }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
@@ -41,6 +41,7 @@ export function esitlemeler(durum, { ana, yonetici, iptal }, tahta) {
     if (iptal.usbNolar) v.usbNolar = iptal.usbNolar
     l.push(['iptal-listesi', v])
   }
+  if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami }])
   return l
 }
 
