@@ -99,7 +99,7 @@ async function roleGonder(adres, govde) {
 export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, rolePayi = 12000, olay = () => {} }) {
   const sayac = new KomutSayaci(tahta.id)
   let gonder = null, tur = null, kapali = false, conn = null, nonce = null, sonSinyal = Date.now()
-  let merhabaCoz = null, merhabaSoz = null
+  let merhabaCoz = null, merhabaSoz = null, p2pNeden = null   // yedek hatta neden düşüldü: 'sunucu' | 'dogrudan'
   const bekleyenler = []   // { f, coz, red, z }
 
   function al(m) {
@@ -110,7 +110,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, r
       sayac.merhabaAl(d.govde); nonce = null; if (merhabaCoz) merhabaCoz(true)
       const surum = d.govde.surum
       if (tur === 'p2p' && conn) agOlc(conn).then((ag) => olay({ tur: 'baglandi', yol: tur, ag, surum }))
-      else olay({ tur: 'baglandi', yol: tur, ag: null, surum })
+      else olay({ tur: 'baglandi', yol: tur, ag: null, neden: tur === 'role' ? p2pNeden : null, surum })
       return
     }
     if (d.tur === 'durum') { olay({ tur: 'durum', durum: d.govde }); return }
@@ -134,7 +134,9 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, r
   const merhabaBekle = (ms) => Promise.race([merhabaSoz, bekle(ms).then(() => false)])
 
   async function p2pKur() {
-    const peer = await peerAl(peerSunucu)
+    let peer
+    try { peer = await peerAl(peerSunucu) } catch (e) { p2pNeden = 'sunucu'; throw e }
+    p2pNeden = 'dogrudan'
     conn = peer.connect(tahta.peerId, { reliable: true })
     conn.on('data', al)
     conn.on('close', () => { if (tur === 'p2p' && !kapali) olay({ tur: 'koptu' }) })

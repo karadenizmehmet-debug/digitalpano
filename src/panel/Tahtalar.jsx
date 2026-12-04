@@ -20,7 +20,7 @@ import './kilitpano.css'
 // Tahta bağlantısı (görünmez): her tahta için bağlantıyı tutar, durumu üst bileşene yazar,
 // bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptaller, süreler, ekran) kendisi eşitler.
 // Bağlantının nereden geçtiği: önce yerel ağ (aynı okul ağı), olmazsa internet; ikisi de olmazsa yedek hat.
-const yolYazi = (o) => o.yol === 'role' ? 'Yedek hat' : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
+const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
 
 function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
   const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
