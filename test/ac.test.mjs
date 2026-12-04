@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import nacl from 'tweetnacl'
-import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi } from '../src/ac/mantik.js'
+import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
 import { validSlug, okulFromPath } from '../src/lib/okul.js'
 
 test('adresCoz', () => {
@@ -42,4 +42,10 @@ test('sureAdim: 5 dk adım, 5 ile 240 arası', () => {
 })
 test('sureYazi: kalan saniye → dk:ss / sa', () => {
   assert.equal(sureYazi(null), 'süresiz'); assert.equal(sureYazi(65), '1:05'); assert.equal(sureYazi(3725), '1:02:05')
+})
+
+test('betikAdresi: yayındaki sayfanın derlenmiş betiği (sürüm değişti mi)', () => {
+  assert.equal(betikAdresi('<head><script type="module" crossorigin src="/assets/ac-AbC12.js"></script>'), '/assets/ac-AbC12.js')
+  assert.equal(betikAdresi('<script src="/x.js"></script>'), null)
+  assert.equal(betikAdresi(''), null)
 })

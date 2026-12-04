@@ -3,11 +3,11 @@
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, sureAdim, sureYazi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { adresCoz, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.3'
+const SURUM = 'v2.3.1'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -94,6 +94,21 @@ async function tahtayaGonder(a, m) {
   } catch (e) { return null } finally { clearTimeout(zaman) }
 }
 
+// Onaylı telefon panelde silinmiş / iptal edilmiş olabilir: sunucudaki başvuruya bakılır. Silinmişse ya da iptalse
+// telefonun kaydı bırakılır, yeniden başvurulabilir. Davetle gelen kayıt sunucuda iz bırakmaz: tahta reddedince sıfırlanabilir.
+async function kayitKontrol(k, a) {
+  const o = k.okullar[a.o]
+  if (!o || !o.basvuruId) return false
+  try {
+    const r = await fetch(BELGE_KOK + 'basvurular/' + o.basvuruId + '?key=' + API_ANAHTARI, { cache: 'no-store' })
+    if (r.status === 404) { delete k.okullar[a.o]; kaydet(k); basla(k, a); return true }
+    if (!r.ok) return false
+    const b = firestoreOku(await r.json())
+    if (b.durum === 'red' || b.durum === 'iptal') { o.durum = b.durum; kaydet(k); basla(k, a); return true }
+  } catch (e) {}
+  return false
+}
+
 // Açılış: süre seçilir, büyük Aç düğmesi. Açıldıktan sonra kalan süre, +10 dk ve Kilitle (imzalı, bu açılışa bağlı).
 let geriSayim = null
 async function ac(o, a) {
@@ -138,8 +153,14 @@ async function ac(o, a) {
     }
     $('kod-kutu').hidden = false
     $('durum').textContent = r && r.sonuc === 'yanlis' ? 'Bu QR kullanılmış ya da erişiminiz kapalı' : 'Tahtaya ulaşılamadı'
-    if (r && r.sonuc === 'yanlis') { $('sec').hidden = true; not('Tahtada QR yenilendiyse tekrar okutun.') }
+    if (r && r.sonuc === 'yanlis') {
+      $('sec').hidden = true; not('Tahtada QR yenilendiyse tekrar okutun.')
+      if (!(await kayitKontrol(kimlik, a))) $('sifirla').hidden = false
+    }
   }
+  $('sifirla').hidden = true
+  $('sifirla').onclick = () => { delete kimlik.okullar[a.o]; kaydet(kimlik); basla(kimlik, a) }
+  kayitKontrol(kimlik, a)
 }
 
 function basla(k, a) {
@@ -251,3 +272,17 @@ else goster('bozuk')
 // Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
 window.addEventListener('hashchange', () => location.reload())
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})
+
+// Yeni sürüm yayınlandıysa sayfa kendini yeniler (açılışta ve uygulamaya her dönüşte). Aynı sürüm için bir kez.
+async function surumKontrol() {
+  if (!navigator.onLine) return
+  try {
+    const benim = betikAdresi(document.documentElement.outerHTML)
+    const yayin = betikAdresi(await (await fetch(location.pathname, { cache: 'no-store' })).text())
+    if (!benim || !yayin || benim === yayin) return
+    if (sessionStorage.getItem('ac-yenilendi') === yayin) return
+    sessionStorage.setItem('ac-yenilendi', yayin); location.reload()
+  } catch (e) {}
+}
+surumKontrol()
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') surumKontrol() })

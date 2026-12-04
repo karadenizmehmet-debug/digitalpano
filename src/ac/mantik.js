@@ -65,3 +65,9 @@ export function kimlikUret() {
 export function rastgeleKimlik(n) {
   return Array.from(nacl.randomBytes(n), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 }
+
+// Yayındaki öğretmen sayfasının derlenmiş betiği: açık sayfanınkinden farklıysa yeni sürüm yayınlanmıştır.
+export function betikAdresi(html) {
+  const m = /<script[^>]*\ssrc="([^"]*\/assets\/ac-[^"]+\.js)"/.exec(String(html || ''))
+  return m ? m[1] : null
+}
