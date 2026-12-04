@@ -6,6 +6,16 @@
     <meta name="author" content="Mehmet Karadeniz, 2026-2027">
     <meta name="copyright" content="© Mehmet Karadeniz, 2026-2027. Tüm hakları saklıdır.">
     <title>Dijital Pano</title>
+    <script>
+      // Yeni sürüm yayınlanınca eski sayfanın istediği parça dosyası silinmiş olabilir: sayfa boş kalmasın, bir kez yenilensin.
+      addEventListener('error', function (e) {
+        var t = e.target
+        if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK')) return
+        try { if (sessionStorage.getItem('dpYenile')) return; sessionStorage.setItem('dpYenile', '1') } catch (x) { return }
+        location.reload()
+      }, true)
+      setTimeout(function () { try { sessionStorage.removeItem('dpYenile') } catch (x) {} }, 15000)
+    </script>
   </head>
   <body>
     <div id="root"></div>
