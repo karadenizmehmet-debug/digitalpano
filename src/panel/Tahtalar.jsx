@@ -12,6 +12,11 @@ import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap, kalanYazi, acanYa
 import { sifreOzeti, parmakIzi } from '../tahta/ogretmen.js'
 
 const KASA = 'tk-anahtar'
+// "Beni hatırla": kasa parolası bu cihazın tarayıcısında saklanır, panel anahtarı her girişte kendiliğinden açılır.
+// Cihazı ele geçiren tahtalara komut gönderebilir; yalnız kişisel cihazda işaretlenmeli. "Panel anahtarını kilitle" unutturur.
+const HATIRLA = 'tk-hatirla'
+const hatirlaOku = () => { try { return localStorage.getItem(HATIRLA) || '' } catch (e) { return '' } }
+const hatirlaYaz = (p) => { try { if (p) localStorage.setItem(HATIRLA, p); else localStorage.removeItem(HATIRLA) } catch (e) {} }
 const kasaOku = () => { try { return localStorage.getItem(KASA) } catch (e) { return null } }
 const indir = (ad, metin) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'application/json' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
@@ -42,7 +47,15 @@ function usbSor(schools, okul) {
 function Kasa({ onAc, say, ayar }) {
   const [var_, setVar] = useState(!!kasaOku())
   const [p1, setP1] = useState(''), [p2, setP2] = useState(''), [dosya, setDosya] = useState('')
-  const [yeni, setYeni] = useState(false)
+  const [yeni, setYeni] = useState(false), [hatirla, setHatirla] = useState(true)
+  const acildi = (k, p) => { hatirlaYaz(hatirla ? p : ''); onAc(k, p) }
+  // Hatırlanan parolayla kendiliğinden aç
+  useEffect(() => {
+    const p = hatirlaOku()
+    if (!p || !kasaOku()) return
+    kasaAc(kasaOku(), p).then((m) => onAc(kasaCoz(m), p), () => hatirlaYaz(''))
+  }, [])
+  const hatirlaKutu = <label className="p-chk"><input type="checkbox" checked={hatirla} onChange={(e) => setHatirla(e.target.checked)} /> Beni hatırla (bu cihazda parola bir daha sorulmaz)</label>
   const parolaUygun = () => { if (p1.length < 6 || p1 !== p2) { say('Parola en az 6 karakter olmalı ve iki kez aynı yazılmalı.'); return false } return true }
   const olustur = async () => {
     if (!parolaUygun()) return
@@ -53,10 +66,10 @@ function Kasa({ onAc, say, ayar }) {
       await tahtaAyarIslem((a) => { if (a.panelAcik) throw new Error('Bu arada başka bir cihazda anahtar oluşturulmuş.'); return { ...a, panelAcik: acikAnahtar(k.gizli) } })
       localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1))
       indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(k))
-      setVar(true); onAc(k, p1)
+      setVar(true); acildi(k, p1)
     } catch (e) { say('Oluşturulamadı: ' + (e.code || e.message)) }
   }
-  const ac = async () => { try { onAc(kasaCoz(await kasaAc(kasaOku(), p1)), p1) } catch (e) { say(e.message === 'parola' ? 'Parola yanlış.' : 'Kasa okunamadı.') } }
+  const ac = async () => { try { acildi(kasaCoz(await kasaAc(kasaOku(), p1)), p1) } catch (e) { say(e.message === 'parola' ? 'Parola yanlış.' : 'Kasa okunamadı.') } }
   const kur = async () => {
     let k
     try { k = kasaCoz(dosya) } catch (e) { return say('Dosya okunamadı.') }
@@ -65,15 +78,16 @@ function Kasa({ onAc, say, ayar }) {
     if (!parolaUygun()) return
     try {
       if (!ayar.panelAcik) await tahtaAyarIslem((a) => (a.panelAcik ? a : { ...a, panelAcik: acikAnahtar(k.gizli) }))
-      localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1)); setVar(true); onAc(k, p1)
+      localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), p1)); setVar(true); acildi(k, p1)
     } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   if (var_) return (
     <div className="p-card p-pad">
       <div className="p-h">🔐 Panel anahtarı</div>
       <div className="p-fld"><label>Parola</label><input type="password" value={p1} onChange={(e) => setP1(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ac()} autoFocus /></div>
+      {hatirlaKutu}
       <div className="p-btns"><button className="p-pri" onClick={ac}>Aç</button>
-        <button className="p-danger" onClick={() => { if (confirm('Anahtar bu cihazdan silinsin mi? Yedeğiniz yoksa tahtalara bir daha komut gönderemezsiniz.')) { localStorage.removeItem(KASA); setVar(false) } }}>Bu cihazdan sil</button></div>
+        <button className="p-danger" onClick={() => { if (confirm('Anahtar bu cihazdan silinsin mi? Yedeğiniz yoksa tahtalara bir daha komut gönderemezsiniz.')) { localStorage.removeItem(KASA); hatirlaYaz(''); setVar(false) } }}>Bu cihazdan sil</button></div>
     </div>)
   const ilk = !ayar.panelAcik
   return (
@@ -91,6 +105,7 @@ function Kasa({ onAc, say, ayar }) {
         </>}
       <div className="p-fld"><label>Bu cihaz için parola</label><input type="password" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
       <div className="p-fld"><label>Parola (tekrar)</label><input type="password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
+      {hatirlaKutu}
       <div className="p-btns">{yeni ? <button className="p-pri" disabled={!ilk} onClick={olustur}>Oluştur, yedeği indir</button> : <button className="p-pri" onClick={kur}>Kaydet ve aç</button>}</div>
     </div>)
 }
@@ -322,7 +337,7 @@ export function TahtalarEditor({ schools, say }) {
             <div className="p-fld"><label>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</label><input readOnly value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></div>
             <div className="p-btns"><button onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}>Yedeği indir</button></div>
           </details>
-          <div className="p-btns"><button onClick={() => setKasaDurum(null)}>🔐 Panel anahtarını kilitle</button></div>
+          <div className="p-btns"><button onClick={() => { hatirlaYaz(''); setKasaDurum(null) }}>🔐 Panel anahtarını kilitle (bu cihaz unutur)</button></div>
           <p className="kp-imza"><b>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
         </>}
       </>}

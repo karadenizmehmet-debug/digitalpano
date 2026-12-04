@@ -26,6 +26,8 @@ export default function Panel({ cfg, loaded, fresh, err }) {
   const [msg, setMsg] = useState('')
   const [tab, setTab] = useState('news')
   const [sub, setSub] = useState(null)
+  // Yönetici girişte seçer: Pano mu, Tahtalar (Kilit-Pano) mı; içeriden öbürüne geçilebilir.
+  const [bolum, setBolum] = useState('secim')
   const [openId, setOpenId] = useState(null)
   const [saved, setSaved] = useState('')
   const [slow, setSlow] = useState(false)
@@ -168,7 +170,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">📺</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.2</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.3</small></h1>
         <p className="p-lgs">Dijital Okul Panosu Sistemine Hoş Geldiniz</p>
         <small className="p-lgo">Devam etmek için Google hesabınızla giriş yapın.</small>
         <button className="p-gbtn" onClick={doGoogle}>
@@ -185,7 +187,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">{me && me.durum === 'red' ? '⛔' : '⏳'}</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.2</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.3</small></h1>
         {me === undefined ? <p className="p-lgs">Yetki kontrol ediliyor…</p>
           : me && me.durum === 'red' ? <><p className="p-lgs">Başvurunuz onaylanmadı</p><p>Panel erişimi için yöneticiyle görüşün.</p></>
           : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç →</a></p>)}</>
@@ -199,16 +201,42 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
     </div>
   )
+  if (admin && bolum === 'secim') return (
+    <div className="pnl p-lg">
+      <div className="p-lgc">
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.3</small></h1>
+        <p className="p-lgs">Ne yapmak istiyorsunuz?</p>
+        <div className="p-secim">
+          <button onClick={() => setBolum('pano')}><span>📺</span><b>Pano</b><small>Duyuru, haber, tasarım</small></button>
+          <button onClick={() => setBolum('tahtalar')}><span>🖥️</span><b>Tahtalar</b><small>Kilit-Pano: kilitle, aç, öğretmenler</small></button>
+        </div>
+        <a className="p-lgb" href="#/panel" onClick={logout}>🚪 Çıkış</a>
+      </div>
+      <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
+    </div>
+  )
+  if (admin && bolum === 'tahtalar') return (
+    <div className="pnl">
+      <div className="p-top">
+        <div className="p-tt"><b>🖥️ Kilit-Pano <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.3</span></b><small>Tahtalar</small></div>
+        <button className="p-ib p-gec" title="Panoya geç" onClick={() => { setBolum('pano'); window.scrollTo(0, 0) }}>📺 Pano</button>
+        <a className="p-ib" href="#/panel" onClick={logout} title="Çıkış">🚪</a>
+      </div>
+      <Suspense fallback={<div className="p-body"><p className="p-hint">Yükleniyor…</p></div>}><TahtalarEditor schools={schools} say={setMsg} /></Suspense>
+      {msg && <div className="p-toast" onClick={() => setMsg('')}>{msg}</div>}
+    </div>
+  )
   if (!draft) return <div className="pnl"><p>Ayarlar sunucudan alınıyor…</p>{slow && <p className="p-err">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin. Kayıtlı ayarlarınız bozulmaması için bağlantı gelene kadar düzenleme açılmaz.{err ? ' (Hata: ' + err + ')' : ''}</p>}</div>
 
   return (
     <div className="pnl">
       <div className="p-top">
-        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.2</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
+        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.3</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
           {mine.length > 1 ? <select className="p-okl" value={CFG_ID} onChange={(e) => { const x = schools.find((k) => k.id === e.target.value); if (x && (!dirty || confirm('Yayınlanmamış değişiklikler kaybolacak. Okul değiştirilsin mi?'))) location.href = schoolUrl(x.yol) + '#/panel' }}>
             {mine.map((x) => <option key={x.id} value={x.id}>🏫 {x.ad}</option>)}</select>
             : here && schools.length > 1 ? <small>🏫 {here.ad}</small> : null}
           <span className="p-acc" title="Adı değiştirmek için dokunun" onClick={() => { const n = prompt('Adınız Soyadınız', uname); if (n && n.trim()) setDisplayName(n.trim()).then(() => setUname(n.trim())).catch(() => alert('Ad kaydedilemedi.')) }}>{uname || 'Adınızı ekleyin ✎'} · {user.email}</span></div>
+        {admin && <button className="p-ib p-gec" title="Tahtalara geç (Kilit-Pano)" onClick={() => { setBolum('tahtalar'); window.scrollTo(0, 0) }}>🖥️</button>}
         <button className="p-ib" title="Yayınlamadan önce önizle" onClick={() => setShowPv(true)}>👁</button>
         <a className="p-ib" href="#/" target="_blank" rel="noopener" title="Panoyu aç">📺</a>
         <a className="p-ib" href="#/panel" onClick={logout} title="Çıkış">🚪</a>
@@ -268,7 +296,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       )}
       {tab === 'set' && !sub && (
         <div className="p-body"><div className="p-grid">
-          {[['gen', '🏫', 'Genel ayarlar'], ['thm', '🎨', 'Tema ve renkler'], ['mods', '🧩', 'Modüller'], ['lay', '🖼️', 'Düzen'], ['sd', '📅', 'Özel günler'], ['bak', '💾', 'Yedek']].concat(admin ? [['usr', '👥', pend ? 'Kullanıcılar (' + pend + ')' : 'Kullanıcılar'], ['okl', '🏫', 'Okullar'], ['thk', '🖥️', 'Kilit-Pano']] : []).map(([k, i, l]) => <button key={k} onClick={() => { if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) } else setSub(k); window.scrollTo(0, 0) }}><span>{i}</span>{l}</button>)}
+          {[['gen', '🏫', 'Genel ayarlar'], ['thm', '🎨', 'Tema ve renkler'], ['mods', '🧩', 'Modüller'], ['lay', '🖼️', 'Düzen'], ['sd', '📅', 'Özel günler'], ['bak', '💾', 'Yedek']].concat(admin ? [['usr', '👥', pend ? 'Kullanıcılar (' + pend + ')' : 'Kullanıcılar'], ['okl', '🏫', 'Okullar'], ['thk', '🖥️', 'Kilit-Pano']] : []).map(([k, i, l]) => <button key={k} onClick={() => { if (k === 'thk') setBolum('tahtalar'); else if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) } else setSub(k); window.scrollTo(0, 0) }}><span>{i}</span>{l}</button>)}
           <button onClick={toggleDark}><span>{dark ? '☀️' : '🌙'}</span>{dark ? 'Normal mod' : 'Koyu mod'}</button>
           <button onClick={sharePanel}><span>🔗</span>Adresi paylaş</button>
         </div></div>

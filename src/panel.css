@@ -377,3 +377,9 @@ html.p-dark .stg-pv,html.p-dark .p-th,html.p-dark .p-themes i,html.p-dark .p-sw 
 .pnl .kp-satirform{display:flex;gap:8px}
 .pnl .kp-satirform input{flex:1;min-width:0}
 .pnl .kp-baslik{font-size:13px;font-weight:800;color:#5d7083;margin:14px 4px 6px;text-transform:none}
+/* Yönetici giriş seçimi: Pano / Tahtalar. Mehmet Karadeniz, 2026-2027 */
+.pnl .p-secim{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.pnl .p-secim button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 12px;border-radius:16px;font-size:17px}
+.pnl .p-secim button span{font-size:40px}
+.pnl .p-secim button small{opacity:.7;font-size:13px;font-weight:400}
+.pnl .p-gec{width:auto;padding:0 10px;font-size:14px;white-space:nowrap}
