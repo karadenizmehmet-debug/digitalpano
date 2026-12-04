@@ -4,8 +4,8 @@
   "start_url": "ac",
   "scope": "ac",
   "display": "standalone",
-  "background_color": "#f4f6fb",
-  "theme_color": "#1e3a8a",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ffffff",
   "author": "Mehmet Karadeniz, 2026-2027",
   "icons": [
     {

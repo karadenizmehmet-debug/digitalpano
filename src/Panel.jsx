@@ -174,7 +174,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">📺</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.4.1</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.5</small></h1>
         <p className="p-lgs">Dijital Okul Panosu Sistemine Hoş Geldiniz</p>
         <small className="p-lgo">Devam etmek için Google hesabınızla giriş yapın.</small>
         <button className="p-gbtn" onClick={doGoogle}>
@@ -191,7 +191,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
     <div className="pnl p-lg">
       <div className="p-lgc">
         <div className="p-lgi">{me && me.durum === 'red' ? '⛔' : '⏳'}</div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.4.1</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.5</small></h1>
         {me === undefined ? <p className="p-lgs">Yetki kontrol ediliyor…</p>
           : me && me.durum === 'red' ? <><p className="p-lgs">Başvurunuz onaylanmadı</p><p>Panel erişimi için yöneticiyle görüşün.</p></>
           : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç →</a></p>)}</>
@@ -208,7 +208,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
   if (admin && bolum === 'secim') return (
     <div className="pnl p-lg">
       <div className="p-lgc">
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.4.1</small></h1>
+        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.5</small></h1>
         <p className="p-lgs">Ne yapmak istiyorsunuz?</p>
         <div className="p-secim">
           <button onClick={() => setBolum('pano')}><span><Ikon ad="tv" boy={30} /></span><b>Pano</b><small>Duyuru, haber, tasarım</small></button>
@@ -219,23 +219,19 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
     </div>
   )
+  // Kilit-Pano kendi kabuğuyla çizilir (.kp-app); Pano panelinin stillerine dokunmaz.
   if (admin && bolum === 'tahtalar') return (
-    <div className="pnl">
-      <div className="p-top">
-        <div className="p-tt"><b>Kilit-Pano <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.4.1</span></b><small>Tahtalar</small></div>
-        <button className="p-ib p-gec" title="Panoya geç" onClick={() => { setBolum('pano'); window.scrollTo(0, 0) }}><Ikon ad="tv" /><span>Pano</span></button>
-        <a className="p-ib" href="#/panel" onClick={logout} title="Çıkış"><Ikon ad="cikis" /></a>
-      </div>
-      <Suspense fallback={<div className="p-body"><p className="p-hint">Yükleniyor…</p></div>}><TahtalarEditor schools={schools} say={setMsg} /></Suspense>
-      {msg && <div className="p-toast" onClick={() => setMsg('')}>{msg}</div>}
-    </div>
+    <Suspense fallback={<div className="kp-app"><div className="kp-bekle">Kilit-Pano yükleniyor…</div></div>}>
+      <TahtalarEditor schools={schools} say={setMsg} msg={msg} surum="v2.5" dark={dark} temaDegistir={toggleDark} paylas={sharePanel}
+        panoyaGec={() => { setMsg(''); setBolum('pano'); window.scrollTo(0, 0) }} cikis={() => { logout(); location.hash = '#/panel' }} />
+    </Suspense>
   )
   if (!draft) return <div className="pnl"><p>Ayarlar sunucudan alınıyor…</p>{slow && <p className="p-err">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin. Kayıtlı ayarlarınız bozulmaması için bağlantı gelene kadar düzenleme açılmaz.{err ? ' (Hata: ' + err + ')' : ''}</p>}</div>
 
   return (
     <div className="pnl">
       <div className="p-top">
-        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.4.1</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
+        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.5</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
           {mine.length > 1 ? <select className="p-okl" value={CFG_ID} onChange={(e) => { const x = schools.find((k) => k.id === e.target.value); if (x && (!dirty || confirm('Yayınlanmamış değişiklikler kaybolacak. Okul değiştirilsin mi?'))) location.href = schoolUrl(x.yol) + '#/panel' }}>
             {mine.map((x) => <option key={x.id} value={x.id}>🏫 {x.ad}</option>)}</select>
             : here && schools.length > 1 ? <small>🏫 {here.ad}</small> : null}
@@ -430,7 +426,6 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       {view === 'al' && <AlertEditor draft={draft} al={draft.al} set={(al) => set({ al })} />}
       {view === 'usr' && admin && <UsersEditor list={users} schools={schools} cur={CFG_ID} say={setMsg} />}
       {view === 'okl' && admin && <SchoolsEditor schools={schools} say={setMsg} />}
-      {view === 'thk' && admin && <Suspense fallback={<div className="p-body"><p className="p-hint">Yükleniyor…</p></div>}><TahtalarEditor schools={schools} say={setMsg} /></Suspense>}
       {view === 'bak' && (
         <div className="p-body">
           <p>Ayarları dosya olarak indirip saklayabilir, gerektiğinde geri yükleyebilirsiniz.</p>

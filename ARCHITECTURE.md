@@ -28,6 +28,10 @@ Bu belge, yeni bir şey eklerken mevcut olanı bozmamak için hangi dosyaya doku
 - `BellEditor.jsx`, `SchedEditor.jsx`, `QuoteEditor.jsx`, `SpecialEditor.jsx` – ilgili modüle özel editörler
 - `Modules.jsx` – modül kutucukları ve tek modül ayar sayfası
 - `Backups.jsx`, `Account.jsx` – yedekler, şifre, acil duyuru
+- `Ikon.jsx` – çizgi simgeler (emoji yerine; `currentColor`)
+- `Tahtalar.jsx` – Kilit-Pano (yalnız yönetici): kabuk, tahta bağlantıları (`TahtaBag`), tahta tablosu, Tahta ekle / QR okuyucu
+- `kp/` – Kilit-Pano parçaları: `ortak.jsx` (diyalog, bildirim, süreli Aç düğmesi, durum yardımcıları), `yardim.js` (kasa/USB yardımcıları), `Detay.jsx`, `Ogretmenler.jsx`, `Usb.jsx`, `Ayarlar.jsx`, `Kasa.jsx`
+- `kilitpano.css` – Kilit-Pano görünümü; yalnız `.kp-app` altında geçerli, `panel.css`'e (Pano paneline) dokunmaz. `prompt`/`confirm` yerine `useDiyalog()` kullanılır.
 
 ## Veri
 Firestore `config/pano` belgesi tek kaynaktır; görseller `images/{id}`. Yazma yalnızca sahip hesaba açıktır (`firestore.rules`). Panelde değişiklikler `draft` içinde birikir, **Yayınla** ile yazılır.

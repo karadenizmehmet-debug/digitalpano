@@ -1,0 +1,141 @@
+// Kilit-Pano: tek tahtanın ayrıntısı. Telefonda sayfa, geniş ekranda listenin yanında panel. Mehmet Karadeniz, 2026-2027
+import { useRef, useState } from 'react'
+import { tahtaAyarIslem } from '../../lib/firebase.js'
+import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.js'
+import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
+import { AcDugmesi, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { Ikon } from '../Ikon.jsx'
+
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz }) {
+  const dlg = useDiyalog()
+  const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), [paketAd, setPaketAd] = useState(''), paket = useRef({})
+  const kom = async (adi, veri, onay) => {
+    if (onay && !(await dlg.onay(onay))) return
+    if (!b) return say(t.ad + ': bağlı değil')
+    try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
+  }
+  const mesaj = async () => {
+    const m = await dlg.sor({ baslik: t.ad + ' tahtasına mesaj', etiket: 'Mesaj', coksatir: true, max: 500, tamam: 'Gönder', ipucu: 'Tahtada 15 saniye görünür.' })
+    if (m) kom('mesaj', { metin: m.slice(0, 500), sn: 15 })
+  }
+  const kayitGetir = async () => {
+    if (kayitlar) return setKayitlar(null)
+    if (!b) return say(t.ad + ': bağlı değil')
+    try { const r = await b.komut('kayitlar'); setKayitlar(r.ok && r.veri ? r.veri.kayitlar.slice().reverse() : []) } catch (e) { say(t.ad + ': ' + e.message) }
+  }
+  // Manifesto panelde imzalanır: yalnız paket seçilir, sürüm dosya adından (tahta-kilit-1.2.3.tar.gz) okunur.
+  const guncelle = async () => {
+    const { tar } = paket.current
+    if (!tar) return say('Önce paketi (.tar.gz) seçin.')
+    if (!b) return say(t.ad + ': bağlı değil')
+    const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(tar.name)
+    const surum = m ? m[1] : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
+    if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
+    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. Tahta yeniden başlayınca kurulur.', tamam: 'Gönder' }))) return
+    try {
+      const buf = await tar.arrayBuffer()
+      const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
+      say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, tahta yeniden başlayınca denenecek ✓' : 'reddedildi'))
+    } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
+    durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
+  }
+  // Belleği bu tahtaya takın: tahta serisini okur, panel jetonu imzalar, tahta üç yere yazar.
+  const usbTanit = async () => {
+    if (!b) return say(t.ad + ': bağlı değil')
+    try {
+      const r = await b.komut('usb-bilgi')
+      const l = (r.ok && r.veri && r.veri.aygitlar) || []
+      if (!l.length) return say(t.ad + ': takılı USB bellek bulunamadı.')
+      let a = l[0]
+      if (l.length > 1) {
+        const i = await dlg.sec({ baslik: 'Birden çok bellek takılı', metin: 'Hangisi tanıtılsın?', tamam: 'Seç',
+          secenekler: l.map((x, j) => ({ deger: j, ad: x.baglanti.split('/').pop(), alt: x.seri ? 'seri ' + x.seri : 'serisiz' })) })
+        if (i === null) return
+        a = l[i]
+        if (!a) return
+        if (!a.seri) return say('Birden çok bellek takılıyken serisiz bellek tanıtılamaz. Yalnız onu takın.')
+      }
+      if (!a.seri && !(await dlg.onay({ baslik: 'Serisiz bellek', metin: 'Bu bellek seri numarası vermiyor: kopyalanırsa kopyası da açar. Kaybolursa USB listesinden iptal edersiniz.', tamam: 'Devam' }))) return
+      const s = await usbSor(dlg, schools, t.okul)
+      if (!s) return
+      const no = await usbKaydiAc({ ad: s.ad, okul: s.okul, seri: a.seri, yol: 'tahta' })
+      const y = await b.komut('usb-tanit', { jeton: usbJetonYap({ okul: s.okul, seri: a.seri, belgeNo: no }, kasa.gizli) })
+      if (!y.ok) { await usbKaydiSil(no); return say(t.ad + ': belleğe yazılamadı.') }
+      say(s.ad + ' tanıtıldı (USB #' + no + ': ' + y.veri.dosya + ' dosya' + (y.veri.sektor ? ' + gizli bölge' : '') + ') ✓')
+    } catch (e) { say(t.ad + ': ' + e.message) }
+  }
+  // Kilit ekranı: genel ayarı izle ya da bu tahtaya özel pano/sade (§7.12)
+  const ekranOzel = (ayar.ekran && ayar.ekran.ozel && ayar.ekran.ozel[t.id]) || ''
+  const ekranSec = (mod) => tahtaAyarIslem((a) => {
+    const e = a.ekran || { surum: 0, varsayilan: 'pano', ozel: {} }, ozel = { ...(e.ozel || {}) }
+    if (mod) ozel[t.id] = mod; else delete ozel[t.id]
+    return { ...a, ekran: { ...e, surum: (e.surum || 0) + 1, ozel } }
+  }).then(() => say(t.ad + ': kilit ekranı ' + (mod || 'genel ayar') + ' ✓'), (e) => say('Olmadı: ' + (e.code || e.message)))
+  const kimAdi = (k) => {
+    if (k && k.indexOf('no:') === 0) return adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)
+    const u = k && k.indexOf('USB #') === 0 && ayar.usbler && ayar.usbler[k.slice(5)]
+    return u ? u.ad + ' (' + k + ')' : k || ''
+  }
+  const db = durumBilgi(d), acik = db.tur === 'acik', genelMod = (ayar.ekran && ayar.ekran.varsayilan) || 'pano'
+  const ac = (dk) => kom('ac', acmaVerisi(dk))
+  return (
+    <section className="kp-detay" aria-label={t.ad + ' ayrıntısı'}>
+      <div className="kp-detay-bas">
+        <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
+        <h2>{t.ad}<small>{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · v' + d.surum : ''}</small></h2>
+      </div>
+      <div className="kp-detay-ic">
+        <div className="kp-buyuk-durum">
+          <span className={'kp-durum kp-d-' + db.tur}><i />{acik ? 'Açık · ' + kalanYazi(kalanSn(d)) : db.ad}</span>
+          {acik && d.acan && <small>Açan: {acanYazi(d.acan, t.okul, adlar, ayar.usbler)}</small>}
+          {!bagli(d) && <small>{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Komutlar tahta bağlanınca gönderilebilir.</small>}
+        </div>
+        {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
+        {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
+        <div className="kp-eylemler">
+          {acik
+            ? <><button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button>
+              <AcDugmesi etiket="Yeniden aç" buyuk ac={ac} /></>
+            : <><AcDugmesi birincil buyuk ac={ac} />
+              <button type="button" className="kp-btn kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button></>}
+        </div>
+
+        <div className="kp-bolum"><h3>Kilit ekranı</h3>
+          <div className="kp-seg" role="group" aria-label="Bu tahtanın kilit ekranı">
+            {[['', 'Genel (' + (genelMod === 'sade' ? 'Sade' : 'Pano') + ')'], ['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button type="button" key={m} aria-pressed={ekranOzel === m} onClick={() => ekranSec(m)}>{ad}</button>)}
+          </div>
+        </div>
+
+        <div className="kp-bolum"><h3>Ekran ve mesaj</h3>
+          <div className="kp-satirlar">
+            <button type="button" className="kp-satir" onClick={mesaj}><Ikon ad="mesaj" boy={20} /><span className="kp-satir-ad"><b>Mesaj gönder</b><small>Tahtada 15 sn görünür</small></span><span className="kp-ok-ikon"><Ikon ad="sag" boy={18} /></span></button>
+            <div className="kp-satir"><Ikon ad="tahta" boy={20} /><span className="kp-satir-ad"><b>Ekran</b><small>Kilitten bağımsız; yalnız ekranı karartır</small></span>
+              <span className="kp-seg"><button type="button" onClick={() => kom('ekran-kapat')}>Karart</button><button type="button" onClick={() => kom('ekran-ac')}>Uyandır</button></span></div>
+          </div>
+        </div>
+
+        <div className="kp-bolum"><h3>Bakım</h3>
+          <div className="kp-satirlar">
+            <button type="button" className="kp-satir" onClick={usbTanit}><Ikon ad="usb" boy={20} /><span className="kp-satir-ad"><b>USB tanıt</b><small>Belleği önce bu tahtaya takın</small></span><span className="kp-ok-ikon"><Ikon ad="sag" boy={18} /></span></button>
+            <button type="button" className="kp-satir" aria-expanded={!!kayitlar} onClick={kayitGetir}><Ikon ad="liste" boy={20} /><span className="kp-satir-ad"><b>Açılış kaydı</b><small>Son 30 açılış</small></span><span className="kp-ok-ikon"><Ikon ad={kayitlar ? 'asagi' : 'sag'} boy={18} /></span></button>
+            {kayitlar && <div className="kp-satir-ic">{!kayitlar.length ? <small className="kp-soluk">Kayıt yok.</small> : (
+              <table className="kp-tablo sabit"><thead><tr><th>Zaman</th><th>Yol</th><th>Kim</th></tr></thead>
+                <tbody>{kayitlar.slice(0, 30).map((k, i) => <tr key={i}><td className="kp-mono">{tarih(k.zaman)}</td><td>{YOL[k.yol] || k.yol}</td><td>{k.kim ? kimAdi(k.kim) : '—'}</td></tr>)}</tbody></table>)}</div>}
+            <button type="button" className="kp-satir" aria-expanded={guncelAcik} onClick={() => setGuncelAcik(!guncelAcik)}><Ikon ad="yukle" boy={20} /><span className="kp-satir-ad"><b>Güncelleme gönder</b><small>tahta-kilit-X.Y.Z.tar.gz</small></span><span className="kp-ok-ikon"><Ikon ad={guncelAcik ? 'asagi' : 'sag'} boy={18} /></span></button>
+            {guncelAcik && <div className="kp-satir-ic">
+              <label className="kp-dosya"><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0]; setPaketAd(e.target.files[0] ? e.target.files[0].name : '') }} />
+                <span className="kp-btn">Paket seç</span><span>{paketAd || 'Seçilmedi'}</span></label>
+              <div className="kp-eylemler" style={{ marginTop: 10 }}><button type="button" className="kp-btn kp-btn-birincil" onClick={guncelle}>Bu tahtaya gönder</button></div></div>}
+            <button type="button" className="kp-satir" onClick={() => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' })}><Ikon ad="yenile" boy={20} /><span className="kp-satir-ad"><b>Yeniden başlat</b></span></button>
+          </div>
+        </div>
+
+        <div className="kp-bolum"><h3>Tehlikeli işlemler</h3>
+          <div className="kp-satirlar kp-tehlikeli">
+            <button type="button" className="kp-satir kirmizi" onClick={() => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. Uzaktan yeniden açılamaz; biri gidip açmalı.', tamam: 'Tahtayı kapat', tehlike: true })}><Ikon ad="guc" boy={20} /><span className="kp-satir-ad"><b>Tahtayı kapat</b><small>Uzaktan yeniden açılamaz</small></span></button>
+            <button type="button" className="kp-satir kirmizi" onClick={async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }}><Ikon ad="cop" boy={20} /><span className="kp-satir-ad"><b>Listeden sil</b></span></button>
+          </div>
+        </div>
+      </div>
+    </section>)
+}

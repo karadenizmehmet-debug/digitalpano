@@ -1,10 +1,13 @@
 // Öğretmen sayfası (/ac): ilk girişte başvuru, onaydan sonra QR ile anında açma + internetsiz 8 haneli kod.
 // Gizli anahtarlar bu telefondan çıkmaz. Mehmet Karadeniz, 2026-2027
+import '@fontsource/ibm-plex-sans/400.css'
+import '@fontsource/ibm-plex-sans/500.css'
+import '@fontsource/ibm-plex-sans/600.css'
 import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.1.1'
+const SURUM = 'v2.2'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -14,7 +17,12 @@ const not = (m) => { $('not').textContent = m || '' }
 
 // Başlık: sürüm, gece/gündüz, paylaş
 $('surum').textContent = SURUM
-const temaUygula = (t) => { document.documentElement.dataset.tema = t; $('tema').textContent = t === 'koyu' ? '☀️' : '🌙' }
+// Gece/gündüz simgesi sabit SVG (kullanıcı verisi değil)
+const TEMA_IKON = { ay: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg>', gunes: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' }
+const temaUygula = (t) => {
+  document.documentElement.dataset.tema = t; $('tema').innerHTML = t === 'koyu' ? TEMA_IKON.gunes : TEMA_IKON.ay
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'koyu' ? '#161d27' : '#ffffff'
+}
 let tema = 'acik'
 try { tema = localStorage.getItem('ac-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik') } catch (e) {}
 temaUygula(tema)

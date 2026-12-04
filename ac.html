@@ -4,57 +4,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1e3a8a">
+<meta name="theme-color" content="#ffffff">
 <meta name="author" content="Mehmet Karadeniz, 2026-2027">
 <title>Kilit-Pano</title>
 <link rel="manifest" href="ac.webmanifest">
 <link rel="icon" href="ac-192.png">
 <link rel="apple-touch-icon" href="ac-192.png">
 <style>
-:root { --bg: #f4f6fb; --kart: #fff; --yazi: #172033; --soluk: #64708a; --vurgu: #1e3a8a; --cizgi: #dde3ef }
-[data-tema="koyu"] { --bg: #0c1220; --kart: #151d31; --yazi: #e8eefc; --soluk: #93a0bd; --vurgu: #3b5bdb; --cizgi: #24304b }
+/* Kilit-Pano öğretmen sayfası — "Sade Kurumsal" görünüm (v2.2). Mehmet Karadeniz, 2026-2027. Yalnız görünüm; kimlikler ve akış aynı. */
+:root { --bg: #f5f6f8; --kart: #fff; --yazi: #111827; --yazi2: #3b4655; --soluk: #5b6675; --vurgu: #1f3a5f; --vurgu2: #2b4c77; --cizgi: #dde2e8; --girdi: #c7cfd9; --yesil: #1e7b45; --kirmizi: #b42318; --odak: #2b5fd9; --uzerinde: #fff }
+[data-tema="koyu"] { --bg: #0f141b; --kart: #161d27; --yazi: #e6eaf0; --yazi2: #c3cbd6; --soluk: #95a1b2; --vurgu: #9bb5d9; --vurgu2: #b5c9e6; --cizgi: #263241; --girdi: #344457; --yesil: #5cc28a; --kirmizi: #f08a80; --odak: #8fb1ff; --uzerinde: #0f141b }
 * { box-sizing: border-box }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif }
-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--vurgu); color: #fff }
-header b { flex: 1; font-size: 18px }
-header small { opacity: .75; font-weight: 600; margin-left: 6px; font-size: 12px }
-header button { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 38px; height: 38px; border-radius: 10px; font-size: 18px }
-main { max-width: 420px; margin: 0 auto; padding: 18px 16px 40px }
-.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 18px; margin-bottom: 14px }
-label { display: block; font-weight: 600; margin-bottom: 6px }
-#pin { width: 100%; font-size: 24px; letter-spacing: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi); text-align: center }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
+:focus-visible { outline: 2px solid var(--odak); outline-offset: 2px }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 8px 0 16px; background: var(--kart); border-bottom: 1px solid var(--cizgi) }
+header b { flex: 1; font-size: 17px; font-weight: 600; color: var(--vurgu) }
+header small { font: 12px ui-monospace, Consolas, monospace; color: var(--soluk); margin-left: 6px; font-weight: 400 }
+header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: var(--yazi2); border-radius: 6px; cursor: pointer }
+header button:hover { background: var(--cizgi) }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 6px; padding: 18px; margin-bottom: 14px }
+label { display: block; font-weight: 500; font-size: 14px; color: var(--yazi2); margin-bottom: 6px }
+#pin { width: 100%; font-size: 24px; letter-spacing: 6px; padding: 12px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
 .satir { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--soluk); font-size: 14px; font-weight: 400 }
-.ana { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 14px; background: var(--vurgu); color: #fff; font-size: 18px; font-weight: 700 }
-#kod { font-size: 56px; font-weight: 800; letter-spacing: 8px; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 }
+.ana, .ikinci { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: 6px; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer }
+.ana { margin-top: 14px; border: 1px solid var(--vurgu); background: var(--vurgu); color: var(--uzerinde) }
+.ana:hover { background: var(--vurgu2); border-color: var(--vurgu2) }
+.ikinci { margin-top: 10px; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi) }
+.ikinci:hover { border-color: var(--girdi) }
+#kod { font: 600 52px/1.1 ui-monospace, Consolas, monospace; letter-spacing: 6px; text-align: center; margin: 8px 0 }
 .ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
-.hata { color: #d9480f; text-align: center; margin: 0 }
+.hata { color: var(--kirmizi); text-align: center; margin: 0 }
 [hidden] { display: none !important }
-input[type=text] { width: 100%; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi) }
-.ikinci { width: 100%; margin-top: 10px; padding: 12px; border: 1px solid var(--cizgi); border-radius: 14px; background: transparent; color: var(--yazi); font-size: 16px }
-.buyuk { font-size: 26px; font-weight: 800; text-align: center; margin: 4px 0 }
-.tamam { color: #2b8a3e }
-#kisa-kod { width: 100%; font-size: 30px; letter-spacing: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi); text-align: center; font-variant-numeric: tabular-nums }
+input[type=text] { width: 100%; font-size: 17px; padding: 12px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi) }
+input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color: var(--odak) }
+.buyuk { font-size: 22px; font-weight: 600; text-align: center; margin: 4px 0 }
+.tamam { color: var(--yesil) }
+#kisa-kod::placeholder { color: var(--girdi) }
+#kisa-kod { width: 100%; margin-top: 8px; font: 600 28px ui-monospace, Consolas, monospace; letter-spacing: 8px; padding: 10px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
+.ayrac { display: flex; align-items: center; gap: 10px; margin: 20px 0 6px; color: var(--soluk); font-size: 13px }
+.ayrac::before, .ayrac::after { content: ""; flex: 1; height: 1px; background: var(--cizgi) }
+#iz { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em }
 #tarayici { position: fixed; inset: 0; z-index: 9; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px }
 #tarayici video { width: 100%; max-width: 480px; max-height: 70vh; object-fit: cover }
 #tarayici p { color: #fff; margin: 0 }
-#tarayici button { padding: 12px 22px; border: 0; border-radius: 12px; background: #fff; color: #000; font-size: 16px; font-weight: 700 }
-.imza{text-align:center;font-size:11px;letter-spacing:.5px;line-height:1.5;opacity:.5;margin-top:24px}
-.imza b{font-size:13px}
+#tarayici button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: #fff; color: #000; font: inherit; font-size: 16px; font-weight: 500 }
+.imza { text-align: center; font-size: 11px; letter-spacing: .5px; line-height: 1.55; color: var(--soluk); margin-top: 24px }
+.imza b { font-size: 12.5px }
 </style>
 </head>
 <body>
-<header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz">🌙</button><button id="paylas" type="button" title="Paylaş">🔗</button></header>
+<header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz" aria-label="Gece / gündüz modu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></button><button id="paylas" type="button" title="Paylaş" aria-label="Paylaş"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button></header>
 <main>
   <div id="ana-ekran" class="kart" hidden>
     <p class="ipucu" id="ana-kim"></p>
-    <button id="qr-ac" class="ana" type="button">📷 QR okut</button>
-    <p class="ipucu" style="margin-top:16px">Kamera okumuyorsa tahtada QR'ın altındaki 6 haneli kodu yazın:</p>
+    <button id="qr-ac" class="ana" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg>QR okut</button>
+    <p class="ayrac">ya da</p>
+    <label for="kisa-kod" style="text-align:center;font-weight:400;color:var(--soluk)">Kamera okumuyorsa tahtada QR'ın altındaki 6 haneli kodu yazın</label>
     <input id="kisa-kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
-    <button id="kisa-ac" class="ikinci" type="button">⌨️ Kodla aç</button>
+    <button id="kisa-ac" class="ikinci" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10"/></svg>Kodla aç</button>
   </div>
   <div id="kur-kutu" class="kart" hidden>
     <p class="ipucu" id="kur-ipucu">Her seferinde kolayca açmak için Kilit-Pano'yu ana ekrana ekleyin.</p>
-    <button id="kur" class="ikinci" type="button">📲 Ana ekrana ekle</button>
+    <button id="kur" class="ikinci" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v18H8zM12 9v6M9 12h6"/></svg>Ana ekrana ekle</button>
   </div>
   <div id="tarayici" hidden>
     <video id="video" playsinline muted></video>
@@ -69,7 +82,7 @@ input[type=text] { width: 100%; font-size: 18px; padding: 12px; border-radius: 1
     <button id="gonder" class="ana" type="button">Başvur</button>
   </div>
   <div id="bekliyor" class="kart" hidden>
-    <p class="buyuk">⏳ Onay bekleniyor</p>
+    <p class="buyuk">Onay bekleniyor</p>
     <p class="ipucu" id="bekliyor-ad"></p>
     <p class="ipucu" style="margin-top:12px">Telefon kodunuz — onay için yöneticiye gösterin:</p>
     <p class="buyuk" id="iz">…</p>
