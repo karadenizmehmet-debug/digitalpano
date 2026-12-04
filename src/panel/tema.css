@@ -42,7 +42,8 @@ html.p-dark{
   color-scheme:dark;
 }
 html.p-dark body{background:var(--zemin)}
-body.panelbody{background:var(--zemin)}
+/* Pano ekranı (legacy.css) body'yi kaydırmaz; panelde sayfa kaymalı */
+body.panelbody{overflow-x:hidden;overflow-y:auto;max-width:100vw;padding:0;background:var(--zemin)}
 
 /* ---- Ortak parçalar (.kp-ui içinde; Pano panelinde diyalog ve bildirim .pnl dışında çizilir) ---- */
 .kp-ui{font:15px/1.5 var(--yazi-ailesi);color:var(--yazi);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -141,9 +142,16 @@ html.p-dark .kp-ui .kp-bildirim.iyi .p-ikon{color:#15803d}
 
 /* Üst bant (iki panelde aynı) */
 .kp-ui .kp-bas{position:sticky;top:0;z-index:90;display:flex;align-items:center;gap:2px;height:56px;padding:0 6px 0 16px;background:var(--bant);border-bottom:1px solid var(--bant-cizgi);color:var(--bant-yazi);box-sizing:border-box}
-.kp-ui .kp-marka{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.kp-ui .kp-marka{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
 .kp-ui .kp-marka b{font-size:17px;font-weight:600;color:#fff}
-.kp-ui .kp-marka small{font-family:var(--mono);font-size:12px;color:var(--bant-soluk)}
+.kp-ui .kp-marka small{font-family:var(--mono);font-size:12px;color:var(--bant-soluk);flex:none}
+/* Dar telefon (≤ 420 px): geçiş düğmesi yalnız simge, simge düğmeleri 40 px; marka ile çakışmaz */
+@media (max-width:420px){
+  .kp-ui .kp-bas{padding:0 2px 0 12px;gap:0}
+  .kp-ui .kp-bas .kp-ikonbtn{width:40px}
+  .kp-ui .kp-gecis{width:40px;padding:0;justify-content:center;margin-right:2px}
+  .kp-ui .kp-gecis span{display:none}
+}
 .kp-ui .kp-bas .kp-ikonbtn{color:var(--bant-dugme)}
 .kp-ui .kp-bas .kp-ikonbtn:hover{background:rgba(255,255,255,.1)}
 .kp-ui .kp-gecis{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;margin-right:4px;border:1px solid rgba(255,255,255,.28);border-radius:9px;color:#fff;font-size:13px;font-weight:500}

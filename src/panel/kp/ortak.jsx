@@ -194,7 +194,7 @@ export function UstBant({ marka, surum, bolum, bolumSec, dark, temaDegistir, pay
         <button type="button" aria-pressed={bolum === 'pano'} onClick={() => bolum !== 'pano' && bolumSec('pano')}>Pano</button>
         <button type="button" aria-pressed={bolum === 'tahtalar'} onClick={() => bolum !== 'tahtalar' && bolumSec('tahtalar')}>Tahtalar</button>
       </div></div>}
-      {bolumSec && <button type="button" className="kp-gecis" onClick={() => bolumSec(oteki)} aria-label={oteki === 'pano' ? 'Pano paneline geç' : 'Tahtalara geç'}><Ikon ad="degis" boy={16} />{oteki === 'pano' ? 'Pano' : 'Tahtalar'}</button>}
+      {bolumSec && <button type="button" className="kp-gecis" onClick={() => bolumSec(oteki)} aria-label={oteki === 'pano' ? 'Pano paneline geç' : 'Tahtalara geç'}><Ikon ad="degis" boy={16} /><span>{oteki === 'pano' ? 'Pano' : 'Tahtalar'}</span></button>}
       {ek}
       <button type="button" className="kp-ikonbtn" onClick={temaDegistir} aria-label={dark ? 'Gündüz moduna geç' : 'Gece moduna geç'} title={dark ? 'Gündüz modu' : 'Gece modu'}><Ikon ad={dark ? 'gunes' : 'ay'} boy={20} /></button>
       <button type="button" className="kp-ikonbtn" onClick={paylas} aria-label="Uygulamayı paylaş" title="Paylaş"><Ikon ad="paylas" boy={20} /></button>
