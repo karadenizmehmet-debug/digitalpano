@@ -195,3 +195,15 @@ import { kisaKod } from '../src/tahta/ogretmen.js'
 test('kısa tahta kodu tahta ile aynı (sabit örnek)', async () => {
   assert.equal(await kisaKod('0123456789abcdef'), '913563')
 })
+
+import { kurulumBilgisiCoz } from '../src/tahta/onay.js'
+test('kurulum bilgisi: QR/JSON metni çözülür, okul uyuşmazlığı ve eksik alan reddedilir', () => {
+  const a = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)))
+  const m = JSON.stringify({ t: 'tahta-kurulum', okul: 'pano', tahtaId: 'pano-6-a', ad: '6-A', peerId: 'abcd-pano-6-a', acikAnahtar: a, yardimciAcik: a, panoAdresi: 'https://x/' })
+  assert.deepEqual(kurulumBilgisiCoz(m, 'pano'), { tahta: { id: 'pano-6-a', okul: 'pano', ad: '6-A', peerId: 'abcd-pano-6-a', acikAnahtar: a, yardimciAcik: a } })
+  assert.match(kurulumBilgisiCoz(m, 'pano-karahuyuk').hata, /pano okuluna kurulmuş/)
+  assert.match(kurulumBilgisiCoz('{bozuk', 'pano').hata, /metni/)
+  assert.match(kurulumBilgisiCoz(JSON.stringify({ tahtaId: 'x' }), 'pano').hata, /Eksik/)
+  // Eski biçim (okul alanı yok) seçili okula eklenir
+  assert.equal(kurulumBilgisiCoz(JSON.stringify({ tahtaId: 'x', peerId: 'p', acikAnahtar: a, yardimciAcik: a }), 'pano').tahta.okul, 'pano')
+})

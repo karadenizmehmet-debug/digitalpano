@@ -62,3 +62,14 @@ export function ekranAyari(ayar, tahtaId, baslik) {
   const mod = (e.ozel && e.ozel[tahtaId]) || e.varsayilan
   return { surum: e.surum, mod: mod === 'sade' ? 'sade' : 'pano', baslik: String(baslik || '').slice(0, 80) }
 }
+
+// Tahta kurulumunun sonunda verdiği bilgi (QR ya da kurulum-bilgi-*.json): panel listesine girecek kayıt.
+// Tahta başka okula kurulmuşsa eklenmez (sertifika ve öğretmen kodları okula bağlı).
+const acikGecerli = (s) => { try { return b64coz(String(s)).length === 32 } catch (e) { return false } }
+export function kurulumBilgisiCoz(metin, okul) {
+  let k
+  try { k = JSON.parse(String(metin).trim()) } catch (e) { return { hata: 'Tahtanın kurulum sonunda verdiği metni yapıştırın ya da QR\'ı okutun.' } }
+  if (!k || typeof k !== 'object' || !k.tahtaId || !k.peerId || !acikGecerli(k.acikAnahtar) || !acikGecerli(k.yardimciAcik)) return { hata: 'Eksik bilgi: tahtaId, peerId, acikAnahtar, yardimciAcik gerekli.' }
+  if (k.okul && k.okul !== okul) return { hata: 'Bu tahta ' + k.okul + ' okuluna kurulmuş. Önce üstten o okulu seçin.' }
+  return { tahta: { id: String(k.tahtaId), okul, ad: String(k.ad || k.tahtaId), peerId: String(k.peerId), acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } }
+}

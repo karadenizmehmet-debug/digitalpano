@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, tahtaAyarIslem, listenBasvurular, basvuruGuncelle, basvuruOlustur, davetYaz, davetSil, listenDavetler } from '../lib/firebase.js'
 import { kasaAc, kasaKilitle, gizliGecerli } from '../tahta/kasa.js'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar, ekranAyari } from '../tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak, acikAnahtar, ekranAyari, kurulumBilgisiCoz } from '../tahta/onay.js'
 import { davetOlustur } from '../tahta/davet.js'
 import QRCode from 'qrcode'
 import { tahtaBaglan } from '../tahta/baglanti.js'
@@ -458,21 +458,65 @@ function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
 
 function TahtaEkle({ okul, liste, kaydet, say }) {
   const [metin, setMetin] = useState('')
-  const ekle = () => {
-    let k
-    try { k = JSON.parse(metin) } catch (e) { return say('Tahtanın kurulum sonunda verdiği metni yapıştırın.') }
-    if (!k || !k.tahtaId || !k.peerId || !acikGecerli(k.acikAnahtar) || !acikGecerli(k.yardimciAcik)) return say('Eksik bilgi: tahtaId, peerId, acikAnahtar, yardimciAcik gerekli.')
-    if (liste.some((t) => t.id === k.tahtaId)) return say('Bu tahta zaten listede.')
-    kaydet(liste.concat({ id: k.tahtaId, okul, ad: k.ad || k.tahtaId, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik }))
-    setMetin('')
+  const [tara, setTara] = useState(false)
+  const ekle = (m) => {
+    const r = kurulumBilgisiCoz(m, okul)
+    if (r.hata) return say(r.hata)
+    if (liste.some((t) => t.id === r.tahta.id)) return say('Bu tahta zaten listede.')
+    kaydet(liste.concat(r.tahta))
+    setMetin(''); say('✓ ' + r.tahta.ad + ' eklendi.')
   }
   return (
     <details className="p-card p-pad"><summary className="p-h">➕ Tahta ekle</summary>
+      <p className="p-hint">Tahtadaki kurulumun sonunda çıkan QR'ı okutun ya da bellekteki kurulum-bilgi dosyasının içeriğini yapıştırın.</p>
+      <div className="p-btns"><button className="p-pri" onClick={() => setTara(true)}>📷 QR okut</button></div>
+      {tara && <QrOkuyucu kapat={() => setTara(false)} bulundu={(m) => { setTara(false); ekle(m) }} />}
       <div className="p-fld"><label>Kurulum bilgisi (JSON)</label><textarea rows={3} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder='{"tahtaId":"…","peerId":"…","acikAnahtar":"…","yardimciAcik":"…","ad":"6-A"}' /></div>
-      <div className="p-btns"><button className="p-pri" onClick={ekle}>Seçili okula ekle</button></div>
+      <div className="p-btns"><button onClick={() => ekle(metin)}>Seçili okula ekle</button></div>
     </details>)
 }
-const acikGecerli = (s) => { try { return atob(String(s)).length === 32 } catch (e) { return false } }
+
+// Kamera ile QR okuma: önce tarayıcının BarcodeDetector'ı (Android Chrome), yoksa jsQR (yalnız gerekince indirilir).
+function QrOkuyucu({ bulundu, kapat }) {
+  const video = useRef(null)
+  const [not, setNot] = useState('Kamera açılıyor…')
+  useEffect(() => {
+    let akis = null, dur = false
+    ;(async () => {
+      try { akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }) } catch (e) { setNot('Kamera açılamadı. İzin verin ya da metni yapıştırın.'); return }
+      if (dur) { akis.getTracks().forEach((t) => t.stop()); return }
+      const v = video.current; v.srcObject = akis; await v.play().catch(() => {})
+      setNot('QR\'ı çerçeveye getirin')
+      let bul
+      if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats().catch(() => [])).indexOf('qr_code') >= 0) {
+        const d = new window.BarcodeDetector({ formats: ['qr_code'] })
+        bul = async () => { const r = await d.detect(v); return r[0] && r[0].rawValue }
+      } else {
+        const jsQR = (await import('jsqr')).default, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+        bul = async () => {
+          if (!v.videoWidth) return null
+          c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0)
+          const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+          return r && r.data
+        }
+      }
+      while (!dur) {
+        let m = null
+        try { m = await bul() } catch (e) {}
+        if (m && m.indexOf('tahta-kurulum') >= 0) { dur = true; bulundu(m); return }
+        if (m) setNot('Bu bir tahta kurulum QR\'ı değil')
+        await new Promise((r) => setTimeout(r, 250))
+      }
+    })()
+    return () => { dur = true; if (akis) akis.getTracks().forEach((t) => t.stop()) }
+  }, [])
+  return (
+    <div className="p-fld">
+      <video ref={video} playsInline muted style={{ width: '100%', maxWidth: 360, borderRadius: 10, background: '#000' }} />
+      <small>{not}</small>
+      <div className="p-btns"><button onClick={kapat}>Kapat</button></div>
+    </div>)
+}
 
 // Bütün tahtaların kilit ekranı: pano ya da sade (okul adı + saat). Tahta kartında tek tahtaya özel seçilebilir.
 function KilitEkrani({ ayar, say }) {
