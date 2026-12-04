@@ -60,7 +60,8 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, akt
   return (
     <tr className={(secili ? 'secili' : '') + (aktif ? ' aktif' : '')} onClick={tikla}>
       <td className="kp-c-sec" onClick={dur}><label><input type="checkbox" checked={secili} onChange={(e) => sec(t.id, e.target.checked)} aria-label={t.ad + ' tahtasını seç'} /></label></td>
-      <td><button type="button" className="kp-ad-btn" onClick={(e) => { dur(e); tikla() }}>{t.ad}</button><small className={'kp-mob ' + db.tur}>{mob}</small></td>
+      <td><div className="kp-ad-hucre"><span className={'kp-kutu-ik ' + db.tur}><Ikon ad={db.tur === 'acik' ? 'kilitAcik' : db.tur === 'kilitli' || db.tur === 'bekliyor' ? 'kilit' : 'tahta'} boy={18} /></span>
+        <span><button type="button" className="kp-ad-btn" onClick={(e) => { dur(e); tikla() }}>{t.ad}</button><small className={'kp-mob ' + db.tur}>{mob}</small></span></div></td>
       <td className="kp-k"><span className={'kp-durum kp-d-' + db.tur}><i />{db.ad}</span></td>
       <td className="kp-k kp-mono">{db.tur === 'acik' ? kalanYazi(ks).replace(' kaldı', '') : '—'}</td>
       <td className="kp-k kp-k-ek">{acan || <span className="kp-soluk">—</span>}</td>
@@ -231,9 +232,13 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
         </nav>
         <main className={'kp-govde' + (secililer.length && sekme === 'tahta' ? ' cubuklu' : '')} role="tabpanel">
           <div className="kp-okul-satir">
+            <span className="kp-kutu-ik"><Ikon ad="okul" boy={22} /></span>
+            <div className="kp-okul-yz">
             {schools.length > 1
               ? <select className="kp-okul" aria-label="Okul" value={okul} onChange={(e) => { setOkul(e.target.value); setSecili({}); setDetayId(null) }}>{schools.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}</select>
               : <h1 className="kp-okul">{okulAdi}</h1>}
+            <small>{buOkul.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen</small>
+            </div>
           </div>
 
           {sekme === 'tahta' && <div className={'kp-ikili' + (detay ? ' detayli' : '')}>
@@ -245,8 +250,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 <Bos baslik="Bu okulda tahta yok" metin="Tahtadaki kurulumun sonunda çıkan QR'ı okutarak ekleyin.">
                   <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></Bos>
               ) : <>
-                <div className="kp-filtre" role="group" aria-label="Duruma göre süz">
-                  {FILTRELER.map(([f, ad]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}>{ad}<b>{sayi(f)}</b></button>)}
+                <div className="kp-serit" role="group" aria-label="Duruma göre süz">
+                  {FILTRELER.map(([f, ad]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}><b>{sayi(f)}</b><small>{ad}</small></button>)}
                 </div>
                 <div className="kp-arac">
                   <button type="button" className="kp-btn kp-yalniz-mobil" aria-pressed={secim} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad="kutu" boy={18} />{secim ? 'Bitir' : 'Seç'}</button>

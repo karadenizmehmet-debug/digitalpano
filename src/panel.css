@@ -437,3 +437,26 @@ body.panelbody{background:#eef1f4}
   .pnl .p-top .p-pub{margin-left:auto;height:44px;min-height:0;padding:0 18px;font-size:15px}
 }
 html.p-dark .pnl .p-top{filter:invert(1) hue-rotate(180deg)}
+
+/* ===== v2.5.2 Giriş ve seçim ekranı: lacivert üst alan, marka kutusu, renkli seçenekler. Mehmet Karadeniz, 2026-2027 ===== */
+.pnl.p-lg{position:relative;justify-content:flex-start;padding:min(18vh,150px) 18px 28px;background:#eef1f4}
+.pnl.p-lg::before{content:"";position:absolute;left:0;right:0;top:0;height:46vh;min-height:260px;background-color:#1f3a5f;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.4px);background-size:18px 18px;border-bottom:4px solid #c8102e}
+.pnl .p-lgc{position:relative;max-width:420px;padding:40px 28px 22px;border:1px solid #d5dce3;border-radius:8px;box-shadow:0 18px 44px rgba(16,32,56,.22)}
+.pnl .p-lgi{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:-76px auto 16px;border-radius:8px;background:#1f3a5f;color:#fff;filter:none;opacity:1;border:4px solid #fff;box-shadow:0 8px 20px rgba(16,32,56,.25)}
+.pnl .p-lgi-red{background:#b42318}
+.pnl .p-lgc h1{color:#1f3a5f;font-size:26px}
+.pnl .p-lgs{color:#3b4655;font-weight:500;font-size:16px;margin:4px 0 6px}
+.pnl .p-lgc .p-gbtn{min-height:50px;border-color:#c7cfd9;font-weight:500}
+.pnl .p-lgc .p-gbtn:hover{border-color:#1f3a5f;background:#f5f7fa}
+.pnl .p-lgf{position:relative;margin-top:22px;color:#5b6675}
+.pnl .p-lgb{color:#2b4c77}
+.pnl .p-secim{grid-template-columns:1fr;gap:10px;margin:18px 0 8px}
+.pnl .p-secim button{flex-direction:row;align-items:center;gap:14px;min-height:76px;padding:12px 14px;text-align:left;border:1px solid #d5dce3;border-radius:8px;background:#fff}
+.pnl .p-secim button:hover{border-color:#1f3a5f;background:#f5f7fa}
+.pnl .p-secim .p-sc-ik{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:8px;background:#1f3a5f;color:#fff;font-size:inherit}
+.pnl .p-secim .p-sc-tahta .p-sc-ik{background:#1e7b45}
+.pnl .p-secim .p-sc-yz{flex:1;min-width:0;display:flex;flex-direction:column;font-size:inherit;color:inherit}
+.pnl .p-secim .p-sc-yz b{font-size:17px;color:#111827}
+.pnl .p-secim .p-sc-yz small{font-size:13.5px;color:#5b6675}
+.pnl .p-secim .p-sc-ok{font-size:inherit;color:#98a2b3}
+html.p-dark .pnl .p-lgi,html.p-dark .pnl .p-sc-ik{filter:invert(1) hue-rotate(180deg)}

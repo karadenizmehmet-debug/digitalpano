@@ -51,8 +51,8 @@ export function UsbBellekler({ gizli, okul, schools, ayar, say }) {
         const u = usbler[n]
         return (
           <tr key={n}>
-            <td><b>{u.ad}</b> <span className="kp-soluk kp-mono">#{n}</span>
-              <small className="kp-mob">{okulAdi(u.okul)} · {u.seri ? 'seri ' + u.seri : 'seriye bağlı değil'} · {tarih(u.zaman)}</small></td>
+            <td><div className="kp-ad-hucre"><span className={'kp-kutu-ik ' + (u.iptal ? 'kirmizi' : 'mor')}><Ikon ad="usb" boy={18} /></span><span><b>{u.ad}</b> <span className="kp-soluk kp-mono">#{n}</span>
+              <small className="kp-mob">{okulAdi(u.okul)} · {u.seri ? 'seri ' + u.seri : 'seriye bağlı değil'} · {tarih(u.zaman)}</small></span></div></td>
             <td className="kp-k">{okulAdi(u.okul)}</td>
             <td className="kp-k">{u.seri ? <span className="kp-mono">{u.seri}</span> : <span className="kp-etiket turuncu">Seriye bağlı değil</span>}</td>
             <td className="kp-k"><span className="kp-mono">{tarih(u.zaman)}</span> <span className="kp-soluk">· {u.yol === 'pc' ? 'bilgisayarda' : 'tahtada'}</span></td>
@@ -62,7 +62,7 @@ export function UsbBellekler({ gizli, okul, schools, ayar, say }) {
   return (
     <div>
       <section className="kp-bolum">
-        <div className="kp-bolum-bas"><h2>USB bellekler</h2><span className="kp-etiket">{etkin.length}</span>
+        <div className="kp-bolum-bas"><span className="kp-kutu-ik mor"><Ikon ad="usb" boy={16} /></span><h2>USB bellekler</h2><span className="kp-etiket">{etkin.length}</span>
           <button type="button" className="kp-btn" onClick={pcTanit}><Ikon ad="usb" boy={18} />Bu bilgisayarda tanıt</button></div>
         <p className="kp-ipucu" style={{ margin: '-4px 0 12px' }}>Önerilen: belleği bir tahtaya takıp tahta ayrıntısında <b>USB tanıt</b>'a basın; bellek seri numarasına bağlanır, kopyası çalışmaz. Bilgisayarda tanıtılan bellek seriye bağlanmaz (Chrome ya da Edge gerekir).</p>
         {etkin.length ? tablo(etkin, true) : <Bos baslik="Tanıtılmış bellek yok" metin="Bir tahtanın ayrıntısından ya da bu bilgisayardan bellek tanıtın." />}

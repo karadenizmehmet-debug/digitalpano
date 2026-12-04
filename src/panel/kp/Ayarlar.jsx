@@ -15,7 +15,7 @@ function KilitEkrani({ ayar, say }) {
     return { ...a, ekran: { ...x, surum: (x.surum || 0) + 1, varsayilan: mod } }
   }).then(() => say('Kilit ekranı: ' + (mod === 'sade' ? 'sade' : 'pano') + '. Tahtalar bağlanınca uygulanır.'), (er) => say('Olmadı: ' + (er.code || er.message)))
   return (
-    <section className="kp-bolum"><h2>Kilit ekranı</h2>
+    <section className="kp-bolum"><h2><span className="kp-kutu-ik"><Ikon ad="tahta" boy={16} /></span>Kilit ekranı</h2>
       <p className="kp-ipucu">Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
       <div className="kp-seg" role="group" aria-label="Bütün tahtaların kilit ekranı">{[['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button type="button" key={m} aria-pressed={(e.varsayilan || 'pano') === m} onClick={() => sec(m)}>{ad}</button>)}</div>
       {!!ozelSayi && <p className="kp-ipucu" style={{ marginTop: 8 }}>{ozelSayi} tahtada özel ayar var (tahta ayrıntısından değiştirilir).</p>}
@@ -35,7 +35,7 @@ function Sureler({ ayar, say }) {
   }
   const degisti = String(s.varsayilan) !== v || String(s.azami) !== a
   return (
-    <section className="kp-bolum"><h2>Açık kalma süreleri</h2>
+    <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="saat" boy={16} /></span>Açık kalma süreleri</h2>
       <p className="kp-ipucu">Öğretmen QR ya da kodla açınca tahta, QR'ın altında seçilen süre kadar açık kalır. USB ile açılan tahta bellek çekilince kilitlenir; yönetici şifresi süresiz açar.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Varsayılan (dk)</span><input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} /></label>
@@ -70,7 +70,7 @@ export function Ayarlar({ ayar, kasa, say, kilitle }) {
     <div>
       <Sureler ayar={ayar} say={say} />
       <KilitEkrani ayar={ayar} say={say} />
-      <section className="kp-bolum"><h2>Güvenlik</h2>
+      <section className="kp-bolum"><h2><span className="kp-kutu-ik kirmizi"><Ikon ad="anahtar" boy={16} /></span>Güvenlik</h2>
         <YoneticiSifre ayar={ayar} say={say} />
         <div className="kp-yuzey ic" style={{ marginBottom: 12 }}>
           <h2 style={{ fontSize: 14.5, marginBottom: 6 }}>Anahtar yedeği</h2>

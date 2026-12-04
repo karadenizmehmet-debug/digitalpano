@@ -354,3 +354,61 @@ html.p-dark .kp-app img,html.p-dark .kp-app video{filter:invert(1) hue-rotate(18
 /* Koyu mod: lacivert bant ters çevrilmesin */
 html.p-dark .kp-app .kp-bas{filter:invert(1) hue-rotate(180deg)}
 @media (max-width:420px){.kp-app .kp-filtre{gap:0}.kp-app .kp-filtre button{padding:0 7px;font-size:13.5px}.kp-app .kp-filtre button b{margin-left:4px;min-width:20px;padding:0 4px}}
+
+/* ===== v2.5.2: renkli simge kutuları, durum şeridi, lacivert yan menü, öğretmen baş harfleri. Mehmet Karadeniz, 2026-2027 ===== */
+.kp-app{--camgobegi:#0e7490;--camgobegi-z:#e3f3f6;--mor:#5b4bb7;--mor-z:#eeecfb}
+.kp-app .kp-kutu-ik{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:6px;background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-kutu-ik .p-ikon{color:inherit!important}
+.kp-app .kp-kutu-ik.acik{background:var(--yesil-z);color:var(--yesil)}
+.kp-app .kp-kutu-ik.kilitli,.kp-app .kp-kutu-ik.bekliyor{background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-kutu-ik.baglaniyor{background:var(--turuncu-z);color:var(--turuncu)}
+.kp-app .kp-kutu-ik.yok,.kp-app .kp-kutu-ik.kirmizi{background:var(--kirmizi-z);color:var(--kirmizi)}
+.kp-app .kp-kutu-ik.yesil{background:var(--yesil-z);color:var(--yesil)}
+.kp-app .kp-kutu-ik.turuncu{background:var(--turuncu-z);color:var(--turuncu)}
+.kp-app .kp-kutu-ik.camgobegi{background:var(--camgobegi-z);color:var(--camgobegi)}
+.kp-app .kp-kutu-ik.mor{background:var(--mor-z);color:var(--mor)}
+.kp-app .kp-ad-hucre{display:flex;align-items:center;gap:12px;min-width:0}
+.kp-app .kp-ad-hucre>span{min-width:0}
+/* Durum şeridi (süzgeç) */
+.kp-app .kp-serit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px;background:var(--yuz);border:1px solid var(--cizgi);border-radius:6px;overflow:hidden}
+.kp-app .kp-serit button{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:70px;padding:10px 14px;border-left:1px solid var(--cizgi2);text-align:left;border-bottom:3px solid transparent}
+.kp-app .kp-serit button:first-child{border-left:0}
+.kp-app .kp-serit button:hover{background:var(--yuz2)}
+.kp-app .kp-serit b{font-size:26px;font-weight:600;line-height:1.15;color:var(--yazi)}
+.kp-app .kp-serit small{font-size:12.5px;font-weight:500;color:var(--soluk);white-space:nowrap}
+.kp-app .kp-serit .f-acik b{color:var(--yesil)}
+.kp-app .kp-serit .f-kilitli b{color:var(--lac)}
+.kp-app .kp-serit .f-yok b{color:var(--silik)}
+.kp-app .kp-serit .f-yok.uyari b{color:var(--kirmizi)}
+.kp-app .kp-serit button[aria-pressed=true]{background:var(--lac-acik);border-bottom-color:var(--lac)}
+.kp-app .kp-serit .f-acik[aria-pressed=true]{background:var(--yesil-z);border-bottom-color:var(--yesil)}
+.kp-app .kp-serit .f-yok[aria-pressed=true]{background:var(--kirmizi-z);border-bottom-color:var(--kirmizi)}
+@media (max-width:420px){.kp-app .kp-serit button{padding:8px 10px;min-height:62px}.kp-app .kp-serit b{font-size:22px}.kp-app .kp-serit small{font-size:11.5px}}
+/* Okul başlığı */
+.kp-app .kp-okul-satir{display:flex;align-items:center;gap:12px}
+.kp-app .kp-okul-satir .kp-kutu-ik{width:42px;height:42px;background:var(--lac);color:#fff}
+.kp-app .kp-okul-yz{min-width:0;display:flex;flex-direction:column}
+.kp-app .kp-okul-yz small{margin-top:-2px}
+/* Lacivert yan menü (geniş ekran) */
+@media (min-width:900px){
+  .kp-app .kp-nav{background:#18304f;border-right:0}
+  .kp-app .kp-nav button{color:#c9d5e5}
+  .kp-app .kp-nav button:hover{background:rgba(255,255,255,.08)}
+  .kp-app .kp-nav button[aria-selected=true]{background:#fff;color:var(--lac)}
+  .kp-app .kp-nav button[aria-selected=true] .p-ikon{color:var(--lac)}
+  .kp-app .kp-nav button[aria-selected=true] .kp-rozet{background:var(--kirmizi);color:#fff}
+  .kp-app .kp-bas{border-bottom:1px solid #2b4c77}
+}
+html.p-dark .kp-app .kp-nav{filter:none}
+@media (min-width:900px){html.p-dark .kp-app .kp-nav{filter:invert(1) hue-rotate(180deg)}}
+/* Satır simgeleri kutulu */
+.kp-app .kp-satir{gap:14px}
+/* Öğretmen baş harfleri */
+.kp-app .kp-bas-harf{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:50%;font-size:13.5px;font-weight:600;letter-spacing:.02em}
+.kp-app .kp-bh0{background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-bh1{background:var(--yesil-z);color:var(--yesil)}
+.kp-app .kp-bh2{background:var(--camgobegi-z);color:var(--camgobegi)}
+.kp-app .kp-bh3{background:var(--mor-z);color:var(--mor)}
+.kp-app .kp-bh4{background:var(--turuncu-z);color:var(--turuncu)}
+.kp-app .kp-bolum-bas .kp-kutu-ik,.kp-app .kp-bolum>h2 .kp-kutu-ik{width:28px;height:28px}
+.kp-app .kp-bolum>h2{display:flex;align-items:center;gap:10px}

@@ -41,6 +41,8 @@ const P = {
   kutu: 'M5 5h14v14H5zM9 12l2 2 4-4',
   ara: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4.5-4.5',
   kopya: 'M8 8h11v12H8zM5 16V4h11',
+  saat: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
+  yasak: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.3 6.3l11.4 11.4',
 }
 export function Ikon({ ad, boy = 22 }) {
   return (

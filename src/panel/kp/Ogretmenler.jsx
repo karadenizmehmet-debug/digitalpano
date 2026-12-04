@@ -55,6 +55,9 @@ function DavetGoster({ d, kapat, say }) {
     </div>)
 }
 
+const basHarf = (ad) => String(ad || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr')
+const harfRenk = (ad) => { let h = 0; for (const c of String(ad || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'kp-bas-harf kp-bh' + (h % 5) }
+
 export function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
   const dlg = useDiyalog()
   const [mesgul, setMesgul] = useState(false), [izler, setIzler] = useState({}), [ara, setAra] = useState('')
@@ -125,7 +128,7 @@ export function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
   return (
     <div>
       <section className="kp-bolum">
-        <h2>Öğretmen davet et</h2>
+        <h2><span className="kp-kutu-ik yesil"><Ikon ad="arti" boy={16} /></span>Öğretmen davet et</h2>
         <p className="kp-ipucu">Çıkan bağlantıyı öğretmene gönderin; açınca telefonu hazır olur, onay beklemez.</p>
         <div className="kp-satirform">
           <input value={davetAd} maxLength={60} placeholder="Ad soyad" aria-label="Öğretmenin adı soyadı" onChange={(e) => setDavetAd(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !mesgul && davetEt(davetAd)} />
@@ -135,11 +138,11 @@ export function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
       </section>
 
       {!!bekleyen.length && <section className="kp-bolum">
-        <div className="kp-bolum-bas"><h2>Onay bekleyenler</h2><span className="kp-etiket turuncu">{bekleyen.length}</span></div>
+        <div className="kp-bolum-bas"><span className="kp-kutu-ik turuncu"><Ikon ad="saat" boy={16} /></span><h2>Onay bekleyenler</h2><span className="kp-etiket turuncu">{bekleyen.length}</span></div>
         <p className="kp-ipucu" style={{ margin: '-4px 0 10px' }}>Onaylamadan önce öğretmenin telefonundaki kodu buradakiyle yüz yüze karşılaştırın.</p>
         <div className="kp-satirlar">{bekleyen.map((b) => (
           <div key={b.id} className="kp-bekleyen">
-            <div><b>{b.ad}</b><small>{tarih(b.zaman)}</small></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span className={harfRenk(b.ad)} aria-hidden="true">{basHarf(b.ad)}</span><div><b>{b.ad}</b><small>{tarih(b.zaman)}</small></div></div>
             <div><small>Telefondaki kod</small><span className="kp-parmak">{izler[b.id] || '…'}</span></div>
             <div className="kp-eylemler" style={{ flex: '0 0 auto' }}>
               <button type="button" className="kp-btn kp-btn-birincil" disabled={mesgul} onClick={() => onayla(b)}>Onayla</button>
@@ -149,7 +152,7 @@ export function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
       </section>}
 
       <section className="kp-bolum">
-        <div className="kp-bolum-bas"><h2>Öğretmenler</h2><span className="kp-etiket">{onayli.length}</span></div>
+        <div className="kp-bolum-bas"><span className="kp-kutu-ik"><Ikon ad="kisiler" boy={16} /></span><h2>Öğretmenler</h2><span className="kp-etiket">{onayli.length}</span></div>
         {onayli.length > 8 && <input value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Öğretmen ara" aria-label="Öğretmen ara" style={{ marginBottom: 10 }} />}
         {!onayli.length ? <Bos baslik="Henüz öğretmen yok" metin="Yukarıdan ad soyad yazıp davet bağlantısı oluşturun." /> : (
           <div className="kp-satirlar">
@@ -158,6 +161,7 @@ export function Ogretmenler({ okul, kasa, kasaKaydet, basvurular, say }) {
               return (
                 <div key={b.id}>
                   <button type="button" className="kp-satir" aria-expanded={acik === b.id} onClick={() => setAcik(acik === b.id ? null : b.id)}>
+                    <span className={harfRenk(b.ad)} aria-hidden="true">{basHarf(b.ad)}</span>
                     <span className="kp-satir-ad"><b>{b.ad}</b><small>No {b.no} · {b.davet ? 'davetle' : 'başvuruyla'}</small></span>
                     {bekliyor && <span className="kp-etiket turuncu">Davet açılmadı</span>}
                     <span className="kp-ok-ikon"><Ikon ad={acik === b.id ? 'asagi' : 'sag'} boy={18} /></span></button>
