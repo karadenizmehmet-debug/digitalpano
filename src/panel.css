@@ -424,3 +424,16 @@ body.panelbody{background:#eef1f4}
 .pnl .p-mt{border-radius:8px;border-color:var(--cizgi);box-shadow:none}
 .pnl .p-mt .p-mti{font-size:28px;filter:grayscale(1);opacity:.75}
 .pnl .p-mt b{font-weight:500}
+
+/* v2.5.1 Üst bant (telefon): 1. satır başlık + durum, 2. satır okul, 3. satır simgeler + Yayınla. Mehmet Karadeniz, 2026-2027 */
+@media (max-width:600px){
+  .pnl .p-top{flex-wrap:wrap;align-items:center;gap:8px 6px;padding:10px 14px 12px}
+  .pnl .p-top .p-tt{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;row-gap:6px}
+  .pnl .p-top .p-tt>b{font-size:18px}
+  .pnl .p-top .p-tt>small:first-of-type{justify-self:end;font-size:12.5px;white-space:nowrap}
+  .pnl .p-top .p-tt>small:not(:first-of-type),.pnl .p-top .p-tt>.p-okl,.pnl .p-top .p-tt>.p-acc{grid-column:1/-1}
+  .pnl .p-top .p-okl{width:100%;margin:0;min-height:40px;height:40px;padding:0 10px;font-size:15px}
+  .pnl .p-top .p-ib{margin:0;width:44px;height:44px;min-height:0;font-size:15px}
+  .pnl .p-top .p-pub{margin-left:auto;height:44px;min-height:0;padding:0 18px;font-size:15px}
+}
+html.p-dark .pnl .p-top{filter:invert(1) hue-rotate(180deg)}

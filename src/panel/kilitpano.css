@@ -4,7 +4,7 @@
    köşe 6 px, gölge yalnız açılır menü ve diyalogda. Chrome 109 uyumlu (iç içe CSS, color-mix yok).
    Koyu mod panelin genel html.p-dark ters çevirmesiyle çalışır; renkler buna göre seçildi. */
 
-.kp-app{--zemin:#f5f6f8;--yuz:#fff;--yuz2:#f9fafb;--cizgi:#dde2e8;--cizgi2:#eceff3;--girdi:#c7cfd9;
+.kp-app{--zemin:#eff2f6;--yuz:#fff;--yuz2:#f9fafb;--cizgi:#dde2e8;--cizgi2:#eceff3;--girdi:#c7cfd9;
   --yazi:#111827;--yazi2:#3b4655;--soluk:#5b6675;--silik:#98a2b3;
   --lac:#1f3a5f;--lac2:#2b4c77;--lac-acik:#e9eef5;
   --yesil:#1e7b45;--yesil-z:#e8f3ec;--turuncu:#9a5606;--turuncu-z:#fbf1e2;--kirmizi:#b42318;--kirmizi-z:#fbeceb;--odak:#2b5fd9;
@@ -307,3 +307,50 @@
 
 /* Koyu mod: panel kökü ters çevrildiği için fotoğraf, QR ve kamera yeniden çevrilir */
 html.p-dark .kp-app img,html.p-dark .kp-app video{filter:invert(1) hue-rotate(180deg)}
+
+/* ===== v2.5.1: daha belirgin renk (lacivert üst bant, renkli durum etiketleri). Mehmet Karadeniz, 2026-2027 ===== */
+.kp-app .kp-bas{background:var(--lac);border-bottom:0;color:#fff}
+.kp-app .kp-marka b{color:#fff}
+.kp-app .kp-marka small{color:#b9c8da}
+.kp-app .kp-bas .kp-ikonbtn{color:#dbe4ee}
+.kp-app .kp-bas .kp-ikonbtn:hover{background:rgba(255,255,255,.12)}
+.kp-app .kp-bas .kp-btn-sade{color:#fff;border-color:rgba(255,255,255,.35)}
+.kp-app .kp-bas .kp-btn-sade:hover{background:rgba(255,255,255,.12)}
+.kp-app .kp-nav button[aria-selected=true]{color:var(--lac);background:var(--lac-acik)}
+.kp-app .kp-nav button[aria-selected=true] .p-ikon{color:var(--lac)}
+@media (min-width:900px){
+  .kp-app .kp-nav button[aria-selected=true]{background:var(--lac);color:#fff}
+  .kp-app .kp-nav button[aria-selected=true] .p-ikon{color:#fff}
+  .kp-app .kp-nav button[aria-selected=true] .kp-rozet{background:#fff;color:var(--kirmizi)}
+}
+/* Durum etiketleri: zeminli */
+.kp-app .kp-tahta-tablo .kp-durum,.kp-app .kp-buyuk-durum .kp-durum{padding:3px 10px 3px 8px;border-radius:4px}
+.kp-app .kp-tahta-tablo .kp-d-acik,.kp-app .kp-buyuk-durum .kp-d-acik{background:var(--yesil-z)}
+.kp-app .kp-tahta-tablo .kp-d-kilitli,.kp-app .kp-buyuk-durum .kp-d-kilitli{background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-d-kilitli i{background:var(--lac)}
+.kp-app .kp-tahta-tablo .kp-d-bekliyor,.kp-app .kp-buyuk-durum .kp-d-bekliyor{background:var(--cizgi2)}
+.kp-app .kp-tahta-tablo .kp-d-baglaniyor,.kp-app .kp-buyuk-durum .kp-d-baglaniyor{background:var(--turuncu-z)}
+.kp-app .kp-tahta-tablo .kp-d-yok,.kp-app .kp-buyuk-durum .kp-d-yok{background:var(--kirmizi-z)}
+.kp-app .kp-buyuk-durum{padding:12px 14px;border-radius:6px;background:var(--yuz2);border:1px solid var(--cizgi2)}
+.kp-app .kp-buyuk-durum .kp-durum{padding:0;background:none}
+.kp-app .kp-buyuk-durum.acik{background:var(--yesil-z);border-color:#bfdcc9}
+.kp-app .kp-buyuk-durum.kilitli{background:var(--lac-acik);border-color:#c9d5e5}
+.kp-app .kp-buyuk-durum.kilitli .kp-durum{color:var(--lac)}
+.kp-app .kp-buyuk-durum.baglaniyor{background:var(--turuncu-z);border-color:#efd3a8}
+.kp-app .kp-buyuk-durum.yok{background:var(--kirmizi-z);border-color:#f0c5c1}
+.kp-app .kp-mob.kilitli{color:var(--lac)}
+/* Süzgeç sayıları */
+.kp-app .kp-filtre button b{display:inline-block;min-width:22px;padding:0 6px;border-radius:4px;background:var(--cizgi2);font-size:12.5px;line-height:20px;text-align:center}
+.kp-app .kp-filtre .f-acik b{background:var(--yesil-z);color:var(--yesil)}
+.kp-app .kp-filtre .f-kilitli b{background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-filtre .f-yok.uyari b{background:var(--kirmizi);color:#fff}
+.kp-app .kp-filtre button[aria-pressed=true]{color:var(--lac)}
+/* Başlıklar ve simgeler */
+.kp-app .kp-tablo th{background:var(--lac-acik);color:var(--lac)}
+.kp-app .kp-bolum>h2,.kp-app .kp-bolum-bas h2,.kp-app .kp-detay .kp-bolum>h3,.kp-app .kp-kasa h1{color:var(--lac)}
+.kp-app .kp-satir .p-ikon{color:var(--lac2)}
+.kp-app .kp-satir.kirmizi .p-ikon{color:var(--kirmizi)}
+.kp-app .kp-detay-bas{background:var(--yuz2)}
+/* Koyu mod: lacivert bant ters çevrilmesin */
+html.p-dark .kp-app .kp-bas{filter:invert(1) hue-rotate(180deg)}
+@media (max-width:420px){.kp-app .kp-filtre{gap:0}.kp-app .kp-filtre button{padding:0 7px;font-size:13.5px}.kp-app .kp-filtre button b{margin-left:4px;min-width:20px;padding:0 4px}}

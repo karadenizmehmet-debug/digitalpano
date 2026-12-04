@@ -85,7 +85,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         <h2>{t.ad}<small>{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · v' + d.surum : ''}</small></h2>
       </div>
       <div className="kp-detay-ic">
-        <div className="kp-buyuk-durum">
+        <div className={'kp-buyuk-durum ' + db.tur}>
           <span className={'kp-durum kp-d-' + db.tur}><i />{acik ? 'Açık · ' + kalanYazi(kalanSn(d)) : db.ad}</span>
           {acik && d.acan && <small>Açan: {acanYazi(d.acan, t.okul, adlar, ayar.usbler)}</small>}
           {!bagli(d) && <small>{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Komutlar tahta bağlanınca gönderilebilir.</small>}

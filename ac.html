@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1f3a5f">
 <meta name="author" content="Mehmet Karadeniz, 2026-2027">
 <title>Kilit-Pano</title>
 <link rel="manifest" href="ac.webmanifest">
@@ -17,12 +17,14 @@
 * { box-sizing: border-box }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px }
-header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 8px 0 16px; background: var(--kart); border-bottom: 1px solid var(--cizgi) }
-header b { flex: 1; font-size: 17px; font-weight: 600; color: var(--vurgu) }
-header small { font: 12px ui-monospace, Consolas, monospace; color: var(--soluk); margin-left: 6px; font-weight: 400 }
-header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: var(--yazi2); border-radius: 6px; cursor: pointer }
-header button:hover { background: var(--cizgi) }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 8px 0 16px; background: #1f3a5f; color: #fff }
+header b { flex: 1; font-size: 17px; font-weight: 600; color: #fff }
+header small { font: 12px ui-monospace, Consolas, monospace; color: #b9c8da; margin-left: 6px; font-weight: 400 }
+header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #dbe4ee; border-radius: 6px; cursor: pointer }
+header button:hover { background: rgba(255,255,255,.12) }
+[data-tema="koyu"] header { background: #16263d }
 svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+h2.bas { margin: 0 0 10px; font-size: 15px; color: var(--vurgu) }
 main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px }
 .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 6px; padding: 18px; margin-bottom: 14px }
 label { display: block; font-weight: 500; font-size: 14px; color: var(--yazi2); margin-bottom: 6px }

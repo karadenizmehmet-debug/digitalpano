@@ -246,7 +246,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></Bos>
               ) : <>
                 <div className="kp-filtre" role="group" aria-label="Duruma göre süz">
-                  {FILTRELER.map(([f, ad]) => <button type="button" key={f} aria-pressed={filtre === f} className={f === 'yok' && sayi('yok') ? 'uyari' : ''} onClick={() => setFiltre(f)}>{ad}<b>{sayi(f)}</b></button>)}
+                  {FILTRELER.map(([f, ad]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}>{ad}<b>{sayi(f)}</b></button>)}
                 </div>
                 <div className="kp-arac">
                   <button type="button" className="kp-btn kp-yalniz-mobil" aria-pressed={secim} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad="kutu" boy={18} />{secim ? 'Bitir' : 'Seç'}</button>
