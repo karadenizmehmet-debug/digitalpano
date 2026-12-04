@@ -1,7 +1,7 @@
 /* Kilit-Pano yönetim arayüzü — "Sade Kurumsal" (v2.5). Mehmet Karadeniz, 2026-2027
    Yalnız .kp-app altında geçerlidir; Pano panelinin (.pnl) hiçbir kuralına dokunmaz.
    İlkeler: kart yok, ince çizgi; tek vurgu lacivert; normal durum (kilitli) renksiz, yalnız istisnalar renkli;
-   köşe 6 px, gölge yalnız açılır menü ve diyalogda. Chrome 109 uyumlu (iç içe CSS, color-mix yok).
+   köşe 6 px, gölge yalnız açılır menü ve diyalogda. Panel Windows 10+ tarayıcılarda açılır (Chrome 109 kısıtı yalnız pano ekranı için).
    Koyu mod panelin genel html.p-dark ters çevirmesiyle çalışır; renkler buna göre seçildi. */
 
 .kp-app{--zemin:#eff2f6;--yuz:#fff;--yuz2:#f9fafb;--cizgi:#dde2e8;--cizgi2:#eceff3;--girdi:#c7cfd9;
@@ -412,3 +412,30 @@ html.p-dark .kp-app .kp-nav{filter:none}
 .kp-app .kp-bh4{background:var(--turuncu-z);color:var(--turuncu)}
 .kp-app .kp-bolum-bas .kp-kutu-ik,.kp-app .kp-bolum>h2 .kp-kutu-ik{width:28px;height:28px}
 .kp-app .kp-bolum>h2{display:flex;align-items:center;gap:10px}
+
+/* ===== v2.5.3 Renkli simgeler: dolu renk kutu, beyaz simge. Mehmet Karadeniz, 2026-2027 ===== */
+.kp-app .kp-kutu-ik{background:#2563eb;color:#fff}
+.kp-app .kp-kutu-ik.acik,.kp-app .kp-kutu-ik.yesil{background:#16a34a;color:#fff}
+.kp-app .kp-kutu-ik.kilitli,.kp-app .kp-kutu-ik.bekliyor{background:#2563eb;color:#fff}
+.kp-app .kp-kutu-ik.baglaniyor,.kp-app .kp-kutu-ik.turuncu{background:#ea580c;color:#fff}
+.kp-app .kp-kutu-ik.yok,.kp-app .kp-kutu-ik.kirmizi{background:#dc2626;color:#fff}
+.kp-app .kp-kutu-ik.camgobegi{background:#0891b2;color:#fff}
+.kp-app .kp-kutu-ik.mor{background:#7c3aed;color:#fff}
+.kp-app .kp-okul-satir .kp-kutu-ik{background:#1f3a5f}
+.kp-app .kp-nav .p-ikon{box-sizing:content-box;padding:5px;border-radius:7px;color:#fff!important;background:#2563eb}
+.kp-app .kp-nav button:nth-child(2) .p-ikon{background:#16a34a}
+.kp-app .kp-nav button:nth-child(3) .p-ikon{background:#7c3aed}
+.kp-app .kp-nav button:nth-child(4) .p-ikon{background:#ea580c}
+.kp-app .kp-nav button{gap:4px}
+.kp-app .kp-bas .kp-ikonbtn .p-ikon,.kp-app .kp-bas .kp-btn-sade .p-ikon{color:inherit}
+.kp-app .kp-bas .kp-ikonbtn:nth-of-type(1){color:#fcd34d}
+.kp-app .kp-bas .kp-ikonbtn:nth-of-type(2){color:#7dd3fc}
+.kp-app .kp-bh0{background:#2563eb;color:#fff}
+.kp-app .kp-bh1{background:#16a34a;color:#fff}
+.kp-app .kp-bh2{background:#0891b2;color:#fff}
+.kp-app .kp-bh3{background:#7c3aed;color:#fff}
+.kp-app .kp-bh4{background:#ea580c;color:#fff}
+.kp-app .kp-btn .p-ikon{color:var(--lac2)}
+.kp-app .kp-btn-birincil .p-ikon,.kp-app .kp-btn-tehlike .p-ikon{color:#fff}
+html.p-dark .kp-app .kp-kutu-ik,html.p-dark .kp-app .kp-bas-harf{filter:invert(1) hue-rotate(180deg)}
+@media (max-width:899px){html.p-dark .kp-app .kp-nav .p-ikon{filter:invert(1) hue-rotate(180deg)}}
