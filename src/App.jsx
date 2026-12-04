@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react'
 import { listenConfig, fetchServerConfig, OKUL } from './lib/firebase.js'
 import Stage from './Stage.jsx'
 
@@ -10,6 +10,24 @@ const Panel = lazy(() => import('./Panel.jsx').then((m) => { try { sessionStorag
   if (again) { location.reload(); return new Promise(() => {}) }
   throw e
 }))
+
+// Panelde beklenmeyen hata: beyaz ekran yerine hatayı ve "Yenile"yi gösterir (sorunu bulabilmek için).
+class PanelHata extends Component {
+  constructor(p) { super(p); this.state = { hata: null } }
+  static getDerivedStateFromError(hata) { return { hata } }
+  componentDidCatch(hata, bilgi) { console.error('Panel hatası:', hata, bilgi && bilgi.componentStack) }
+  render() {
+    const h = this.state.hata
+    if (!h) return this.props.children
+    return (
+      <div className="pnl" style={{ padding: 20 }}>
+        <h2 style={{ margin: '0 0 8px' }}>Panel bir hatayla karşılaştı</h2>
+        <p>Sayfayı yenileyin. Sorun sürerse bu ekranın görüntüsünü gönderin.</p>
+        <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#f1f3f5', padding: 10, borderRadius: 6 }}>{String(h && (h.stack || h.message || h)).slice(0, 1500)}</pre>
+        <button onClick={() => location.reload()} style={{ padding: '10px 16px' }}>Yenile</button>
+      </div>)
+  }
+}
 
 export default function App() {
   const [cfg, setCfg] = useState(null)  // yerleşik varsayılan yok: pano yalnızca Firestore'daki (ya da önbellekteki) ayarla çizilir
@@ -60,5 +78,5 @@ export default function App() {
   }, [isPanel])
   // Ayar gelmeden pano çizilmez: eski/varsayılan tasarım hiç görünmez
   if (!isPanel && !cfg) return <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', font: '600 24px sans-serif' }}>{fresh ? 'Bu adreste kayıtlı pano yok' + (OKUL ? ': /' + OKUL : '') : err ? 'Sunucuya bağlanılıyor…' : 'Pano yükleniyor…'}</div>
-  return isPanel ? <Suspense fallback={<div className="pnl"><p>Panel yükleniyor…</p></div>}><Panel cfg={cfg} loaded={loaded} fresh={fresh} err={err} /></Suspense> : <Stage key="display" cfg={cfg} />
+  return isPanel ? <PanelHata><Suspense fallback={<div className="pnl"><p>Panel yükleniyor…</p></div>}><Panel cfg={cfg} loaded={loaded} fresh={fresh} err={err} /></Suspense></PanelHata> : <Stage key="display" cfg={cfg} />
 }
