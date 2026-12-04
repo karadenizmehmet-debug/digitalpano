@@ -146,6 +146,19 @@ test('esitlemeler: kapanma süresi varsa sure-ayar ile gider', () => {
   const sure = { surum: 3, varsayilan: 40, azami: 120, kapanma: 30 }
   assert.deepEqual(esitlemeler({ sureSurum: 2 }, { sure }, {}), [['sure-ayar', { surum: 3, varsayilan: 40, azami: 120, kapanma: 30 }]])
 })
+test('anaBirlestir: aynı panelin yedeğinden eksik okul anahtarları eklenir; kayıtlı ize uymayan ve başka panelin yedeği alınmaz', async () => {
+  const { anaBirlestir, anaParmak } = await import('../src/tahta/onay.js')
+  const gizli = Buffer.alloc(64, 1).toString('base64'), baska = Buffer.alloc(64, 2).toString('base64')
+  const A = Buffer.alloc(32, 3).toString('base64'), B = Buffer.alloc(32, 4).toString('base64'), C = Buffer.alloc(32, 5).toString('base64')
+  const izler = { okulA: await anaParmak(A), okulB: await anaParmak(B) }
+  const kasa = { gizli, ana: { okulC: C } }
+  const r = await anaBirlestir(kasa, { gizli, ana: { okulA: A, okulB: C, okulC: A } }, izler)
+  assert.deepEqual(r.kasa.ana, { okulA: A, okulC: C })
+  assert.deepEqual([r.eklenen, r.uyusmayan], [['okulA'], ['okulB']])
+  assert.equal(kasa.ana.okulA, undefined)   // girdi değişmez
+  assert.equal((await anaBirlestir(kasa, { gizli: baska, ana: { okulA: A } }, izler)).hata, 'Bu yedek bu panelin değil.')
+  assert.equal((await anaBirlestir(kasa, 'bozuk', izler)).hata, 'Bu dosya anahtar yedeği değil.')
+})
 test('agTuru: seçili aday çiftinden yerel ağ / internet / aktarıcı', () => {
   const r = (y, u) => [{ type: 'candidate-pair', id: 'c', state: 'succeeded', nominated: true, localCandidateId: 'y', remoteCandidateId: 'u' },
     { type: 'transport', selectedCandidatePairId: 'c' }, { type: 'local-candidate', id: 'y', candidateType: y }, { type: 'remote-candidate', id: 'u', candidateType: u }]

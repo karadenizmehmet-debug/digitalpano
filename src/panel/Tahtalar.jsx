@@ -298,7 +298,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}
           {sekme === 'usb' && <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />}
-          {sekme === 'ayar' && <Ayarlar ayar={ayar} kasa={kasa} say={say} kilitle={() => { hatirlaYaz(''); setKasaDurum(null) }} />}
+          {sekme === 'ayar' && <Ayarlar ayar={ayar} kasa={kasa} kasaKaydet={kasaKaydet} schools={schools} say={say} kilitle={() => { hatirlaYaz(''); setKasaDurum(null) }} />}
         </main>
       </div>
       {ekle && <TahtaEkle okul={okul} okulAdi={okulAdi} liste={tumu} kaydet={kaydet} say={say} kapat={() => setEkle(false)} />}

@@ -52,6 +52,20 @@ export async function anaParmak(anaB64) {
   return Array.from(h.subarray(0, 8), (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
 }
 
+// Başka cihazdan alınan anahtar yedeğindeki okul ana anahtarlarını bu cihazın kasasına ekler (siler, değiştirmez).
+// Yedek aynı panelin olmalı; okulun kayıtlı izi varsa yedekteki anahtar ona uymalı. Girdi değişmez.
+export async function anaBirlestir(kasa, yedek, izler = {}) {
+  if (!yedek || typeof yedek !== 'object' || typeof yedek.gizli !== 'string') return { hata: 'Bu dosya anahtar yedeği değil.' }
+  if (yedek.gizli !== kasa.gizli) return { hata: 'Bu yedek bu panelin değil.' }
+  const ana = { ...(kasa.ana || {}) }, eklenen = [], uyusmayan = []
+  for (const [okul, a] of Object.entries(yedek.ana || {})) {
+    if (ana[okul] || typeof a !== 'string') continue
+    if (izler[okul] && izler[okul] !== (await anaParmak(a))) { uyusmayan.push(okul); continue }
+    ana[okul] = a; eklenen.push(okul)
+  }
+  return { kasa: { ...kasa, ana }, eklenen, uyusmayan }
+}
+
 // Ed25519 gizli anahtarın (64 bayt) son 32 baytı açık anahtardır (tahtalara yazılan panel.acik).
 export const acikAnahtar = (gizliB64) => b64(b64coz(gizliB64).subarray(32))
 

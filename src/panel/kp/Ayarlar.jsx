@@ -1,7 +1,7 @@
 // Kilit-Pano: ayarlar — süreler, kilit ekranı, güvenlik. Mehmet Karadeniz, 2026-2027
 import { useEffect, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
-import { acikAnahtar } from '../../tahta/onay.js'
+import { acikAnahtar, anaBirlestir } from '../../tahta/onay.js'
 import { sifreOzeti } from '../../tahta/ogretmen.js'
 import { b64, indir, rastgele } from './yardim.js'
 import { Imza } from './ortak.jsx'
@@ -71,7 +71,20 @@ function YoneticiSifre({ ayar, say }) {
     </div>)
 }
 
-export function Ayarlar({ ayar, kasa, say, kilitle }) {
+// Başka cihazda oluşturulmuş okul anahtarlarını bu cihaza ekler (bu cihazdaki anahtarlar silinmez).
+async function yedektenEkle(dosya, { kasa, kasaKaydet, ayar, say, okulAdi }) {
+  let yedek = null
+  try { yedek = JSON.parse(await dosya.text()) } catch (e) {}
+  const r = await anaBirlestir(kasa, yedek, ayar.anaParmak || {})
+  if (r.hata) return say(r.hata)
+  if (r.eklenen.length) await kasaKaydet(r.kasa)
+  const ad = (l) => l.map(okulAdi).join(', ')
+  say(r.eklenen.length ? 'Eklendi: ' + ad(r.eklenen) + '. Artık bu cihazda da öğretmen onaylayabilirsiniz.' + (r.uyusmayan.length ? ' Uymayan: ' + ad(r.uyusmayan) : '')
+    : r.uyusmayan.length ? 'Yedekteki anahtar okulun kayıtlı anahtarına uymuyor: ' + ad(r.uyusmayan) + '. Onayın verildiği cihazdan yeni yedek alın.' : 'Bu cihazda eksik okul anahtarı yok; yedekte yeni bir şey bulunmadı.')
+}
+
+export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], say, kilitle }) {
+  const okulAdi = (id) => ((schools.find((x) => x.id === id) || {}).ad || id)
   return (
     <div>
       <Sureler ayar={ayar} say={say} />
@@ -82,7 +95,12 @@ export function Ayarlar({ ayar, kasa, say, kilitle }) {
           <h2 style={{ fontSize: 14.5, marginBottom: 6 }}>Anahtar yedeği</h2>
           <p className="kp-ipucu" style={{ marginBottom: 12 }}>Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
           <label className="kp-alan"><span>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</span><input readOnly className="kp-mono" value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></label>
-          <button type="button" className="kp-btn" onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}><Ikon ad="indir" boy={18} />Yedeği indir</button>
+          <div className="kp-eylemler">
+            <button type="button" className="kp-btn" onClick={() => indir('tahta-kilit-anahtar-yedegi.json', JSON.stringify(kasa))}><Ikon ad="indir" boy={18} />Yedeği indir</button>
+            <label className="kp-btn kp-dosya-btn"><Ikon ad="yukle" boy={18} />Yedekten okul anahtarı ekle
+              <input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedektenEkle(f, { kasa, kasaKaydet, ayar, say, okulAdi }) }} /></label>
+          </div>
+          <p className="kp-ipucu" style={{ marginTop: 8 }}>"Bu okulun ana anahtarı başka bir cihazda oluşturulmuş" uyarısı çıkarsa: o cihazdan yedeği indirip burada ekleyin. Bu cihazdaki anahtarlar silinmez.</p>
         </div>
         <div className="kp-yuzey ic">
           <h2 style={{ fontSize: 14.5, marginBottom: 6 }}>Bu cihazda panel anahtarı</h2>
