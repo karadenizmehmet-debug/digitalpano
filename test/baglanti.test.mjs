@@ -1,0 +1,159 @@
+// Panel ↔ tahta bağlantısı (yedek hat yolu) uçtan uca: sahte Piping Server + sahte tahta. Mehmet Karadeniz, 2026-2027
+// Tahta tarafı tahta-kilit/app/ekran/role.js ile aynı davranır: 'baglan' gönderici başına sınırlı, oturum düşerse komut yok sayılır.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { anahtarUret } from '../src/tahta/imza.js'
+import { merhabaYap, durumYap, yanitYap, komutCoz } from '../src/tahta/protokol.js'
+import { tahtaBaglan } from '../src/tahta/baglanti.js'
+
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Piping Server özeti: aynı yolda bir alıcı (GET) ile bir gönderici (POST) buluşur; ikinci gönderici/alıcı 400 alır.
+function pipingSunucu() {
+  const yollar = new Map()
+  const sunucu = http.createServer((req, res) => {
+    const y = yollar.get(req.url) || {}; yollar.set(req.url, y)
+    const bulus = () => {
+      if (!y.alici || !y.gonderici) return
+      const { alici, gonderici } = y; y.alici = null; y.gonderici = null
+      alici.writeHead(200, { 'content-type': 'text/plain' }); alici.end(gonderici.govde)
+      gonderici.res.writeHead(200); gonderici.res.end()
+    }
+    if (req.method === 'GET') {
+      if (y.alici) { res.writeHead(400); return res.end('alıcı var') }
+      y.alici = res
+      res.on('close', () => { if (y.alici === res) y.alici = null })
+      return bulus()
+    }
+    const parca = []
+    req.on('data', (p) => parca.push(p))
+    req.on('end', () => {
+      if (y.gonderici) { res.writeHead(400); return res.end('gönderici var') }
+      const g = { res, govde: Buffer.concat(parca) }; y.gonderici = g
+      res.on('close', () => { if (y.gonderici === g) y.gonderici = null })
+      bulus()
+    })
+  })
+  return new Promise((coz) => sunucu.listen(0, '127.0.0.1', () => coz({ kok: 'http://127.0.0.1:' + sunucu.address().port + '/', kapat: () => { sunucu.closeAllConnections(); sunucu.close() } })))
+}
+
+function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
+  const k = anahtarUret(), peerId = 'p-' + ad, tahtaId = 'okul-' + ad
+  const t = { id: tahtaId, peerId, acikAnahtar: k.acik, kilitli: true, dusur: 0, calisiyor: false, oturumlar: new Map(), sinir: new Map() }
+  let dur = null, zaman = null
+  const gonder = async (kime, m) => {
+    for (let d = 0; d < 5; d++) {
+      try { const r = await fetch(kok + 'tahta-kilit/' + kime, { method: 'POST', body: JSON.stringify({ kimden: peerId, m }) }); if (r.ok) return } catch (e) {}
+      await bekle(50 + Math.random() * 150 * (d + 1))
+    }
+  }
+  const durum = (mo) => durumYap({ tahta: tahtaId, surum: '9', kilitli: t.kilitli, ekran: true, calismaSuresi: 1, meydanOkuma: mo }, k.gizli)
+  async function isle(z) {
+    if (!z || typeof z.kimden !== 'string' || !z.m) return
+    const { kimden, m } = z
+    if (m.t === 'baglan') {
+      const simdi = Date.now()
+      if (simdi - (t.sinir.get(kimden) ?? -Infinity) < sinirMs) return
+      t.sinir.set(kimden, simdi)
+      const mo = Math.random().toString(36).slice(2)
+      t.oturumlar.set(kimden, { mo, sira: 0 })
+      await gonder(kimden, merhabaYap({ tahta: tahtaId, surum: '9', meydanOkuma: mo, panelNonce: m.nonce }, k.gizli))
+      await gonder(kimden, durum(mo))
+      return
+    }
+    const o = t.oturumlar.get(kimden)
+    const g = o && komutCoz(m, panelAcik)
+    if (!g || g.meydanOkuma !== o.mo || g.sira <= o.sira) return
+    o.sira = g.sira
+    if (t.dusur > 0) { t.dusur--; return }
+    if (g.komut === 'kilitle') t.kilitli = true
+    if (g.komut === 'ac') t.kilitli = false
+    await gonder(kimden, yanitYap({ meydanOkuma: o.mo, sira: g.sira, ok: true }, k.gizli))
+  }
+  t.baslat = () => {
+    if (t.calisiyor) return
+    t.calisiyor = true
+    ;(async () => {
+      while (t.calisiyor) {
+        dur = new AbortController()
+        try {
+          const r = await fetch(kok + 'tahta-kilit/' + peerId, { signal: dur.signal })
+          if (r.ok) isle(JSON.parse(await r.text()))
+        } catch (e) { await bekle(100) }
+      }
+    })()
+    zaman = setInterval(() => { for (const [kimden, o] of t.oturumlar) gonder(kimden, durum(o.mo)) }, durumMs)
+  }
+  // Yeniden başlama gibi: dinleme durur, bütün oturumlar unutulur.
+  t.durdur = () => { t.calisiyor = false; clearInterval(zaman); if (dur) dur.abort(); t.oturumlar.clear() }
+  return t
+}
+
+const SURELER = { yanitMs: 1500, sessizlikMs: 3000, merhabaMs: 2500, gonderMs: 1500, tekrar: [400, 800], bekciMs: 200, elSikisAraMs: 1700, canliTutMs: 60000 }
+
+function izle(t, panel, kok, ek = {}) {
+  const olaylar = []
+  const b = tahtaBaglan(t, { gizli: panel.gizli, roleSunucu: kok, p2p: false, sureler: SURELER, olay: (o) => olaylar.push(o.tur + (o.neden ? ':' + o.neden : '')), ...ek })
+  const bekleOlay = async (ad, ms = 8000, sonra = 0) => {
+    const bas = Date.now()
+    while (Date.now() - bas < ms) { if (olaylar.slice(sonra).includes(ad)) return true; await bekle(50) }
+    throw new Error(ad + ' gelmedi: ' + olaylar.join(','))
+  }
+  return { b, olaylar, bekleOlay }
+}
+
+test('bağlantı (yedek hat)', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret()
+  t.after(() => s.kapat())
+
+  await t.test('tahta panelden sonra açılırsa kendiliğinden bağlanır', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'gec', panelAcik: panel.acik })
+    const { b, bekleOlay } = izle(tahta, panel, s.kok)
+    try {
+      await bekleOlay('hata:ulasilamadi')
+      tahta.baslat()
+      await bekleOlay('baglandi')
+      assert.equal((await b.komut('ac')).ok, true)
+      assert.equal(tahta.kilitli, false)
+    } finally { b.kapat(); tahta.durdur() }
+  })
+
+  await t.test('tahta yeniden başlarsa (oturum düşer) panel kendiliğinden yeniden bağlanır', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'yeniden', panelAcik: panel.acik })
+    tahta.baslat()
+    const { b, olaylar, bekleOlay } = izle(tahta, panel, s.kok)
+    try {
+      await bekleOlay('baglandi')
+      tahta.durdur(); await bekle(300); tahta.baslat()
+      const n = olaylar.length
+      await bekleOlay('koptu', 8000, n)
+      await bekleOlay('baglandi', 8000, n)
+      assert.equal((await b.komut('kilitle')).ok, true)
+    } finally { b.kapat(); tahta.durdur() }
+  })
+
+  await t.test('yanıtlar kaybolsa ve yeni el sıkışma tahtanın sınırına takılsa da bağlantı ölmez', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'kayip', panelAcik: panel.acik })
+    tahta.baslat()
+    const { b, bekleOlay } = izle(tahta, panel, s.kok)
+    try {
+      await bekleOlay('baglandi')
+      tahta.dusur = 2
+      const r = await Promise.allSettled([b.komut('ac'), b.komut('kilitle')])
+      assert.ok(r.every((x) => x.status === 'rejected'))
+      assert.equal((await b.komut('ac')).ok, true)
+    } finally { b.kapat(); tahta.durdur() }
+  })
+
+  await t.test('8 tahta aynı panel kutusuna yazarken hepsi bağlanır', async () => {
+    const tahtalar = Array.from({ length: 8 }, (_, i) => sahteTahta({ kok: s.kok, ad: 'cok' + i, panelAcik: panel.acik }))
+    tahtalar.forEach((x) => x.baslat())
+    const izler = tahtalar.map((x, i) => izle(x, panel, s.kok, { gecikmeMs: i * 150 }))
+    try {
+      await Promise.all(izler.map((x) => x.bekleOlay('baglandi', 15000)))
+      const r = await Promise.all(izler.map((x) => x.b.komut('ac')))
+      assert.ok(r.every((x) => x.ok))
+    } finally { izler.forEach((x) => x.b.kapat()); tahtalar.forEach((x) => x.durdur()) }
+  })
+})

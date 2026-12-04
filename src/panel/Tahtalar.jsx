@@ -22,7 +22,7 @@ import './kilitpano.css'
 // Bağlantının nereden geçtiği: önce yerel ağ (aynı okul ağı), olmazsa internet; ikisi de olmazsa yedek hat.
 const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
 
-function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
+function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz }) {
   const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
   son.current = { ayar, kasa }
   const esitle = async (durum) => {
@@ -36,7 +36,8 @@ function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
     esitleniyor.current = false
   }
   useEffect(() => {
-    const k = tahtaBaglan(t, { gizli: kasa.gizli, olay: (o) => {
+    // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
+    const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
       if (o.tur === 'durum') esitle(o.durum)
       durumYaz(t.id, (x) => {
         if (o.tur === 'baglandi') return { ...x, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
@@ -80,22 +81,43 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, akt
 
 // Tahta ekleme: kurulumun sonunda çıkan QR okutulur ya da kurulum-bilgi dosyasının içeriği yapıştırılır.
 function TahtaEkle({ okul, okulAdi, liste, kaydet, say, kapat }) {
+  const dlg = useDiyalog()
   const [metin, setMetin] = useState('')
   const [tara, setTara] = useState(false)
-  const ekle = (m) => {
+  const ekle = async (m) => {
     const r = kurulumBilgisiCoz(m, okul)
     if (r.hata) return say(r.hata)
-    if (liste.some((t) => t.id === r.tahta.id)) return say('Bu tahta zaten listede.')
+    const eski = liste.find((t) => t.id === r.tahta.id)
+    if (eski) {
+      // Tahta kaldırılıp yeniden kurulduysa anahtarları ve bağlantı adı değişir: eski kayıtla bağlanılamaz.
+      if (eski.peerId === r.tahta.peerId && eski.acikAnahtar === r.tahta.acikAnahtar && eski.yardimciAcik === r.tahta.yardimciAcik) return say(eski.ad + ' zaten listede, bilgisi aynı.')
+      const ok = await dlg.onay({ baslik: eski.ad + ' güncellensin mi?', metin: 'Bu tahta listede var ama kurulum bilgisi farklı (tahta yeniden kurulmuş). Eski bilgiyle bağlanılamaz; yenisiyle değiştirilsin mi?', tamam: 'Güncelle' })
+      if (!ok) return
+      kaydet(liste.map((t) => (t.id === eski.id ? { ...t, ...r.tahta, ad: r.tahta.ad || t.ad } : t)))
+      setMetin(''); say('✓ ' + r.tahta.ad + ' güncellendi, yeniden bağlanıyor.'); kapat()
+      return
+    }
     kaydet(liste.concat(r.tahta))
     setMetin(''); say('✓ ' + r.tahta.ad + ' eklendi.'); kapat()
+  }
+  const dosyaSec = async (e) => {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!f) return
+    if (f.size > 20000) return say('Bu dosya kurulum bilgisi değil (çok büyük).')
+    ekle(await f.text())
   }
   return (
     <div className="kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) kapat() }}>
       <div className="kp-dlg" role="dialog" aria-modal="true" aria-labelledby="kp-ekle-baslik" onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
         <h2 id="kp-ekle-baslik">Tahta ekle</h2>
-        <p className="kp-dlg-metin">{okulAdi} okuluna eklenecek. Tahtadaki kurulumun sonunda çıkan QR'ı okutun.</p>
+        <p className="kp-dlg-metin">{okulAdi} okuluna eklenecek. Tahtadaki kurulumun sonunda çıkan QR'ı okutun ya da bellekteki kurulum bilgisi dosyasını seçin. Yeniden kurulan tahtayı da buradan güncelleyin.</p>
         {tara ? <QrOkuyucu kapat={() => setTara(false)} bulundu={(m) => { setTara(false); ekle(m) }} />
           : <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" style={{ width: '100%' }} autoFocus onClick={() => setTara(true)}><Ikon ad="qr" boy={20} />QR okut</button>}
+        <label className="kp-btn kp-btn-buyuk" style={{ width: '100%', marginTop: 8, position: 'relative', cursor: 'pointer' }}>
+          <Ikon ad="usb" boy={20} />Dosyadan ekle
+          <input type="file" accept=".json,application/json,text/plain" onChange={dosyaSec} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
+        </label>
         <details className="kp-gelismis">
           <summary>Kurulum bilgisini yapıştır</summary>
           <p className="kp-ipucu" style={{ margin: '6px 0 8px' }}>Bellekteki <span className="kp-mono">kurulum-bilgi-….json</span> dosyasının içeriği.</p>
@@ -173,6 +195,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
   useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
   useEffect(() => { const z = setInterval(() => setTik((x) => x + 1), 10000); return () => clearInterval(z) }, [])
+  // Sekmeye dönünce ya da internet gelince bağlı olmayan tahtalar beklemeden yeniden denenir.
+  useEffect(() => {
+    const dene = () => { if (document.visibilityState === 'visible') Object.values(baglar.current).forEach((b) => b.yenidenDene()) }
+    document.addEventListener('visibilitychange', dene); window.addEventListener('online', dene)
+    return () => { document.removeEventListener('visibilitychange', dene); window.removeEventListener('online', dene) }
+  }, [])
 
   const ust = (
     <header className="kp-bas">
@@ -232,7 +260,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   return (
     <>
       {ust}
-      {tumu.map((t) => <TahtaBag key={t.id + ':' + yenileTur} t={t} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
+      {tumu.map((t, i) => <TahtaBag key={t.id + ':' + yenileTur} t={t} sira={i} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
       <div className="kp-cerceve">
         <nav className="kp-nav" role="tablist" aria-label="Kilit-Pano bölümleri" onKeyDown={sekmeTus}>
           {SEKMELER.map(([k, i, l]) => (

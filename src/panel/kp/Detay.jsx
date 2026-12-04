@@ -88,7 +88,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         <div className={'kp-buyuk-durum ' + db.tur}>
           <span className={'kp-durum kp-d-' + db.tur}><i />{acik ? 'Açık · ' + kalanYazi(kalanSn(d)) : db.ad}</span>
           {acik && d.acan && <small>Açan: {acanYazi(d.acan, t.okul, adlar, ayar.usbler)}</small>}
-          {!bagli(d) && <small>{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Komutlar tahta bağlanınca gönderilebilir.</small>}
+          {!bagli(d) && <small>{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Panel kendiliğinden yeniden deniyor; komutlar tahta bağlanınca gönderilebilir. Uzun sürerse tahtanın açık olduğuna ve kilit ekranında sağ alttaki noktanın yeşil olduğuna bakın.</small>}
         </div>
         {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
