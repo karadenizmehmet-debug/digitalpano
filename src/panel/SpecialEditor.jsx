@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
+import { Ikon } from './Ikon.jsx'
 import { NumIn, Thumb, shrink } from './common.jsx'
 import Stage from '../Stage.jsx'
 import { removeImage, saveImage } from '../lib/firebase.js'
 
 
 export function SpecialEditor({ list, set, say, cfg }) {
+  const dlg = useDiyalog()
   const L = list || []
   const upd = (i, p) => set(L.map((x, k) => (k === i ? { ...x, ...p } : x)))
   const live = L.findIndex((d) => d.now)
@@ -32,9 +35,9 @@ export function SpecialEditor({ list, set, say, cfg }) {
         <div key={d.id || i} className={'p-slc' + (d.on === false ? ' dead' : '')}>
           <div className="p-slr" onClick={() => setOp(o ? null : (d.id || i))} style={{ cursor: 'pointer' }}>
             <span className="p-th p-dt">{d.date || '—'}</span>
-            <span className="p-tx"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ttl}</b><small style={{ color: d.now ? '#b4232a' : '#5b6b7b' }}>{d.now ? 'Şu an tam ekranda' : d.on === false ? 'Kapalı' : (d.img || d.imgId ? 'Görsel' : 'Yazı') + (d.conf ? ' · konfeti' : '')}</small></span>
+            <span className="p-tx"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ttl}</b><small style={{ color: d.now ? 'var(--kirmizi-y)' : 'var(--soluk)' }}>{d.now ? 'Şu an tam ekranda' : d.on === false ? 'Kapalı' : (d.img || d.imgId ? 'Görsel' : 'Yazı') + (d.conf ? ' · konfeti' : '')}</small></span>
             <label className="p-sw" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={d.on !== false} onChange={(e) => upd(i, { on: e.target.checked })} /><i /></label>
-            <button className="p-danger" onClick={(ev) => { ev.stopPropagation(); if (!confirm('Bu özel gün silinsin mi?')) return; if (d.imgId) removeImage(d.imgId).catch(() => {}); set(L.filter((_, k) => k !== i)) }}>🗑</button>
+            <button className="p-danger p-sil" aria-label="Özel günü sil" title="Sil" onClick={async (ev) => { ev.stopPropagation(); if (!(await dlg.onay({ baslik: 'Bu özel gün silinsin mi?', tamam: 'Sil', tehlike: true }))) return; if (d.imgId) removeImage(d.imgId).catch(() => {}); set(L.filter((_, k) => k !== i)) }}><Ikon ad="cop" boy={18} /></button>
             <span>{o ? '▴' : '▾'}</span>
           </div>
           {o && <>
@@ -68,7 +71,7 @@ export function SpecialEditor({ list, set, say, cfg }) {
             {d.bgfx === 'fade' && <div className="p-fld"><label>İkinci renk</label><input type="color" value={d.bg2 || '#0b3d91'} onChange={(e) => upd(i, { bg2: e.target.value })} /></div>}
           </>}
           <div className="p-btns">
-            <button className="p-pri" onClick={() => setPv(i)}>👁 Önizle</button>
+            <button className="p-pri" onClick={() => setPv(i)}>Önizle</button>
             <button className={d.now ? 'p-danger' : ''} onClick={() => set(L.map((x, k) => ({ ...x, now: k === i ? !x.now : false })))}>{d.now ? 'Tam ekranı kapat' : 'Şimdi tam ekran aç'}</button>
           </div>
           </>}
@@ -77,7 +80,7 @@ export function SpecialEditor({ list, set, say, cfg }) {
       {pv !== null && L[pv] && (
         <div className="p-modal" onClick={() => setPv(null)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
-            <div className="p-h">👁 Önizleme</div>
+            <div className="p-h">Önizleme</div>
             <div className="stg-pv"><Stage preview cfg={cfg} forceSp={L[pv]} /></div>
             <small>Pano bu özel günde böyle görünür. Değişiklik yapıp tekrar açarak yeniden bakabilirsiniz.</small>
             <div className="p-btns"><button onClick={() => setPv(null)}>Kapat</button></div>

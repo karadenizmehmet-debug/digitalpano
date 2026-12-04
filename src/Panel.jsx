@@ -18,13 +18,23 @@ import { minHOf, registry, wantH } from './lib/registry.js'
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
+import './panel/tema.css'
 import './panel.css'
 import { Ikon } from './panel/Ikon.jsx'
+import { Bildirim, DiyalogSaglayici, UstBant, basHarf, okulSor, useDiyalog } from './panel/kp/ortak.jsx'
 
 // Tahta Kilit ekranı yalnızca açılınca indirilir (PeerJS ve kripto kodu panel yüklemesini büyütmesin)
 const TahtalarEditor = lazy(() => import('./panel/Tahtalar.jsx').then((m) => ({ default: m.TahtalarEditor })))
 
-export default function Panel({ cfg, loaded, fresh, err }) {
+// Diyaloglar (prompt/confirm yerine) Pano panelinde de kullanılır; pencere .pnl dışında çizilir.
+export default function Panel(p) {
+  return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
+}
+
+const SURUM = 'v2.9'
+
+function PanelIc({ cfg, loaded, fresh, err }) {
+  const dlg = useDiyalog()
   const [user, setUser] = useState(undefined), [uname, setUname] = useState('')
   const [draft, setDraft] = useState(null)
   const [msg, setMsg] = useState('')
@@ -96,7 +106,7 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       const d = { ...draft }
       if (d.al && d.al.on && d.al.pend) d.al = { ...d.al, at: Date.now(), pend: 0 }  // başlangıç anı yayın anıdır
       const sv = await fetchServerConfig().catch(() => null)   // başka cihazdan yapılmış yayını yanlışlıkla ezme
-      if (sv && sv.rev && sv.rev !== draft.rev && !confirm('Bu ayarlar başka bir cihazdan (ör. telefon/bilgisayar) daha yeni yayınlanmış. Yine de buradakilerle üzerine yazılsın mı?\n\nİptal derseniz sayfayı yenileyip güncel hâli açın.')) return
+      if (sv && sv.rev && sv.rev !== draft.rev && !(await dlg.onay({ baslik: 'Başka cihazdan daha yeni yayın var', metin: 'Bu ayarlar başka bir cihazdan (ör. telefon/bilgisayar) daha yeni yayınlanmış. Yine de buradakilerle üzerine yazılsın mı?\n\nVazgeçerseniz sayfayı yenileyip güncel hâli açın.', tamam: 'Üzerine yaz', tehlike: true }))) return
       d.rev = Date.now()
       await saveConfig(d); setDraft(d); setSaved(JSON.stringify(d)); setMsg('Yayınlandı ✓ Pano birkaç saniye içinde güncellenir.') }
     catch (e) { setMsg('Kaydedilemedi: ' + e.message) }
@@ -169,84 +179,131 @@ export default function Panel({ cfg, loaded, fresh, err }) {
   const SETT = ['set', 'mods', 'lay']
   const goMod = (id) => { setTab('mods'); setOpenId(id); window.scrollTo(0, 0) }
 
-  if (user === undefined) return <div className="pnl"><p>Yükleniyor…</p></div>
+  const marka = (alt) => (
+    <div className="p-lgm"><div className="p-lgi"><Ikon ad={alt || 'tv'} boy={30} /></div>
+      <h1>Dijital Pano <small>{SURUM}</small></h1></div>)
+  const imza = <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
+  if (user === undefined) return <div className="pnl p-lg"><p className="p-lgs">Yükleniyor…</p></div>
   if (!user) return (
     <div className="pnl p-lg">
       <div className="p-lgc">
-        <div className="p-lgi"><Ikon ad="tv" boy={32} /></div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.8</small></h1>
-        <p className="p-lgs">Dijital Okul Panosu Sistemine Hoş Geldiniz</p>
-        <small className="p-lgo">Devam etmek için Google hesabınızla giriş yapın.</small>
+        {marka()}
+        <p className="p-lgs">Okul panosunu yönetmek için giriş yapın</p>
         <button className="p-gbtn" onClick={doGoogle}>
           <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" /><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z" /></svg>
           Google ile giriş yap
         </button>
         {msg && <p className="p-err">{msg}</p>}
-        <a className="p-lgb" href="#/">← Panoya dön</a>
+        <a className="p-lgb" href="#/"><Ikon ad="geri" boy={16} />Panoya dön</a>
       </div>
-      <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
+      {imza}
     </div>
   )
   if (!ok) return (
     <div className="pnl p-lg">
       <div className="p-lgc">
-        <div className={'p-lgi' + (me && me.durum === 'red' ? ' p-lgi-red' : '')}><Ikon ad={me && me.durum === 'red' ? 'yasak' : 'saat'} boy={32} /></div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.8</small></h1>
+        {marka(me && me.durum === 'red' ? 'yasak' : 'saat')}
         {me === undefined ? <p className="p-lgs">Yetki kontrol ediliyor…</p>
           : me && me.durum === 'red' ? <><p className="p-lgs">Başvurunuz onaylanmadı</p><p>Panel erişimi için yöneticiyle görüşün.</p></>
-          : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç →</a></p>)}</>
+          : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç</a></p>)}</>
           : me && me.durum === 'hata' ? <p className="p-err">Yetki okunamadı ({me.msg}). İnternet bağlantınızı kontrol edin.</p>
           : <><p className="p-lgs">Onay bekleniyor</p><p>Başvurunuz yöneticiye iletildi. Onaylandığında bu sayfa kendiliğinden açılır.</p></>}
         <small className="p-lgo">{user.displayName ? user.displayName + ' · ' : ''}{user.email}<br />Kullanıcı kodu: <code style={{ userSelect: 'all' }}>{user.uid}</code></small>
         {msg && <p className="p-err">{msg}</p>}
-        <button onClick={logout}>Çıkış yap / başka hesap seç</button>
-        <a className="p-lgb" href="#/">← Panoya dön</a>
+        <button className="p-gbtn" onClick={logout}>Çıkış yap / başka hesap seç</button>
+        <a className="p-lgb" href="#/"><Ikon ad="geri" boy={16} />Panoya dön</a>
       </div>
-      <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
+      {imza}
     </div>
   )
   if (admin && bolum === 'secim') return (
     <div className="pnl p-lg">
       <div className="p-lgc">
-        <div className="p-lgi"><Ikon ad="tv" boy={32} /></div>
-        <h1>Dijital Pano <small style={{ fontSize: '.5em', opacity: .6, fontWeight: 600 }}>v2.8</small></h1>
-        <p className="p-lgs">Ne yapmak istiyorsunuz?</p>
+        {marka()}
+        <p className="p-lgs">Hoş geldiniz{uname ? ', ' + uname.split(' ')[0] : ''}. Ne yapmak istiyorsunuz?</p>
         <div className="p-secim">
-          <button onClick={() => setBolum('pano')}><span className="p-sc-ik"><Ikon ad="tv" boy={26} /></span><span className="p-sc-yz"><b>Pano</b><small>Duyuru, haber, tasarım</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
+          <button onClick={() => setBolum('pano')}><span className="p-sc-ik"><Ikon ad="tv" boy={26} /></span><span className="p-sc-yz"><b>Pano</b><small>Manşet, duyuru, tasarım</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
           <button className="p-sc-tahta" onClick={() => setBolum('tahtalar')}><span className="p-sc-ik"><Ikon ad="tahta" boy={26} /></span><span className="p-sc-yz"><b>Tahtalar</b><small>Kilit-Pano: kilitle, aç, öğretmenler</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
         </div>
-        <a className="p-lgb" href="#/panel" onClick={logout}>Çıkış</a>
+        <a className="p-lgb" href="#/panel" onClick={logout}><Ikon ad="cikis" boy={16} />Çıkış yap</a>
       </div>
-      <div className="p-lgf">Mehmet Karadeniz tarafından geliştirilmiştir<br /><span>© 2026-2027 · Dijital Pano Sistemi</span></div>
+      {imza}
     </div>
   )
+  const kullanici = { ad: uname || user.displayName || '', eposta: user.email, foto: user.photoURL }
   // Kilit-Pano kendi kabuğuyla çizilir (.kp-app); Pano panelinin stillerine dokunmaz.
   if (admin && bolum === 'tahtalar') return (
-    <Suspense fallback={<div className="kp-app"><div className="kp-bekle">Kilit-Pano yükleniyor…</div></div>}>
-      <TahtalarEditor schools={schools} say={setMsg} msg={msg} surum="v2.8" dark={dark} temaDegistir={toggleDark} paylas={sharePanel}
+    <Suspense fallback={<div className="kp-app kp-ui"><div className="kp-bekle">Kilit-Pano yükleniyor…</div></div>}>
+      <TahtalarEditor schools={schools} say={setMsg} msg={msg} surum={SURUM} dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
         panoyaGec={() => { setMsg(''); setBolum('pano'); window.scrollTo(0, 0) }} cikis={() => { logout(); location.hash = '#/panel' }} />
     </Suspense>
   )
-  if (!draft) return <div className="pnl"><p>Ayarlar sunucudan alınıyor…</p>{slow && <p className="p-err">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin. Kayıtlı ayarlarınız bozulmaması için bağlantı gelene kadar düzenleme açılmaz.{err ? ' (Hata: ' + err + ')' : ''}</p>}</div>
+  if (!draft) return <div className="pnl p-lg"><p className="p-lgs">Ayarlar sunucudan alınıyor…</p>{slow && <p className="p-err">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin. Kayıtlı ayarlarınız bozulmaması için bağlantı gelene kadar düzenleme açılmaz.{err ? ' (Hata: ' + err + ')' : ''}</p>}</div>
+
+  const adDegistir = async () => {
+    const n = await dlg.sor({ baslik: 'Adınız', etiket: 'Ad soyad', deger: uname, max: 60, tamam: 'Kaydet' })
+    if (n && n.trim()) setDisplayName(n.trim()).then(() => { setUname(n.trim()); setMsg('Ad kaydedildi ✓') }).catch(() => setMsg('Ad kaydedilemedi.'))
+  }
+  const okulDegistir = async () => {
+    const o = await okulSor(dlg, mine, CFG_ID)
+    const x = o && o !== CFG_ID && schools.find((k) => k.id === o)
+    if (!x) return
+    if (dirty && !(await dlg.onay({ baslik: 'Okul değiştirilsin mi?', metin: 'Yayınlanmamış değişiklikler kaybolacak.', tamam: 'Değiştir', tehlike: true }))) return
+    location.href = schoolUrl(x.yol) + '#/panel'
+  }
+  const git = (k) => {
+    if (k === 'thk') { setBolum('tahtalar'); window.scrollTo(0, 0); return }
+    if (['news', 'duy', 'fsa', 'al'].includes(k)) setTab(k)
+    else if (k === 'set') { setTab('set'); setSub(null); setOpenId(null) }
+    else if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) }
+    else { setTab('set'); setSub(k) }
+    window.scrollTo(0, 0)
+  }
+  const ANA = [['news', 'manset', 'Manşet', 'civit'], ['duy', 'duyuru', 'Duyuru', 'gok'], ['fsa', 'yildiz', 'Öne çıkan', 'mor'], ['al', 'acil', 'Acil', 'kirmizi'], ['set', 'ayarlar', 'Ayarlar', 'arduvaz']]
+  const PANO_AYAR = [['gen', 'okul', 'Genel'], ['thm', 'tema', 'Tema ve renkler'], ['mods', 'modul', 'Modüller'], ['lay', 'duzen', 'Düzen'], ['sd', 'takvim', 'Özel günler']]
+  const YONETIM = (admin ? [['usr', 'kisiler', 'Kullanıcılar', pend], ['okl', 'okul', 'Okullar']] : []).concat([['bak', 'yedek', 'Yedek']]).concat(admin ? [['thk', 'tahta', 'Kilit-Pano (Tahtalar)']] : [])
+  const secili = (k) => (k === 'set' ? tab === 'set' && !sub : k === 'mods' || k === 'lay' ? tab === k : ['news', 'duy', 'fsa', 'al'].includes(k) ? tab === k : tab === 'set' && sub === k)
+  const anaSecili = (k) => (k === 'set' ? SETT.includes(tab) : tab === k)
+  const navOge = ([k, i, l, sayi], renk) => (
+    <button key={k} className={'p-nav-oge' + (secili(k) ? ' p-on' : '')} data-renk={renk || 'arduvaz'} onClick={() => git(k)} aria-current={secili(k) ? 'page' : undefined}>
+      <span className="p-nav-ik"><Ikon ad={i} boy={18} /></span><span className="p-nav-ad">{l}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}</button>)
+  const ayarSatir = ([k, i, l, sayi]) => (
+    <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className={'p-ayar-ik' + (k === 'thk' ? ' civit' : '')}><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
 
   return (
-    <div className="pnl">
-      <div className="p-top">
-        <div className="p-tt"><b>Pano Paneli <span style={{ fontSize: '.75em', opacity: .6, fontWeight: 600 }}>v2.8</span></b><small>{dirty ? '● Yayınlanmamış değişiklik var' : '✓ Pano güncel'}</small>
-          {mine.length > 1 ? <select className="p-okl" value={CFG_ID} onChange={(e) => { const x = schools.find((k) => k.id === e.target.value); if (x && (!dirty || confirm('Yayınlanmamış değişiklikler kaybolacak. Okul değiştirilsin mi?'))) location.href = schoolUrl(x.yol) + '#/panel' }}>
-            {mine.map((x) => <option key={x.id} value={x.id}>🏫 {x.ad}</option>)}</select>
-            : here && schools.length > 1 ? <small>🏫 {here.ad}</small> : null}
-          <span className="p-acc" title="Adı değiştirmek için dokunun" onClick={() => { const n = prompt('Adınız Soyadınız', uname); if (n && n.trim()) setDisplayName(n.trim()).then(() => setUname(n.trim())).catch(() => alert('Ad kaydedilemedi.')) }}>{uname || 'Adınızı ekleyin ✎'} · {user.email}</span></div>
-        {admin && <button className="p-ib p-gec" title="Tahtalara geç (Kilit-Pano)" onClick={() => { setBolum('tahtalar'); window.scrollTo(0, 0) }}><Ikon ad="tahta" /><span>Tahtalar</span></button>}
-        <button className="p-ib" title="Yayınlamadan önce önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" /></button>
-        <a className="p-ib" href="#/" target="_blank" rel="noopener" title="Panoyu aç"><Ikon ad="tv" /></a>
-        <a className="p-ib" href="#/panel" onClick={logout} title="Çıkış"><Ikon ad="cikis" /></a>
-        <button className={'p-pri p-pub' + (dirty ? ' p-dirty' : '')} onClick={publish}>Yayınla</button>
+    <div className="kp-ui p-kok">
+      <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
+        dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
+        menu={[{ ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
+        ek={<>
+          <span className={'kp-bas-durum' + (dirty ? '' : ' temiz')}><i />{dirty ? 'Yayınlanmamış değişiklik var' : 'Pano güncel'}</span>
+          <button type="button" className="kp-ikonbtn" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
+          <button type="button" className="kp-btn kp-btn-birincil kp-bas-yayinla" disabled={!dirty} onClick={publish}><Ikon ad="yukle" boy={18} />Yayınla</button>
+        </>} />
+      <div className="pnl p-cerceve">
+      <nav className="p-nav" aria-label="Pano paneli bölümleri">
+        {ANA.map(([k, i, l, r]) => <button key={k} className={'p-nav-ana' + (anaSecili(k) ? ' p-on' : '')} data-renk={r} onClick={() => git(k)} aria-current={anaSecili(k) ? 'page' : undefined}><span className="p-nav-ik"><Ikon ad={i} boy={20} /></span><span className="p-nav-ad">{l}</span></button>)}
+        <div className="p-nav-genis">
+          {ANA.slice(0, 4).map(([k, i, l, r]) => navOge([k, i, l], r))}
+          <p className="p-nav-grup">Pano ayarları</p>
+          {PANO_AYAR.map((x) => navOge(x))}
+          <p className="p-nav-grup">Yönetim</p>
+          {YONETIM.map((x) => navOge(x, x[0] === 'thk' ? 'civit' : null))}
+        </div>
+      </nav>
+      <main className="p-icerik">
+      <div className="kp-sayfa-bas p-sayfa-bas">
+        <div style={{ flex: 1, minWidth: 240 }}>
+          {mine.length > 1
+            ? <button type="button" className="kp-okul-dugme" onClick={okulDegistir} aria-label={'Okul: ' + ((here && here.ad) || '') + '. Değiştirmek için dokunun'}><span>{(here && here.ad) || draft.name || 'Okul'}</span><Ikon ad="asagi" boy={20} /></button>
+            : <h1 className="kp-okul-dugme">{(here && here.ad) || String(draft.name || 'Okul').replace(/\n/g, ' ')}</h1>}
+          <span className="kp-sayfa-alt">Panoyu düzenliyorsunuz · <a href="#/" target="_blank" rel="noopener">panoyu yeni sekmede aç</a></span>
+        </div>
       </div>
       {pk && (
         <div className="p-modal" onClick={() => setPk(null)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
-            <div className="p-h">{pk === 'pal' ? '🎨 Renk paleti seçin' : '🖼️ Tasarım seçin'}</div>
+            <div className="p-h">{pk === 'pal' ? 'Renk paleti seçin' : 'Tasarım seçin'}</div>
             {pk === 'pal' ? (
               <div className="p-themes">{THEMES.map((t, i) => (
                 <button key={t[0]} className={(draft.theme || 0) === i ? 'p-on' : ''} onClick={() => { pickTheme(i); setPk(null) }}>
@@ -270,22 +327,21 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       {showPv && (
         <div className="p-modal p-big" onClick={() => setShowPv(false)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
-            <div className="p-h">👁 Yayınlanmadan önce önizleme</div>
+            <div className="p-h">Yayınlanmadan önce önizleme</div>
             <div className="stg-pv"><Stage preview cfg={draft} /></div>
             <small>{dirty ? 'Henüz yayınlanmamış değişikliklerle böyle görünür.' : 'Şu an yayındaki hâli.'} Acil duyuru ve özel gün efektleri burada gösterilmez; özel günlerin kendi Önizle düğmesi vardır.</small>
             <div className="p-btns">{dirty && <button className="p-pri" onClick={() => { setShowPv(false); publish() }}>Yayınla</button>}<button onClick={() => setShowPv(false)}>Kapat</button></div>
           </div>
         </div>
       )}
-      {msg && <div className="p-toast" onClick={() => setMsg('')}>{msg}</div>}
       {hg && <div className="p-hg" onClick={() => setHg(false)}><div className="p-hgc">
-        {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <i>👋</i>}
+        {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <i>{basHarf(uname || user.email)}</i>}
         <small>Hoş geldin</small><b>{uname || user.displayName || user.email}</b>
-        {here && schools.length > 1 ? <span>🏫 {here.ad}</span> : null}
+        {here && schools.length > 1 ? <span>{here.ad}</span> : null}
       </div></div>}
       {tab === 'news' && (() => { const i = draft.mods.findIndex((x) => x.type === 'slides'); const m = draft.mods[i]; return (
         <div className="p-body">
-          <p className="p-hint">📐 Manşet alanı sabit boyuttadır: <b>{slideFor(draft.design).w} × {slideFor(draft.design).h} piksel</b>. Görselleri bu ölçüde hazırlarsanız tam oturur.</p>
+          <p className="p-hint"><Ikon ad="resim" boy={18} />Manşet alanı sabit boyuttadır: <b>{slideFor(draft.design).w} × {slideFor(draft.design).h} piksel</b>. Görselleri bu ölçüde hazırlarsanız tam oturur.</p>
           {m ? <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(sd) => moveMod(i, sd)} say={setMsg} root={draft} setRoot={set} open setOpen={() => {}} noBack />
             : <div className="p-card p-pad">Manşet haber modülü yok. Ayarlar > Modüller'den "Manşet haber" ekleyin.</div>}
         </div>) })()}
@@ -296,13 +352,14 @@ export default function Panel({ cfg, loaded, fresh, err }) {
         </div>
       )}
       {tab === 'set' && !sub && (
-        <div className="p-body"><div className="p-grid">
-          {[['gen', 'okul', 'Genel ayarlar'], ['thm', 'tema', 'Tema ve renkler'], ['mods', 'modul', 'Modüller'], ['lay', 'duzen', 'Düzen'], ['sd', 'takvim', 'Özel günler'], ['bak', 'yedek', 'Yedek']].concat(admin ? [['usr', 'kisiler', pend ? 'Kullanıcılar (' + pend + ')' : 'Kullanıcılar'], ['okl', 'okul', 'Okullar'], ['thk', 'tahta', 'Kilit-Pano']] : []).map(([k, i, l]) => <button key={k} onClick={() => { if (k === 'thk') setBolum('tahtalar'); else if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) } else setSub(k); window.scrollTo(0, 0) }}><span><Ikon ad={i} /></span>{l}</button>)}
-          <button onClick={toggleDark}><span><Ikon ad={dark ? 'gunes' : 'ay'} /></span>{dark ? 'Normal mod' : 'Koyu mod'}</button>
-          <button onClick={sharePanel}><span><Ikon ad="baglanti" /></span>Adresi paylaş</button>
-        </div></div>
+        <div className="p-body p-ayarlar">
+          <p className="p-ayar-grup">Pano ayarları</p>
+          <div className="p-ayar-liste">{PANO_AYAR.map(ayarSatir)}</div>
+          <p className="p-ayar-grup">Yönetim</p>
+          <div className="p-ayar-liste">{YONETIM.map(ayarSatir)}</div>
+        </div>
       )}
-      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => { setTab('set'); setSub(null); setOpenId(null); window.scrollTo(0, 0) }}>← Ayarlar</button></div>}
+      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => git('set')}><Ikon ad="geri" boy={16} />Ayarlar</button></div>}
       {view === 'gen' && (
         <div className="p-body">
           <div className="p-fld"><label>Okul adı</label><textarea rows={2} value={draft.name || ''} onChange={(e) => set({ name: e.target.value })} placeholder={'Karahüyük Ali Akkanat\nOrtaokulu'} />
@@ -344,17 +401,17 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       )}
       {view === 'thm' && (
         <div className="p-body"><div className="p-card p-pad">
-          <div className="p-h">🎨 Tema ve renkler</div>
+          <div className="p-h">Tema ve renkler</div>
           <div className="p-fld"><label>Renk paleti</label>
             <button className="p-pick" onClick={() => setPk('pal')}>
               <span className="p-sw">{[1, 2, 3].map((n) => <i key={n} style={{ background: THEMES[draft.theme || 0][n] }} />)}</span>
               <b>{THEMES[draft.theme || 0][0]}</b><em>Değiştir ›</em>
             </button>
           </div>
-          <div className="p-btns"><button onClick={() => { chooseDesign(0); set({ theme: 0 }) }}>↩ Varsayılana dön (Klasik tasarım, Sade palet)</button></div>
+          <div className="p-btns"><button onClick={() => { chooseDesign(0); set({ theme: 0 }) }}>Varsayılana dön (Klasik tasarım, Sade palet)</button></div>
           <div className="p-fld"><label>Tasarım</label>
             <button className="p-pick" onClick={() => setPk('dsg')}>
-              <span className="p-sw">🖼️</span><b>{DESIGNS[draft.design || 0][0]}</b><em>Değiştir ›</em>
+              <span className="p-sw"><Ikon ad="resim" boy={20} /></span><b>{DESIGNS[draft.design || 0][0]}</b><em>Değiştir ›</em>
             </button>
             <small>Tasarım yalnızca görünümü değiştirir, bilgileriniz aynen kalır. İstediğiniz zaman eskisine dönebilirsiniz.</small>
           </div>
@@ -362,10 +419,10 @@ export default function Panel({ cfg, loaded, fresh, err }) {
       )}
       {view === 'mods' && (
         <div className="p-body">
-          {!openId && <><ModList pre={[{ i: '📢', t: 'Duyurular', s: 'Kayan yazı', go: () => { setTab('duy'); window.scrollTo(0, 0) } }, { i: '🚨', t: 'Acil duyuru', s: 'Tam ekran uyarı', go: () => { setTab('al'); window.scrollTo(0, 0) } }, { i: '📰', t: 'RSS', s: 'Kayan yazı haberleri', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
+          {!openId && <><ModList pre={[{ i: 'duyuru', t: 'Duyurular', s: 'Kayan yazı', go: () => { setTab('duy'); window.scrollTo(0, 0) } }, { i: 'acil', t: 'Acil duyuru', s: 'Tam ekran uyarı', go: () => { setTab('al'); window.scrollTo(0, 0) } }, { i: 'manset', t: 'RSS', s: 'Kayan yazı haberleri', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
           {openId === 'news' && <RssEditor draft={draft} set={set} back={() => setOpenId(null)} />}
           {draft.mods.map((m, i) => openId === m.id && <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(s) => moveMod(i, s)} say={setMsg} root={draft} setRoot={set} open={openId === m.id} setOpen={setOpenId} />)}
-          {!openId && <div className="p-card p-pad"><div className="p-h">➕ Yeni modül ekle</div>
+          {!openId && <div className="p-card p-pad"><div className="p-h">Yeni modül ekle</div>
             <select value="" onChange={(e) => { if (e.target.value) { addMod(e.target.value); window.scrollTo(0, 0) } }}>
               <option value="">Seçin…</option>
               {Object.values(registry).map((R) => <option key={R.type} value={R.type}>{R.label}</option>)}
@@ -386,13 +443,13 @@ export default function Panel({ cfg, loaded, fresh, err }) {
             const tg = (id, on) => set({ mods: draft.mods.map((m) => (m.id === id ? { ...m, active: on } : m)), sideOrder: ids })
             const pickStrip = (id) => { if (id === 'none') set({ stripId: 'none' }); else set({ stripId: id, mods: draft.mods.map((m) => (m.id === id ? { ...m, active: true } : m)) }) }
             return (
-              <div className="p-card p-pad">{hasStrip && <><div className="p-h">📺 Manşet altı şeridi</div>
+              <div className="p-card p-pad">{hasStrip && <><div className="p-h">Manşet altı şeridi</div>
                 <small>Manşetin altındaki boşlukta görünecek modül:</small>
                 <select value={stripM ? stripM.id : 'none'} onChange={(e) => pickStrip(e.target.value)}>
                   <option value="none">(Boş bırak)</option>
                   {draft.mods.filter((m) => m.type !== 'slides' && m.type !== 'clock').map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
                 </select></>}
-                <div className="p-h" style={{ marginTop: hasStrip ? 14 : 0 }}>📺 Yan panel modülleri</div>
+                <div className="p-h" style={{ marginTop: hasStrip ? 14 : 0 }}>Yan panel modülleri</div>
                 <small>İşaretlediğiniz modüller yan panelde yukarıdan aşağıya bu sırayla görünür. Çok modül seçerseniz birbirine sıkışır.</small>
                 {list.map((m, i) => (
                   <div key={m.id} className="p-slr" style={{ padding: '6px 0' }}>
@@ -435,10 +492,14 @@ export default function Panel({ cfg, loaded, fresh, err }) {
           <AutoBackups say={setMsg} onLoad={(c) => { setDraft(c); setMsg('Yedek taslağa yüklendi. Kontrol edin, sonra Yayınla\'ya basın.') }} />
         </div>
       )}
-      <nav className="p-nav">
-        {[['news', 'manset', 'Manşet'], ['duy', 'duyuru', 'Duyuru'], ['fsa', 'yildiz', 'Öne Çıkan'], ['al', 'acil', 'Acil'], ['set', 'ayar', 'Ayarlar']].map(([k, i, l]) => <button key={k} className={(k === 'set' ? SETT.includes(tab) : tab === k) ? 'p-on' : ''} onClick={() => { setTab(k); if (k === 'set') { setOpenId(null); setSub(null) }; window.scrollTo(0, 0) }}><span><Ikon ad={i} /></span>{l}</button>)}
-      </nav>
+      </main>
+      </div>
+      {dirty && <div className="p-yayin-cubuk" role="region" aria-label="Yayınlanmamış değişiklik">
+        <i /><span><b>Yayınlanmamış değişiklik</b> var</span>
+        <button type="button" className="kp-btn" onClick={() => setShowPv(true)}>Önizle</button>
+        <button type="button" className="kp-btn kp-btn-birincil" onClick={publish}>Yayınla</button>
+      </div>}
+      <Bildirim msg={msg} kapat={() => setMsg('')} yukari={dirty} />
     </div>
   )
 }
-

@@ -64,7 +64,8 @@ export function UsbBellekler({ gizli, okul, schools, ayar, say }) {
       <section className="kp-bolum">
         <div className="kp-bolum-bas"><span className="kp-kutu-ik mor"><Ikon ad="usb" boy={16} /></span><h2>USB bellekler</h2><span className="kp-etiket">{etkin.length}</span>
           <button type="button" className="kp-btn" onClick={pcTanit}><Ikon ad="usb" boy={18} />Bu bilgisayarda tanıt</button></div>
-        <p className="kp-ipucu" style={{ margin: '-4px 0 12px' }}>Önerilen: belleği bir tahtaya takıp tahta ayrıntısında <b>USB tanıt</b>'a basın; bellek seri numarasına bağlanır, kopyası çalışmaz. Bilgisayarda tanıtılan bellek seriye bağlanmaz (Chrome ya da Edge gerekir).</p>
+        <details className="kp-nasil"><summary>En güvenli yol hangisi?</summary>
+          <p>Belleği bir tahtaya takıp tahta ayrıntısında <b>USB bellek tanıt</b>'a basın: bellek seri numarasına bağlanır, kopyası çalışmaz. Bilgisayarda tanıtılan bellek seriye bağlanmaz (Chrome ya da Edge gerekir).</p></details>
         {etkin.length ? tablo(etkin, true) : <Bos baslik="Tanıtılmış bellek yok" metin="Bir tahtanın ayrıntısından ya da bu bilgisayardan bellek tanıtın." />}
       </section>
       {!!iptalli.length && <details className="kp-katli">

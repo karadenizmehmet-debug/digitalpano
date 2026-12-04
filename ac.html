@@ -11,70 +11,98 @@
 <link rel="icon" href="ac-192.png">
 <link rel="apple-touch-icon" href="ac-192.png">
 <style>
-/* Kilit-Pano öğretmen sayfası — "Sade Kurumsal" görünüm (v2.2). Mehmet Karadeniz, 2026-2027. Yalnız görünüm; kimlikler ve akış aynı. */
-:root { --bg: #f5f6f8; --kart: #fff; --yazi: #111827; --yazi2: #3b4655; --soluk: #5b6675; --vurgu: #1f3a5f; --vurgu2: #2b4c77; --cizgi: #dde2e8; --girdi: #c7cfd9; --yesil: #1e7b45; --kirmizi: #b42318; --odak: #2b5fd9; --uzerinde: #fff }
-[data-tema="koyu"] { --bg: #0f141b; --kart: #161d27; --yazi: #e6eaf0; --yazi2: #c3cbd6; --soluk: #95a1b2; --vurgu: #9bb5d9; --vurgu2: #b5c9e6; --cizgi: #263241; --girdi: #344457; --yesil: #5cc28a; --kirmizi: #f08a80; --odak: #8fb1ff; --uzerinde: #0f141b }
+/* Kilit-Pano öğretmen sayfası — "Kurumsal Canlı" (v2.4). Mehmet Karadeniz, 2026-2027. Yalnız görünüm; kimlikler ve akış aynı. */
+:root { --bg: #f3f5f9; --kart: #fff; --kart2: #f7f9fc; --yazi: #0f172a; --yazi2: #334155; --soluk: #556275; --bant: #1e3a5f; --vurgu: #1e3a5f; --mavi: #2563eb; --mavi2: #1d4ed8; --cizgi: #e2e7ee; --girdi: #c9d3df; --yesil: #15803d; --yesil-z: #e8f5ee; --kirmizi: #b91c1c; --kirmizi-z: #fdecea; --odak: #2563eb; --uzerinde: #fff; --civit-z: #eef0fe; --civit: #4f46e5 }
+[data-tema="koyu"] { --bg: #0e131b; --kart: #161e2a; --kart2: #1b2433; --yazi: #e7ecf3; --yazi2: #c3cdda; --soluk: #9aa7b8; --bant: #132338; --vurgu: #e7ecf3; --mavi: #3b82f6; --mavi2: #60a5fa; --cizgi: #263243; --girdi: #3a4a60; --yesil: #4ade80; --yesil-z: #132a1e; --kirmizi: #fca5a5; --kirmizi-z: #2a1618; --odak: #6ea0ff; --uzerinde: #0e131b; --civit-z: #23264a; --civit: #a5b4fc }
 * { box-sizing: border-box }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px }
-header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 8px 0 16px; background: #1f3a5f; color: #fff }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 6px 0 16px; background: var(--bant); color: #fff }
 header b { flex: 1; font-size: 17px; font-weight: 600; color: #fff }
-header small { font: 12px ui-monospace, Consolas, monospace; color: #b9c8da; margin-left: 6px; font-weight: 400 }
-header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #dbe4ee; border-radius: 6px; cursor: pointer }
-header button:hover { background: rgba(255,255,255,.12) }
-[data-tema="koyu"] header { background: #16263d }
-svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
-h2.bas { margin: 0 0 10px; font-size: 15px; color: var(--vurgu) }
-main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px }
-.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 6px; padding: 18px; margin-bottom: 14px }
+header small { font: 12px ui-monospace, Consolas, monospace; color: #a9bdd6; margin-left: 6px; font-weight: 400 }
+header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #dbe5f1; border-radius: 9px; cursor: pointer }
+header button:hover { background: rgba(255,255,255,.1) }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+main { max-width: 460px; margin: 0 auto; padding: 18px 16px 40px }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 18px; margin-bottom: 14px }
 label { display: block; font-weight: 500; font-size: 14px; color: var(--yazi2); margin-bottom: 6px }
-#pin { width: 100%; font-size: 24px; letter-spacing: 6px; padding: 12px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
+#pin { width: 100%; font-size: 24px; letter-spacing: 6px; padding: 12px; border-radius: 10px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
 .satir { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--soluk); font-size: 14px; font-weight: 400 }
-.ana, .ikinci { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: 6px; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer }
-.ana { margin-top: 14px; border: 1px solid var(--vurgu); background: var(--vurgu); color: var(--uzerinde) }
-.ana:hover { background: var(--vurgu2); border-color: var(--vurgu2) }
-.ikinci { margin-top: 10px; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi) }
-.ikinci:hover { border-color: var(--girdi) }
+.ana, .ikinci { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer }
+.ana { margin-top: 14px; border: 1px solid var(--mavi); background: var(--mavi); color: #fff }
+.ana:hover { background: var(--mavi2); border-color: var(--mavi2) }
+.ikinci { margin-top: 10px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); font-weight: 500 }
+.ikinci:hover { background: var(--kart2) }
+.merhaba { display: flex; align-items: center; gap: 12px; margin-bottom: 10px }
+.merhaba small { display: block; font-size: 13px; color: var(--soluk) }
+.merhaba b { display: block; font-size: 20px; font-weight: 600; line-height: 1.25 }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: #0284c7; color: #fff; font-size: 17px; font-weight: 700; flex: none }
+.durum-cip { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--kart); border: 1px solid var(--cizgi); color: var(--soluk); font-size: 14px }
+.durum-cip.kayitli { background: var(--yesil-z); border-color: transparent; color: var(--yesil) }
+.qr-dev { flex-direction: column; gap: 6px; min-height: 128px; margin-top: 16px; border-radius: 18px; border: 0; background: var(--bant); box-shadow: 0 10px 24px rgba(30,58,95,.25) }
+[data-tema="koyu"] .qr-dev { background: #24406a }
+.qr-dev:hover { background: #29507d }
+.qr-dev svg.i { width: 40px; height: 40px }
+.qr-dev b { font-size: 20px; font-weight: 600 }
+.qr-dev small { font-size: 13px; font-weight: 400; color: #b9c9dd }
+.kod-kart { margin-top: 16px; padding: 14px }
+.kod-kart > b { display: block; font-size: 15px; font-weight: 600 }
+.kod-kart label { font-weight: 400; color: var(--soluk); font-size: 13.5px; margin: 2px 0 10px }
+.kod-satir { display: flex; gap: 8px }
+.kod-satir .ikinci { margin: 0; width: auto; padding: 0 18px; flex: none }
+.adimlar { padding: 2px 4px; display: flex; flex-direction: column; gap: 10px }
+.adimlar > b { font-size: 12.5px; letter-spacing: .04em; color: var(--soluk) }
+.adimlar p { display: flex; gap: 12px; margin: 0; font-size: 14px; color: var(--yazi2); line-height: 1.45 }
+.adimlar p span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--civit-z); color: var(--civit); font-size: 12.5px; font-weight: 700; flex: none }
 #kod { font: 600 52px/1.1 ui-monospace, Consolas, monospace; letter-spacing: 6px; text-align: center; margin: 8px 0 }
 .ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
 .hata { color: var(--kirmizi); text-align: center; margin: 0 }
 [hidden] { display: none !important }
-input[type=text] { width: 100%; font-size: 17px; padding: 12px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi) }
+input[type=text] { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi) }
 input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color: var(--odak) }
 .buyuk { font-size: 22px; font-weight: 600; text-align: center; margin: 4px 0 }
 .tamam { color: var(--yesil) }
 #kisa-kod::placeholder { color: var(--girdi) }
-#kisa-kod { width: 100%; margin-top: 8px; font: 600 28px ui-monospace, Consolas, monospace; letter-spacing: 8px; padding: 10px; border-radius: 6px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
+#kisa-kod { flex: 1; min-width: 0; width: 100%; height: 50px; font: 600 22px ui-monospace, Consolas, monospace; letter-spacing: 4px; padding: 8px; border-radius: 10px; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); text-align: center }
 .ayrac { display: flex; align-items: center; gap: 10px; margin: 20px 0 6px; color: var(--soluk); font-size: 13px }
 .ayrac::before, .ayrac::after { content: ""; flex: 1; height: 1px; background: var(--cizgi) }
 #iz { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em }
 #tarayici { position: fixed; inset: 0; z-index: 9; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px }
 #tarayici video { width: 100%; max-width: 480px; max-height: 70vh; object-fit: cover }
 #tarayici p { color: #fff; margin: 0 }
-#tarayici button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: #fff; color: #000; font: inherit; font-size: 16px; font-weight: 500 }
+#tarayici button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #fff; color: #000; font: inherit; font-size: 16px; font-weight: 500 }
 .sure-sec { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 2px }
-.sure-sec button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi); font-family: inherit; font-size: 30px; font-weight: 600; line-height: 1; cursor: pointer }
+.sure-sec button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--girdi); background: var(--kart); color: var(--yazi); font-family: inherit; font-size: 30px; font-weight: 600; line-height: 1; cursor: pointer }
 #sure-dk { min-width: 110px; text-align: center; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums }
-.ana.dev { min-height: 72px; font-size: 24px; font-weight: 700; letter-spacing: .5px }
+.ana.dev { min-height: 72px; font-size: 24px; font-weight: 700; letter-spacing: .5px; border-radius: 16px }
 .kalan { text-align: center; margin: 8px 0 4px }
-.kalan span { display: block; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums }
+.kalan span { display: block; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--yesil) }
 .kalan small { color: var(--soluk) }
 .ikili { display: flex; gap: 10px } .ikili button { flex: 1; min-height: 60px; font-size: 17px }
-.kirmizi { color: var(--kirmizi) !important; border-color: var(--kirmizi) !important }
-.imza { text-align: center; font-size: 11px; letter-spacing: .5px; line-height: 1.55; color: var(--soluk); margin-top: 24px }
+.kirmizi { color: var(--kirmizi) !important; border-color: var(--kirmizi) !important; background: var(--kirmizi-z) !important }
+.imza { text-align: center; font-size: 11.5px; line-height: 1.6; color: var(--soluk); margin-top: 28px }
 .imza b { font-size: 12.5px }
 </style>
 </head>
 <body>
-<header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz" aria-label="Gece / gündüz modu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></button><button id="paylas" type="button" title="Paylaş" aria-label="Paylaş"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button></header>
+<header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz" aria-label="Gece / gündüz modu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></button><button id="paylas" type="button" title="Paylaş" aria-label="Paylaş"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button></header>
 <main>
-  <div id="ana-ekran" class="kart" hidden>
-    <p class="ipucu" id="ana-kim"></p>
-    <button id="qr-ac" class="ana" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg>QR okut</button>
-    <p class="ayrac">ya da</p>
-    <label for="kisa-kod" style="text-align:center;font-weight:400;color:var(--soluk)">Kamera okumuyorsa tahtada QR'ın altındaki 6 haneli kodu yazın</label>
-    <input id="kisa-kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
-    <button id="kisa-ac" class="ikinci" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10"/></svg>Kodla aç</button>
+  <div id="ana-ekran" hidden>
+    <div id="ana-merhaba" class="merhaba" hidden><span class="avatar" id="ana-harf" aria-hidden="true"></span><div><small>Merhaba</small><b id="ana-ad"></b></div></div>
+    <p class="durum-cip" id="ana-kim"></p>
+    <button id="qr-ac" class="ana qr-dev" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg><b>Tahtadaki QR'ı okut</b><small>Tahta 1–3 saniyede açılır</small></button>
+    <div class="kart kod-kart">
+      <b>Kamera okumuyor mu?</b>
+      <label for="kisa-kod">QR'ın altındaki 6 haneli kodu yazın.</label>
+      <div class="kod-satir"><input id="kisa-kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
+      <button id="kisa-ac" class="ikinci" type="button">Kodla aç</button></div>
+    </div>
+    <div class="adimlar">
+      <b>NASIL ÇALIŞIR</b>
+      <p><span>1</span><span>Tahtanın sağ altındaki öğretmen alanına dokunun, QR'ı okutun.</span></p>
+      <p><span>2</span><span>Süreyi seçin (40 dk hazır) ve <b>Aç</b>'a basın. Süre bitmeden 5 dk önce tahta uyarır.</span></p>
+      <p><span>3</span><span>Erken kalkacaksanız buradan <b>Kilitle</b>'ye basın.</span></p>
+    </div>
   </div>
   <div id="kur-kutu" class="kart" hidden>
     <p class="ipucu" id="kur-ipucu">Her seferinde kolayca açmak için Kilit-Pano'yu ana ekrana ekleyin.</p>

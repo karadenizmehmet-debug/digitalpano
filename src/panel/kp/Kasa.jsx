@@ -14,7 +14,9 @@ export function Kasa({ onAc, say, ayar }) {
   const dlg = useDiyalog()
   const [var_, setVar] = useState(!!kasaOku())
   const [p1, setP1] = useState(''), [p2, setP2] = useState(''), [dosya, setDosya] = useState(''), [dosyaAd, setDosyaAd] = useState('')
-  const [yeni, setYeni] = useState(false), [hatirla, setHatirla] = useState(true), [acilisDeneme, setAcilisDeneme] = useState(() => !!(hatirlaOku() && kasaOku()))
+  const [yeniSecim, setYeni] = useState(null), [hatirla, setHatirla] = useState(true), [acilisDeneme, setAcilisDeneme] = useState(() => !!(hatirlaOku() && kasaOku()))
+  // İlk kurulumda (panelin anahtarı hiç yoksa) "Yeni anahtar oluştur" seçili gelir
+  const yeni = yeniSecim === null ? !ayar.panelAcik : yeniSecim
   const acildi = (k, p) => { hatirlaYaz(hatirla ? p : ''); onAc(k, p) }
   // Hatırlanan parolayla kendiliğinden aç
   useEffect(() => {
@@ -55,7 +57,7 @@ export function Kasa({ onAc, say, ayar }) {
   if (acilisDeneme) return <div className="kp-bekle">Panel anahtarı açılıyor…</div>
   if (var_) return (
     <div className="kp-kasa">
-      <span className="kp-kutu-ik" style={{ width: 48, height: 48, marginBottom: 12, background: 'var(--lac)', color: '#fff' }}><Ikon ad="anahtar" boy={24} /></span>
+      <span className="kp-kutu-ik"><Ikon ad="anahtar" boy={24} /></span>
       <h1>Panel anahtarı</h1>
       <p className="kp-ipucu">Tahtalara komut göndermek için bu cihazdaki anahtarı parolanızla açın.</p>
       <label className="kp-alan"><span>Parola</span><input type="password" value={p1} onChange={(e) => setP1(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ac()} autoFocus /></label>
@@ -66,7 +68,7 @@ export function Kasa({ onAc, say, ayar }) {
   const ilk = !ayar.panelAcik
   return (
     <div className="kp-kasa">
-      <span className="kp-kutu-ik" style={{ width: 48, height: 48, marginBottom: 12, background: 'var(--lac)', color: '#fff' }}><Ikon ad="anahtar" boy={24} /></span>
+      <span className="kp-kutu-ik"><Ikon ad="anahtar" boy={24} /></span>
       <h1>Panel anahtarı</h1>
       <p className="kp-ipucu">Bu cihazda henüz anahtar yok.</p>
       <div className="kp-seg" role="group" aria-label="Anahtar kaynağı">

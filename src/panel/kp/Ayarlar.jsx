@@ -15,16 +15,16 @@ function KilitEkrani({ ayar, say }) {
     return { ...a, ekran: { ...x, surum: (x.surum || 0) + 1, varsayilan: mod } }
   }).then(() => say('Kilit ekranı: ' + (mod === 'sade' ? 'sade' : 'pano') + '. Tahtalar bağlanınca uygulanır.'), (er) => say('Olmadı: ' + (er.code || er.message)))
   return (
-    <section className="kp-bolum"><h2><span className="kp-kutu-ik"><Ikon ad="tahta" boy={16} /></span>Kilit ekranı</h2>
-      <p className="kp-ipucu">Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
+    <section className="kp-bolum"><h2><span className="kp-kutu-ik civit"><Ikon ad="tahta" boy={16} /></span>Kilit ekranı</h2><div className="kp-yuzey ic">
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
       <div className="kp-seg" role="group" aria-label="Bütün tahtaların kilit ekranı">{[['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button type="button" key={m} aria-pressed={(e.varsayilan || 'pano') === m} onClick={() => sec(m)}>{ad}</button>)}</div>
       {!!ozelSayi && <p className="kp-ipucu" style={{ marginTop: 8 }}>{ozelSayi} tahtada özel ayar var (tahta ayrıntısından değiştirilir).</p>}
-    </section>)
+    </div></section>)
 }
 
 // QR / kodla açılışta tahtadaki varsayılan süre ve öğretmenin seçebileceği en uzun süre (bütün okullar).
 function Sureler({ ayar, say }) {
-  const s = ayar.sure || { varsayilan: 40, azami: 120 }
+  const s = { varsayilan: 40, azami: 120, ...(ayar.sure || {}) }
   const kp = String(s.kapanma || 0)
   const [v, setV] = useState(String(s.varsayilan)), [a, setA] = useState(String(s.azami)), [k, setK] = useState(kp)
   useEffect(() => { setV(String(s.varsayilan)); setA(String(s.azami)); setK(kp) }, [s.varsayilan, s.azami, kp])
@@ -37,18 +37,18 @@ function Sureler({ ayar, say }) {
   }
   const degisti = String(s.varsayilan) !== v || String(s.azami) !== a || kp !== String(k)
   return (
-    <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="saat" boy={16} /></span>Açık kalma süreleri</h2>
-      <p className="kp-ipucu">Öğretmen QR ya da kodla açınca tahta, QR'ın altında seçilen süre kadar açık kalır. USB ile açılan tahta bellek çekilince kilitlenir; yönetici şifresi süresiz açar.</p>
+    <section className="kp-bolum"><h2><span className="kp-kutu-ik camgobegi"><Ikon ad="saat" boy={16} /></span>Açık kalma süreleri</h2><div className="kp-yuzey ic">
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Öğretmen QR ya da kodla açınca tahta, QR'ın altında seçilen süre kadar açık kalır. USB ile açılan tahta bellek çekilince kilitlenir; yönetici şifresi süresiz açar.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Varsayılan (dk)</span><input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} /></label>
         <label className="kp-alan"><span>En uzun (dk)</span><input inputMode="numeric" value={a} onChange={(e) => setA(e.target.value)} /></label>
       </div>
-      <p className="kp-ipucu" style={{ marginTop: 12 }}>Kilitli kalan tahta bu süre boyunca açılmazsa kendiliğinden kapanır; her kilitlenişte süre baştan başlar ve tahtanın sağ altında geri sayım görünür. 0 yazarsanız kapanmaz.</p>
+      <p className="kp-ipucu" style={{ margin: '12px 0' }}>Kilitli kalan tahta bu süre boyunca açılmazsa kendiliğinden kapanır; her kilitlenişte süre baştan başlar ve tahtanın sağ altında geri sayım görünür. 0 yazarsanız kapanmaz.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Kilitliyken kapanma (dk)</span><input inputMode="numeric" value={k} onChange={(e) => setK(e.target.value)} /></label>
       </div>
       <button type="button" className={'kp-btn' + (degisti ? ' kp-btn-birincil' : '')} onClick={kaydet}>Süreleri kaydet</button>
-    </section>)
+    </div></section>)
 }
 
 function YoneticiSifre({ ayar, say }) {
@@ -67,7 +67,7 @@ function YoneticiSifre({ ayar, say }) {
         <label className="kp-alan"><span>{ayar.yonetici ? 'Yeni şifre' : 'Şifre'} (10–12 rakam)</span><input inputMode="numeric" type="password" autoComplete="new-password" value={s1} onChange={(e) => setS1(e.target.value)} /></label>
         <label className="kp-alan"><span>Tekrar</span><input inputMode="numeric" type="password" autoComplete="new-password" value={s2} onChange={(e) => setS2(e.target.value)} /></label>
       </div>
-      <button type="button" className="kp-btn" onClick={kaydet}>Şifreyi kaydet</button>
+      <button type="button" className={'kp-btn' + (s1 && s2 ? ' kp-btn-birincil' : '')} onClick={kaydet}>Şifreyi kaydet</button>
     </div>)
 }
 

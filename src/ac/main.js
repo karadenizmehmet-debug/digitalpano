@@ -7,7 +7,7 @@ import { adresCoz, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestore
 import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.3.1'
+const SURUM = 'v2.4'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -197,7 +197,12 @@ async function davetIsle(k, kod) {
 function anaEkran(k) {
   goster('ana-ekran')
   const kayitli = Object.keys(k.okullar).map((o) => k.okullar[o]).filter((o) => o.durum === 'onayli')
-  $('ana-kim').textContent = kayitli.length ? 'Kayıtlı: ' + kayitli.map((o) => o.ad).join(', ') : 'Bu telefon henüz kayıtlı değil. Tahtadaki QR\'ı okutun ya da davet bağlantınızı açın.'
+  const ad = kayitli.length ? kayitli[0].ad || '' : ''
+  $('ana-merhaba').hidden = !ad
+  $('ana-ad').textContent = ad
+  $('ana-harf').textContent = ad.trim().split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr')
+  $('ana-kim').className = 'durum-cip' + (kayitli.length ? ' kayitli' : '')
+  $('ana-kim').textContent = kayitli.length ? (kayitli.length > 1 ? kayitli.length + ' okul için kayıtlı' : 'Bu telefon kayıtlı, tahtaları açabilir') : 'Bu telefon henüz kayıtlı değil. Tahtadaki QR\'ı okutun ya da davet bağlantınızı açın.'
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
   $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }

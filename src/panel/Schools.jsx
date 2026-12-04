@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
+import { Ikon } from './Ikon.jsx'
 import { CFG_ID, createSchool, removeSchool, schoolUrl } from '../lib/firebase.js'
 import { cfgIdOf, slugify, validSlug } from '../lib/okul.js'
 
@@ -6,6 +8,7 @@ const copyText = async (t, say) => { try { await navigator.clipboard.writeText(t
 
 // Yalnızca yönetici: okul ekle / aç / sil. Yeni okul seçilen okulun ayarlarını kopyalar, yalnızca adı değişir.
 export function SchoolsEditor({ schools, say }) {
+  const dlg = useDiyalog()
   const [ad, setAd] = useState(''), [yol, setYol] = useState(''), [elle, setElle] = useState(false)
   const [src, setSrc] = useState(CFG_ID), [busy, setBusy] = useState(false)
   const y = elle ? yol : slugify(ad)
@@ -18,8 +21,10 @@ export function SchoolsEditor({ schools, say }) {
     setBusy(false)
   }
   const del = async (s) => {
-    if (!confirm('"' + s.ad + '" silinsin mi?\n\nBu okulun bütün pano ayarları silinir ve geri alınamaz. Okulda açık olan pano boş kalır.')) return
-    if (prompt('Onaylamak için okulun adresini yazın: ' + s.yol) !== s.yol) { say('Silme iptal edildi.'); return }
+    if (!(await dlg.onay({ baslik: '"' + s.ad + '" silinsin mi?', metin: 'Bu okulun bütün pano ayarları silinir ve geri alınamaz. Okulda açık olan pano boş kalır.', tamam: 'Devam', tehlike: true }))) return
+    const yaz = await dlg.sor({ baslik: 'Silmeyi onaylayın', etiket: 'Okulun adresini yazın: ' + s.yol, tamam: 'Okulu sil', tehlike: true })
+    if (yaz === null) return
+    if (String(yaz).trim() !== s.yol) { say('Adres uymadı; silme iptal edildi.'); return }
     try { await removeSchool(s.id); say('Okul silindi.') } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
   }
   return (
@@ -32,15 +37,15 @@ export function SchoolsEditor({ schools, say }) {
             <b>{s.ad}{s.id === CFG_ID ? ' · şu an açık' : ''}</b>
             <small>{u.replace(/^https?:\/\//, '')}</small>
             <div className="p-btns">
-              <a className="p-btn" href={u} target="_blank" rel="noopener">📺 Pano</a>
-              {s.id !== CFG_ID && <a className="p-btn" href={u + '#/panel'}>⚙️ Paneline geç</a>}
-              <button onClick={() => copyText(u, say)}>🔗 Adresi kopyala</button>
+              <a className="p-btn" href={u} target="_blank" rel="noopener">Pano</a>
+              {s.id !== CFG_ID && <a className="p-btn" href={u + '#/panel'}>Paneline geç</a>}
+              <button onClick={() => copyText(u, say)}>Adresi kopyala</button>
               {s.yol && s.id !== CFG_ID && <button className="p-danger" onClick={() => del(s)}>Sil</button>}
             </div>
           </div>)
       })}
       <div className="p-card p-pad">
-        <div className="p-h">➕ Yeni okul ekle</div>
+        <div className="p-h">Yeni okul ekle</div>
         <div className="p-fld"><label>Okul adı</label><input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="ör. Karahüyük Ali Akkanat Ortaokulu" /></div>
         <div className="p-fld"><label>Adres</label>
           <input value={y} onChange={(e) => { setElle(true); setYol(e.target.value.toLowerCase()) }} placeholder="ör. karahuyuk" />

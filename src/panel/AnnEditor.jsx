@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
+import { Ikon } from './Ikon.jsx'
 import { DUR, endOf, isoD, trD } from './common.jsx'
 import { DurBar } from './Slides.jsx'
 
 export function AnnEditor({ draft, set }) {
+  const dlg = useDiyalog()
   const L = Array.isArray(draft.anns) ? draft.anns : String(draft.ticker || '').split('\n').filter((l) => l.trim()).map((l) => { const i = l.lastIndexOf('|'); return i < 0 ? { t: l.trim(), d: 0 } : { t: l.slice(0, i).trim(), d: 0, r: l.slice(i + 1).trim() } })
   const [nt, setNt] = useState(''), [nd, setNd] = useState(7), [op, setOp] = useState(-1)
   const put = (a) => set({ anns: a })
   const upd = (i, p) => put(L.map((x, k) => (k === i ? { ...x, ...p } : x)))
   return (
     <div className="p-card p-pad">
-      <div className="p-h">📢 Duyurular (alttaki kayan yazı)</div>
+      <div className="p-h">Duyurular (alttaki kayan yazı)</div>
       <div className="p-fld"><label>Yeni duyuru</label>
         <textarea rows={2} value={nt} onChange={(e) => setNt(e.target.value)} placeholder="Duyuru metni" />
         <div className="p-slr" style={{ marginTop: 8 }}>
@@ -25,8 +28,8 @@ export function AnnEditor({ draft, set }) {
         return (
           <div key={i} className={'p-slc' + (dead ? ' dead' : '')}>
             <div className="p-slr" onClick={() => setOp(op === i ? -1 : i)} style={{ cursor: 'pointer' }}>
-              <span className="p-ttl"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.t || '(boş)'}</b><small style={{ color: dead ? '#b4232a' : '#5b6b7b' }}>{sum}</small></span>
-              <button className="p-danger" onClick={(ev) => { ev.stopPropagation(); if (confirm('Bu duyuru silinsin mi?')) put(L.filter((_, k) => k !== i)) }}>🗑</button>
+              <span className="p-ttl"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.t || '(boş)'}</b><small style={{ color: dead ? 'var(--kirmizi-y)' : 'var(--soluk)' }}>{sum}</small></span>
+              <button className="p-danger p-sil" aria-label="Duyuruyu sil" title="Sil" onClick={async (ev) => { ev.stopPropagation(); if (await dlg.onay({ baslik: 'Bu duyuru silinsin mi?', metin: x.t || '', tamam: 'Sil', tehlike: true })) put(L.filter((_, k) => k !== i)) }}><Ikon ad="cop" boy={18} /></button>
               <span>{op === i ? '▴' : '▾'}</span>
             </div>
             {op === i && <>

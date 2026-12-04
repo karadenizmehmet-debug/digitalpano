@@ -30,7 +30,7 @@ export function BellEditor({ value, set }) {
               </div>
             </div>
             {br !== null && <div className={'p-bb' + (br < 0 ? ' p-bad' : '')}>
-              {br >= LUNCH_MIN ? '🍽️ Öğle arası' : '☕ Teneffüs'}
+              {br >= LUNCH_MIN ? 'Öğle arası' : 'Teneffüs'}
               <NumIn className="p-gap" inputMode="numeric" value={Math.max(0, br)} onChange={(e) => put(setGap(L, i, Math.max(0, Math.min(240, +e.target.value || 0))))} /> dk
               {br < 0 ? ' ⚠ çakışıyor' : ''}
             </div>}
@@ -50,7 +50,7 @@ export function BellEditor({ value, set }) {
         <div className="p-btns"><button className="p-pri" onClick={add}>+ Sonraki dersi ekle</button></div>
         <div className="p-g2">
           <div className="p-fld"><label>Toplam ders sayısı</label><NumIn inputMode="numeric" value={cnt} onChange={(e) => setCnt(Math.max(1, Math.min(14, +e.target.value || 1)))} /></div>
-          <div className="p-fld"><label>&nbsp;</label>{!ask ? <button onClick={() => (L.length ? setAsk(true) : make())}>⚡ Hepsini oluştur</button> : null}</div>
+          <div className="p-fld"><label>&nbsp;</label>{!ask ? <button onClick={() => (L.length ? setAsk(true) : make())}>Hepsini oluştur</button> : null}</div>
         </div>
         {ask && <div className="p-btns"><button className="p-danger" onClick={make}>Evet, mevcut {L.length} dersin yerine {cnt} ders oluştur</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
         <small>Eklenen derslerin saatini, adını ve aradaki teneffüs sürelerini yukarıdan tek tek değiştirebilirsiniz. Bir teneffüsü değiştirince sonraki dersler de kayar.</small>

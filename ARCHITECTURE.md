@@ -32,6 +32,7 @@ Bu belge, yeni bir şey eklerken mevcut olanı bozmamak için hangi dosyaya doku
 - `Tahtalar.jsx` – Kilit-Pano (yalnız yönetici): kabuk, tahta bağlantıları (`TahtaBag`), tahta tablosu, Tahta ekle / QR okuyucu
 - `kp/` – Kilit-Pano parçaları: `ortak.jsx` (diyalog, bildirim, süreli Aç düğmesi, durum yardımcıları), `yardim.js` (kasa/USB yardımcıları), `Detay.jsx`, `Ogretmenler.jsx`, `Usb.jsx`, `Ayarlar.jsx`, `Kasa.jsx`
 - `kilitpano.css` – Kilit-Pano görünümü; yalnız `.kp-app` altında geçerli, `panel.css`'e (Pano paneline) dokunmaz. `prompt`/`confirm` yerine `useDiyalog()` kullanılır.
+- `tema.css` – panelin ortak tasarım dili (v2.9 "Kurumsal Canlı"): renk değişkenleri, gerçek gece modu (`html.p-dark` değişkenleri; ters çevirme filtresi yok), ortak parçalar (`.kp-ui`: üst bant, düğme, diyalog, bildirim, menü). Pano paneli ve Kilit-Pano aynı üst bandı (`UstBant`, `kp/ortak.jsx`) ve aynı diyaloğu kullanır. Renk kuralı: yeşil/amber/kırmızı yalnız tahta durumu; bölüm simgeleri çivit/gök/mor/arduvaz.
 
 ## Veri
 Firestore `config/pano` belgesi tek kaynaktır; görseller `images/{id}`. Yazma yalnızca sahip hesaba açıktır (`firestore.rules`). Panelde değişiklikler `draft` içinde birikir, **Yayınla** ile yazılır.

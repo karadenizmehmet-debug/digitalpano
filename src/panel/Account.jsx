@@ -12,14 +12,18 @@ export function AlertEditor({ al, set, draft }) {
       </div>
       <div className="p-alform">
       <p className="p-hint">Açtığınız anda pano tam ekran acil duyuruya geçer (her şeyin üstünde görünür). Yayınla'dan sonra panoya yansır.</p>
-      <div className="p-fld"><label>Simge</label>
+      <div className={'p-al-durum' + (a.on ? ' acik' : '')}>
+        <span><b>{a.on ? 'Acil duyuru açık' : 'Acil duyuru kapalı'}</b><small>Durum: {alertStatus(a)}</small></span>
+        <button className={a.on ? 'p-danger' : 'p-pri'} onClick={() => up({ on: !a.on, pend: a.on ? 0 : 1 })}>{a.on ? 'Kapat' : 'Aç'}</button>
+      </div>
+      <div className="p-fld"><label>Başlık</label><input value={a.title} onChange={(e) => up({ title: e.target.value })} /></div>
+      <div className="p-fld"><label>Duyuru metni</label><textarea rows={4} value={a.text} onChange={(e) => up({ text: e.target.value })} /></div>
+      <details className="p-adv p-al-ico"><summary>Simge: <span className="p-al-secili">{a.ic || 'yok'}</span> · değiştir</summary>
         <div className="p-ico">
           <button className={!a.ic ? 'p-on' : ''} onClick={() => up({ ic: '' })}>Yok</button>
           {ALI.map((x) => <button key={x} className={a.ic === x ? 'p-on' : ''} onClick={() => up({ ic: x })}>{x}</button>)}
         </div>
-      </div>
-      <div className="p-fld"><label>Başlık</label><input value={a.title} onChange={(e) => up({ title: e.target.value })} /></div>
-      <div className="p-fld"><label>Duyuru metni</label><textarea rows={4} value={a.text} onChange={(e) => up({ text: e.target.value })} /></div>
+      </details>
       <div className="p-pos">
         <div className="p-fld"><label>Simge %</label><NumIn value={a.is || 100} onChange={(e) => up({ is: +e.target.value })} /></div>
         <div className="p-fld"><label>Yazı %</label><NumIn value={a.fs || 100} onChange={(e) => up({ fs: +e.target.value })} /></div>
@@ -31,12 +35,7 @@ export function AlertEditor({ al, set, draft }) {
         <select value={a.from ? 'z' : 'h'} onChange={(e) => up({ from: e.target.value === 'h' ? '' : isoLocal(new Date(Date.now() + 36e5)) })}><option value="h">Hemen (Yayınla'ya basınca)</option><option value="z">Belirli tarih ve saatte</option></select>
         {a.from ? <input type="datetime-local" value={a.from} onChange={(e) => up({ from: e.target.value })} style={{ marginTop: 8 }} /> : null}
       </div>
-      <small>Süre 0 ise siz kapatana kadar açık kalır. Durum: <b>{alertStatus(a)}</b></small>
-      <div className="p-btns">
-        <button className={a.on ? 'p-danger' : 'p-pri'} onClick={() => up({ on: !a.on, pend: a.on ? 0 : 1 })}>
-          {a.on ? 'Acil duyuruyu kapat' : 'Acil duyuruyu AÇ'}
-        </button>
-      </div>
+      <small>Süre 0 ise siz kapatana kadar açık kalır. Açtıktan sonra Yayınla'ya basın.</small>
       </div>
     </div>
   )

@@ -12,6 +12,9 @@ export const COND = { sun: 'Güneşli', partly: 'Parçalı bulutlu', cloud: 'Bul
 
 export const ICO = { word: '🔤', task: '🎯', history: '📜', schedule: '🗓️', clock: '🕒', text: '📝', table: '📋', slides: '🖼️', bell: '🔔', weather: '🌤️', duty: '🧑‍🏫', days: '📅', news: '📰', menu: '🍽️', bday: '🎂', cnt: '⏳', cd: '🗓️', pray: '🕌', quote: '💬' }
 
+// Modül simgeleri (çizgi simge adları, Ikon.jsx)
+export const MOD_IKON = { word: 'harf', task: 'hedef', history: 'kitap', schedule: 'takvim', clock: 'saat', text: 'yazi', table: 'tablo', slides: 'resim', bell: 'zil', weather: 'hava', duty: 'kisi', days: 'takvim', news: 'manset', menu: 'yemek', bday: 'pasta', cnt: 'kum', cd: 'takvim', pray: 'cami', quote: 'mesaj' }
+
 export const TONES = { r: 'Kırmızı', b: 'Mavi', g: 'Yeşil', o: 'Turuncu', p: 'Mor', k: 'Siyah' }
 
 // Görseli küçültüp JPEG'e çevirir (Firestore belgesi 1 MB'ı geçmesin)

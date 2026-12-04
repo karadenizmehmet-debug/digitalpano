@@ -8,7 +8,7 @@ import { esitlemeler, ekranAyari, kurulumBilgisiCoz } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { iptalBirlesik, kalanYazi, acanYazi } from '../tahta/usb.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
-import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, useDiyalog } from './kp/ortak.jsx'
+import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
@@ -53,29 +53,32 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz }) {
   return null
 }
 
-// Tablo satırı: dokununca ayrıntı; sağdaki düğme tek dokunuşla kilitler / 40 dk açar (oktan başka süre). Seçim modunda işaret kutusu.
-function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, aktif }) {
-  const db = durumBilgi(d), ks = kalanSn(d)
-  const acan = db.tur === 'acik' && d.acan ? acanYazi(d.acan, t.okul, adlar, usbler) : ''
-  const mob = db.tur === 'acik' ? 'Açık · ' + kalanYazi(ks) + (acan ? ' · ' + acan : '')
-    : (db.tur === 'yok' || db.tur === 'baglaniyor') && d.alindi ? db.ad + ' · son durum ' + onceYazi(d.alindi) : db.ad
+// Tablo satırı: dokununca ayrıntı; sağdaki sabit genişlikte düğme tek dokunuşla kilitler / 40 dk açar (oktan başka süre),
+// bağlantısız tahtada beklemeden yeniden dener. Seçim modunda işaret kutusu. v2.9: tek durum simgesi, açan kişi kesilmez.
+function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene, aktif }) {
+  const db = durumBilgi(d), ks = kalanSn(d), acik = db.tur === 'acik'
+  const acan = acik && d.acan ? acanYazi(d.acan, t.okul, adlar, usbler) : ''
+  const kisaKalan = acik ? kalanYazi(ks).replace(' kaldı', '') : ''
+  const mob = acik ? (acan || 'Açık')
+    : (db.tur === 'yok' || db.tur === 'baglaniyor') && d.alindi ? db.ad + ' · ' + onceYazi(d.alindi) : db.ad
   const tikla = () => (secim ? sec(t.id, !secili) : detay(t.id))
   const dur = (e) => e.stopPropagation()
   return (
     <tr className={(secili ? 'secili' : '') + (aktif ? ' aktif' : '')} onClick={tikla}>
       <td className="kp-c-sec" onClick={dur}><label><input type="checkbox" checked={secili} onChange={(e) => sec(t.id, e.target.checked)} aria-label={t.ad + ' tahtasını seç'} /></label></td>
-      <td><div className="kp-ad-hucre"><span className={'kp-kutu-ik ' + db.tur}><Ikon ad={db.tur === 'acik' ? 'kilitAcik' : db.tur === 'kilitli' || db.tur === 'bekliyor' ? 'kilit' : 'tahta'} boy={18} /></span>
-        <span><button type="button" className="kp-ad-btn" onClick={(e) => { dur(e); tikla() }}>{t.ad}</button><small className={'kp-mob ' + db.tur}>{mob}</small></span></div></td>
-      <td className="kp-k"><span className={'kp-durum kp-d-' + db.tur}><i />{db.ad}</span></td>
-      <td className="kp-k kp-mono">{db.tur === 'acik' ? kalanYazi(ks).replace(' kaldı', '') : '—'}</td>
+      <td><div className="kp-ad-hucre"><span className={'kp-tahta-ik ' + db.tur}><Ikon ad={DURUM_IKON[db.tur]} boy={18} /></span>
+        <span><button type="button" className="kp-ad-btn" onClick={(e) => { dur(e); tikla() }}>{t.ad}{kisaKalan && <span className="kp-ad-sure">{kisaKalan}</span>}</button><small className={'kp-mob ' + db.tur}>{mob}</small></span></div></td>
+      <td className="kp-k"><span className={'kp-durum kp-d-' + db.tur}>{db.ad}</span></td>
+      <td className="kp-k" style={acik ? { fontWeight: 600, color: 'var(--yesil-y)' } : { color: 'var(--silik)' }}>{acik ? kisaKalan : '—'}</td>
       <td className="kp-k kp-k-ek">{acan || <span className="kp-soluk">—</span>}</td>
-      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (d.alindi ? onceYazi(d.alindi) : '—')}</td>
+      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (d.alindi ? 'son durum ' + onceYazi(d.alindi) : '—')}</td>
       <td className="kp-k kp-k-ek kp-mono kp-soluk">{d.surum ? 'v' + d.surum : '—'}</td>
-      <td className="kp-c-eylem sag" onClick={dur}>
-        {!bagli(d) ? <button type="button" className="kp-btn kp-btn-sade" onClick={() => detay(t.id)}>Ayrıntı</button>
-          : db.tur === 'kilitli' ? <AcDugmesi ac={(dk) => hizli(t, 'ac', dk)} />
-            : <button type="button" className="kp-btn" onClick={() => hizli(t, 'kilitle')}><Ikon ad="kilit" boy={17} />Kilitle</button>}
-      </td>
+      <td className="kp-c-eylem sag" onClick={dur}><span className="kp-eylem-kutu">
+        {db.tur === 'baglaniyor' ? <span className="kp-bekliyor">bekleniyor</span>
+          : db.tur === 'yok' ? <button type="button" className="kp-btn kp-btn-dene" onClick={() => dene(t)}><Ikon ad="yenile" boy={17} />Dene</button>
+            : db.tur === 'kilitli' ? <AcDugmesi birincil ac={(dk) => hizli(t, 'ac', dk)} />
+              : <button type="button" className="kp-btn" onClick={() => hizli(t, 'kilitle')}><Ikon ad="kilit" boy={17} />Kilitle</button>}
+      </span></td>
     </tr>)
 }
 
@@ -180,16 +183,16 @@ function QrOkuyucu({ bulundu, kapat }) {
 }
 
 const SEKMELER = [['tahta', 'tahta', 'Tahtalar'], ['ogretmen', 'kisiler', 'Öğretmenler'], ['usb', 'usb', 'USB'], ['ayar', 'ayar', 'Ayarlar']]
-const FILTRELER = [['tumu', 'Tümü'], ['acik', 'Açık'], ['kilitli', 'Kilitli'], ['yok', 'Bağlantı yok']]
+const FILTRELER = [['tumu', 'Tümü', 'tahta'], ['acik', 'Açık', 'kilitAcik'], ['kilitli', 'Kilitli', 'kilit'], ['yok', 'Bağlantısız', 'baglantiYok']]
 const filtreUyar = (f, tur) => f === 'tumu' || (f === 'acik' ? tur === 'acik' : f === 'kilitli' ? (tur === 'kilitli' || tur === 'bekliyor') : (tur === 'yok' || tur === 'baglaniyor'))
 
-function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis }) {
+function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis, kullanici }) {
   const dlg = useDiyalog()
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
   const [liste, setListe] = useState(null), [ayar, setAyar] = useState({}), [basvurular, setBasvurular] = useState([])
   const [okul, setOkul] = useState((schools[0] && schools[0].id) || 'pano')
   const baglar = useRef({})
-  const [secili, setSecili] = useState({}), [secim, setSecim] = useState(false), [filtre, setFiltre] = useState('tumu'), [ekle, setEkle] = useState(false)
+  const [secili, setSecili] = useState({}), [secim, setSecim] = useState(false), [filtre, setFiltre] = useState('tumu'), [ekle, setEkle] = useState(false), [ara, setAra] = useState('')
   const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0), [yenileTur, setYenileTur] = useState(0)
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
@@ -202,15 +205,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     return () => { document.removeEventListener('visibilitychange', dene); window.removeEventListener('online', dene) }
   }, [])
 
-  const ust = (
-    <header className="kp-bas">
-      <div className="kp-marka"><b>Kilit-Pano</b><small>{surum}</small></div>
-      <button type="button" className="kp-ikonbtn" onClick={temaDegistir} aria-label={dark ? 'Gündüz moduna geç' : 'Gece moduna geç'} title={dark ? 'Gündüz modu' : 'Gece modu'}><Ikon ad={dark ? 'gunes' : 'ay'} boy={20} /></button>
-      <button type="button" className="kp-ikonbtn" onClick={paylas} aria-label="Uygulamayı paylaş" title="Paylaş"><Ikon ad="paylas" boy={20} /></button>
-      <button type="button" className="kp-ikonbtn kp-yalniz-ikon" onClick={panoyaGec} aria-label="Pano paneline geç" title="Pano paneline geç"><Ikon ad="tv" boy={20} /></button>
-      <button type="button" className="kp-btn kp-btn-sade kp-etiketli" onClick={panoyaGec}><Ikon ad="tv" boy={18} />Pano</button>
-      <button type="button" className="kp-ikonbtn" onClick={cikis} aria-label="Çıkış yap" title="Çıkış"><Ikon ad="cikis" boy={20} /></button>
-    </header>)
+  const ust = <UstBant marka="Kilit-Pano" surum={surum} bolum="tahtalar" bolumSec={(b) => b === 'pano' && panoyaGec()} dark={dark} temaDegistir={temaDegistir} paylas={paylas}
+    kullanici={kullanici} menu={[{ ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: cikis }]} />
   const bildirim = <Bildirim msg={msg} kapat={() => say('')} />
   if (!kasa) return <>{ust}<main className="kp-govde"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></main>{bildirim}</>
 
@@ -240,6 +236,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       secenekler: SURELER.map(([d, a]) => ({ deger: d, ad: a, alt: d ? undefined : 'Elle kilitlenene kadar açık kalır' })) })
     if (dk !== null) herkese('ac', acmaVerisi(dk), hedef)
   }
+  const dene = (t) => { const k = baglar.current[t.id]; if (k) { k.yenidenDene(); say(t.ad + ': yeniden deneniyor…') } }
+  const okulDegistir = async () => { const o = await okulSor(dlg, schools, okul); if (o !== null && o !== okul) { setOkul(o); setSecili({}); setDetayId(null) } }
   const sec = (id, v) => setSecili((x) => ({ ...x, [id]: v }))
   const detay = detayId && tumu.find((t) => t.id === detayId)
   const detayAc = (id) => { setDetayId(id); if (window.innerWidth < 1200) window.scrollTo(0, 0) }
@@ -254,30 +252,35 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   }
   const turler = buOkul.map((t) => durumBilgi(dur(t.id)).tur)
   const sayi = (f) => turler.filter((x) => filtreUyar(f, x)).length
-  const gorunen = buOkul.filter((t, i) => filtreUyar(filtre, turler[i]))
+  const aranan = ara.trim().toLocaleLowerCase('tr')
+  const gorunen = buOkul.filter((t, i) => filtreUyar(filtre, turler[i]) && (!aranan || String(t.ad || '').toLocaleLowerCase('tr').indexOf(aranan) >= 0))
   const hepsiSecili = gorunen.length > 0 && gorunen.every((t) => secili[t.id])
 
   return (
     <>
       {ust}
       {tumu.map((t, i) => <TahtaBag key={t.id + ':' + yenileTur} t={t} sira={i} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
-      <div className="kp-cerceve">
+      <div className={'kp-cerceve' + (secililer.length && sekme === 'tahta' ? ' cubuklu' : '')}>
         <nav className="kp-nav" role="tablist" aria-label="Kilit-Pano bölümleri" onKeyDown={sekmeTus}>
           {SEKMELER.map(([k, i, l]) => (
             <button type="button" key={k} role="tab" data-sekme={k} aria-selected={sekme === k} tabIndex={sekme === k ? 0 : -1} onClick={() => sekmeSec(k)}>
-              <Ikon ad={i} boy={22} /><span>{l}</span>
+              <span className="kp-nav-ik"><Ikon ad={i} boy={20} /></span><span>{l}</span>
+              {k === 'tahta' && <span className="kp-nav-sayi">{buOkul.length}</span>}
               {k === 'ogretmen' && bekleyenSayi ? <span className="kp-rozet" aria-label={bekleyenSayi + ' onay bekliyor'}>{bekleyenSayi}</span> : null}
             </button>))}
+          <p className="kp-nav-bilgi"><b>Panel anahtarı açık</b>Tahtalara bu cihazdan komut gönderilebilir.</p>
         </nav>
-        <main className={'kp-govde' + (secililer.length && sekme === 'tahta' ? ' cubuklu' : '')} role="tabpanel">
-          <div className="kp-okul-satir">
-            <span className="kp-kutu-ik"><Ikon ad="okul" boy={22} /></span>
-            <div className="kp-okul-yz">
-            {schools.length > 1
-              ? <select className="kp-okul" aria-label="Okul" value={okul} onChange={(e) => { setOkul(e.target.value); setSecili({}); setDetayId(null) }}>{schools.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}</select>
-              : <h1 className="kp-okul">{okulAdi}</h1>}
-            <small>{buOkul.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen</small>
+        <main className="kp-govde" role="tabpanel">
+          <div className="kp-sayfa-bas">
+            <div style={{ flex: 1, minWidth: 240 }}>
+              {schools.length > 1
+                ? <button type="button" className="kp-okul-dugme" onClick={okulDegistir} aria-label={'Okul: ' + okulAdi + '. Değiştirmek için dokunun'}><span>{okulAdi}</span><Ikon ad="asagi" boy={20} /></button>
+                : <h1 className="kp-okul-dugme">{okulAdi}</h1>}
+              <span className="kp-sayfa-alt">{buOkul.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen{bekleyenSayi ? <> · <em>{bekleyenSayi} onay bekliyor</em></> : null}</span>
             </div>
+            {sekme === 'tahta' && !!buOkul.length && <span className="kp-bas-eylem kp-yalniz-genis">
+              <button type="button" className="kp-btn" onClick={() => { setDurumlar({}); setYenileTur((x) => x + 1) }}><Ikon ad="yenile" boy={18} />Yenile</button>
+              <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></span>}
           </div>
 
           {sekme === 'tahta' && <div className={'kp-ikili' + (detay ? ' detayli' : '')}>
@@ -290,14 +293,20 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></Bos>
               ) : <>
                 <div className="kp-serit" role="group" aria-label="Duruma göre süz">
-                  {FILTRELER.map(([f, ad]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}><b>{sayi(f)}</b><small>{ad}</small></button>)}
+                  {FILTRELER.map(([f, ad, ik]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}><span className="kp-serit-ik"><Ikon ad={ik} boy={20} /></span><span><b>{sayi(f)}</b><small>{ad}</small></span></button>)}
                 </div>
-                <div className="kp-arac">
-                  <button type="button" className="kp-btn kp-yalniz-mobil" aria-pressed={secim} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad="kutu" boy={18} />{secim ? 'Bitir' : 'Seç'}</button>
-                  <span className="kp-bosluk" />
-                  <button type="button" className="kp-btn" title="Bağlantıları yenile" onClick={() => { setDurumlar({}); setYenileTur((x) => x + 1) }}><Ikon ad="yenile" boy={18} />Yenile</button>
-                  <button type="button" className="kp-btn" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={18} />Hepsini kilitle</button>
-                  <button type="button" className="kp-btn" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={18} />Hepsini aç</button>
+                <div className="kp-toplu kp-yalniz-mobil">
+                  <button type="button" className="kp-btn kp-btn-koyu kp-btn-buyuk" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={20} />Hepsini kilitle</button>
+                  <button type="button" className="kp-btn kp-btn-buyuk" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={20} />Hepsini aç…</button>
+                </div>
+                <div className="kp-liste-bas">
+                  <b className="kp-yalniz-mobil">Tahtalar</b>
+                  <button type="button" className="kp-ikonbtn kp-yalniz-mobil" aria-pressed={secim} aria-label={secim ? 'Seçimi bitir' : 'Tahta seç'} title={secim ? 'Seçimi bitir' : 'Seç'} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad={secim ? 'kapat' : 'kutu'} boy={20} /></button>
+                  <button type="button" className="kp-ikonbtn kp-yalniz-mobil" aria-label="Bağlantıları yenile" title="Yenile" onClick={() => { setDurumlar({}); setYenileTur((x) => x + 1) }}><Ikon ad="yenile" boy={20} /></button>
+                  <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-yalniz-mobil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={20} />Ekle</button>
+                  <label className="kp-ara kp-yalniz-genis"><Ikon ad="ara" boy={18} /><input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Tahta ara" aria-label="Tahta ara" /></label>
+                  <button type="button" className="kp-btn kp-btn-koyu kp-yalniz-genis" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={18} />Hepsini kilitle</button>
+                  <button type="button" className="kp-btn kp-yalniz-genis kp-ac-ik" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={18} />Hepsini aç…</button>
                 </div>
                 <div className="kp-tablo-kap">
                   <table className={'kp-tablo kp-tahta-tablo' + (secim ? ' secimde' : '')}>
@@ -306,8 +315,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                       <th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k">Kalan</th><th className="kp-k kp-k-ek">Açan</th><th className="kp-k kp-k-ek">Bağlantı</th><th className="kp-k kp-k-ek">Sürüm</th><th className="sag">İşlem</th>
                     </tr></thead>
                     <tbody>
-                      {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} aktif={detayId === t.id} />)}
-                      {!gorunen.length && <tr><td colSpan={8} className="kp-soluk" style={{ padding: 20 }}>Bu filtrede tahta yok.</td></tr>}
+                      {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} aktif={detayId === t.id} />)}
+                      {!gorunen.length && <tr><td colSpan={8} className="kp-soluk" style={{ padding: 20 }}>{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -316,9 +325,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                     <b>{secililer.length} seçili</b>
                     <button type="button" className="kp-btn" onClick={() => herkese('kilitle', {}, secililer)}><Ikon ad="kilit" boy={17} />Kilitle</button>
                     <AcDugmesi birincil ac={(dk) => herkese('ac', acmaVerisi(dk), secililer)} />
-                    <button type="button" className="kp-btn kp-btn-sade" onClick={() => { setSecili({}); setSecim(false) }}>Temizle</button>
+                    <button type="button" className="kp-ikonbtn" aria-label="Seçimi temizle" title="Temizle" onClick={() => { setSecili({}); setSecim(false) }}><Ikon ad="kapat" boy={20} /></button>
                   </div>)}
-                <div style={{ marginTop: 12 }}><button type="button" className="kp-btn kp-btn-sade" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></div>
               </>}
             </div>
             {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
@@ -335,5 +343,5 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
 }
 
 export function TahtalarEditor(p) {
-  return <div className="kp-app"><DiyalogSaglayici><Uygulama {...p} /></DiyalogSaglayici></div>
+  return <div className="kp-app kp-ui"><DiyalogSaglayici><Uygulama {...p} /></DiyalogSaglayici></div>
 }

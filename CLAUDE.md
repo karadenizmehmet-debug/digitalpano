@@ -1,6 +1,6 @@
 # Dijital Pano – çalışma kuralları
 - Önce `ARCHITECTURE.md` oku. Yeni modül/tasarım/efekt ekleme adımları orada.
-- Hedef tarayıcı Chrome 109 (Windows 7) **yalnız pano ekranı** (`Stage`, `src/modules/`, `legacy.css`) için: `color-mix`, öneksiz `mask-*`, `toSorted`/`findLast` gibi yeni özellikler orada yasak. Panel (`Panel.jsx`, `src/panel/`, `panel.css`, `kilitpano.css`) ve `/ac` yalnız Windows 10+ / güncel tarayıcılarda açılır; renkli emoji ve yeni CSS kullanılabilir.
+- Hedef tarayıcı Chrome 109 (Windows 7) **yalnız pano ekranı** (`Stage`, `src/modules/`, `legacy.css`) için: `color-mix`, öneksiz `mask-*`, `toSorted`/`findLast` gibi yeni özellikler orada yasak. Panel (`Panel.jsx`, `src/panel/`, `panel.css`, `tema.css`, `kilitpano.css`) ve `/ac` yalnız Windows 10+ / güncel tarayıcılarda açılır; renkli emoji ve yeni CSS kullanılabilir.
 - Tasarım CSS'i yalnızca `.stg .stage[data-dsg="N"]` altında yazılır; renkler `--cr/--nv/--gd` değişkenlerinden gelir.
 - `DESIGNS` ve `DESIGN_META` aynı sırada tutulur.
 - Push öncesi: `git pull --rebase origin main`, `npm test`, `npm run build`. Test kırmızıysa yayın durur.

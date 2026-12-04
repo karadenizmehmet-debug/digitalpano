@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
+import { Ikon } from './Ikon.jsx'
 import { DUR, ICO, NumIn, TONES, Thumb, endOf, isoD, shrink, trD } from './common.jsx'
 import { registry } from '../lib/registry.js'
 import { TRANS } from '../lib/trans.js'
@@ -10,7 +12,7 @@ export function DurBar({ x, upd }) {
     <div className="p-slr">
       <select value={x.d ?? 0} onChange={(ev) => upd({ d: +ev.target.value, on: x.on || isoD(new Date()) })}>{DUR.map(([a, b]) => <option key={a} value={a}>{'Yayın: ' + b}</option>)}</select>
       <button onClick={() => upd({ on: isoD(new Date()) })}>Süreyi yenile</button>
-      <small style={{ color: dead ? '#b4232a' : '#5b6b7b' }}>{!e ? 'Süresiz yayında' : dead ? 'Süresi doldu (yayında değil)' : 'Bitiş: ' + trD(new Date(e.getTime() - 86400000))}</small>
+      <small style={{ color: dead ? 'var(--kirmizi-y)' : 'var(--soluk)' }}>{!e ? 'Süresiz yayında' : dead ? 'Süresi doldu (yayında değil)' : 'Bitiş: ' + trD(new Date(e.getTime() - 86400000))}</small>
     </div>
   )
 }
@@ -33,14 +35,13 @@ export function SlideCard({ x, i, upd, mv, del, withSec, say }) {
   return (
     <div className={'p-slc' + (dead ? ' dead' : '')}>
       <div className="p-slr" onClick={() => setOpen(!open)} style={{ cursor: 'pointer' }}>
-        {img ? <Thumb x={x} /> : <span className="p-th" style={{ display: 'grid', placeItems: 'center' }}>📝</span>}
-        <span className="p-ttl"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{img ? (x.name || 'Görsel') : (x.t || 'Yazılı duyuru')}</b><small style={{ color: dead ? '#b4232a' : '#5b6b7b' }}>{sum}</small></span>
-        <button className="p-danger" title="Sil" onClick={(ev) => { ev.stopPropagation(); del(i) }}>🗑</button>
-        <span>{open ? '▴' : '▾'}</span>
+        {img ? <Thumb x={x} /> : <span className="p-th p-th-yazi"><Ikon ad="yazi" boy={22} /></span>}
+        <span className="p-ttl"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{img ? (x.name || 'Görsel') : (x.t || 'Yazılı duyuru')}</b><small style={{ color: dead ? 'var(--kirmizi-y)' : 'var(--soluk)' }}>{sum}</small></span>
+        <span className="p-ac-ok"><Ikon ad={open ? 'asagi' : 'sag'} boy={18} /></span>
       </div>
       {open && <>
         {img && <input placeholder="Görsel adı" value={x.name || ''} onChange={(ev) => upd(i, { name: ev.target.value })} />}
-        {img && <label className="p-fbtn" style={busy ? { opacity: .6, pointerEvents: 'none' } : null}>{busy ? 'Yükleniyor…' : '🔄 Görseli değiştir'}<input type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) swap(f) }} /></label>}
+        {img && <label className="p-fbtn" style={busy ? { opacity: .6, pointerEvents: 'none' } : null}>{busy ? 'Yükleniyor…' : 'Görseli değiştir'}<input type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) swap(f) }} /></label>}
         {!img && <>
           <input placeholder="Başlık" value={x.t || ''} onChange={(ev) => upd(i, { t: ev.target.value })} />
           <textarea rows={2} placeholder="Alt yazı (isteğe bağlı)" value={x.s || ''} onChange={(ev) => upd(i, { s: ev.target.value })} />
@@ -51,7 +52,7 @@ export function SlideCard({ x, i, upd, mv, del, withSec, say }) {
         </>}
         {withSec && <div className="p-fld"><label>Ekranda kalma süresi (sn) — boşsa genel süre</label><NumIn min="2" value={x.sec || ''} onChange={(ev) => upd(i, { sec: +ev.target.value || 0 })} /></div>}
         <DurBar x={x} upd={(p) => upd(i, p)} />
-        <div className="p-btns"><button onClick={() => mv(i, -1)}>↑</button><button onClick={() => mv(i, 1)}>↓</button><button className="p-danger" onClick={() => del(i)}>Sil</button></div>
+        <div className="p-btns"><button onClick={() => mv(i, -1)} aria-label="Yukarı taşı">↑ Yukarı</button><button onClick={() => mv(i, 1)} aria-label="Aşağı taşı">↓ Aşağı</button><button className="p-danger" style={{ marginLeft: 'auto' }} onClick={() => del(i)}><Ikon ad="cop" boy={18} />Sil</button></div>
       </>}
     </div>
   )
@@ -59,11 +60,11 @@ export function SlideCard({ x, i, upd, mv, del, withSec, say }) {
 
 export function SlidesEditor({ value, set, say, withSec }) {
   const L = value || []
-  const [dlg, setDlg] = useState(null)
+  const [dlg, setDlg] = useState(null), dg = useDiyalog()
   const upd = (i, p) => set(L.map((x, k) => (k === i ? { ...x, ...p } : x)))
   const mv = (i, s) => { const a = [...L], j = i + s; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set(a) }
-  const del = (i) => {
-    if (!confirm('Bu slayt silinsin mi?')) return
+  const del = async (i) => {
+    if (!(await dg.onay({ baslik: 'Bu öğe silinsin mi?', metin: L[i].name || L[i].t || '', tamam: 'Sil', tehlike: true }))) return
     const x = L[i]
     if (x.img) removeImage(x.img).catch(() => {})
     set(L.filter((_, k) => k !== i))
@@ -90,13 +91,13 @@ export function SlidesEditor({ value, set, say, withSec }) {
   return (
     <div className="p-sl">
       <div className="p-two">
-        <button onClick={() => setDlg({ kind: 'img', name: '', file: null, d: 7 })}>🖼️ Görsel ekle</button>
-        <button onClick={() => setDlg({ kind: 'txt', t: '', s: '', tone: 'b', fs: 100, d: 7 })}>📝 Yazı ekle</button>
+        <button onClick={() => setDlg({ kind: 'img', name: '', file: null, d: 7 })}><Ikon ad="resim" boy={20} />Görsel ekle</button>
+        <button onClick={() => setDlg({ kind: 'txt', t: '', s: '', tone: 'b', fs: 100, d: 7 })}><Ikon ad="yazi" boy={20} />Yazı ekle</button>
       </div>
       {dlg && (
         <div className="p-modal" onClick={() => !dlg.busy && setDlg(null)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
-            <div className="p-h">{dlg.kind === 'img' ? '🖼️ Görsel ekle' : '📝 Yazı ekle'}</div>
+            <div className="p-h">{dlg.kind === 'img' ? 'Görsel ekle' : 'Yazı ekle'}</div>
             {dlg.kind === 'img' ? <>
               <div className="p-fld"><label>Başlık</label><input value={dlg.name} onChange={(e) => dd({ name: e.target.value })} placeholder="Örn: Veli toplantısı afişi" /></div>
               <div className="p-fld"><label>Görsel</label>
@@ -131,7 +132,7 @@ export function FsaEditor({ draft, set, say }) {
   const tick = (i, v) => set({ mods: draft.mods.map((m) => (m === sm ? { ...m, data: { ...m.data, imgs: m.data.imgs.map((x, k) => (k === i ? { ...x, full: v } : x)) } } : m)) })
   return (
     <div className="p-card p-pad">
-      <div className="p-h">⭐ Öne çıkan duyurular</div>
+      <div className="p-h">Öne çıkan duyurular</div>
       <p className="p-hint">Eklediğiniz görsel veya yazılar belirli aralıkla panoyu tam ekran kaplar, sırayla gösterilir, sonra pano normale döner. Aşağıdaki listelerden manşet öğelerini ve modülleri de işaretleyip bu ekranda gösterebilirsiniz.</p>
       <label className="p-chk"><input type="checkbox" checked={f.on !== false} onChange={(e) => put({ on: e.target.checked })} /> Öne çıkan duyurular açık</label>
       <div className="p-pos">

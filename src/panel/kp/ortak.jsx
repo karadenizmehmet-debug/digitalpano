@@ -17,12 +17,15 @@ export const onceYazi = (t) => {
   return dk < 1 ? 'az önce' : dk < 60 ? dk + ' dk önce' : Math.floor(dk / 60) + ' sa önce'
 }
 
+// Durum simgesi (tek simge dili): kilit / açık kilit / saat / bağlantı yok
+export const DURUM_IKON = { acik: 'kilitAcik', kilitli: 'kilit', bekliyor: 'kilit', baglaniyor: 'saat', yok: 'baglantiYok' }
+
 // Tahtanın tek bakışta durumu: tur = acik | kilitli | bekliyor | baglaniyor | yok
 export function durumBilgi(d) {
   if (!bagli(d)) {
-    if (/bağlanıyor/.test(d.durum || '')) return { tur: 'baglaniyor', ad: 'Bağlanıyor' }
+    if (/bağlanıyor/.test(d.durum || '')) return { tur: 'baglaniyor', ad: 'Bağlanıyor…' }
     if (d.durum === 'imza tutmuyor!') return { tur: 'yok', ad: 'İmza tutmuyor' }
-    return { tur: 'yok', ad: 'Ulaşılamıyor' }
+    return { tur: 'yok', ad: 'Bağlantısız' }
   }
   if (d.kilitli === false) return { tur: 'acik', ad: 'Açık' }
   if (d.kilitli === true) return { tur: 'kilitli', ad: 'Kilitli' }
@@ -73,7 +76,7 @@ function Diyalog({ d, bitir }) {
   }
   const yaz = (ad, x) => { setHata(''); setV((o) => ({ ...o, [ad]: x })) }
   return (
-    <div className="kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) bitir(null) }}>
+    <div className="kp-ui kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) bitir(null) }}>
       <div className="kp-dlg" role="dialog" aria-modal="true" aria-labelledby="kp-dlg-baslik" ref={kutu} onKeyDown={tus}>
         <h2 id="kp-dlg-baslik">{d.baslik}</h2>
         {d.metin && <p className="kp-dlg-metin">{d.metin}</p>}
@@ -116,7 +119,7 @@ export function Bildirim({ msg, kapat, yukari }) {
     return () => clearTimeout(t)
   }, [msg])
   return (
-    <div className={'kp-bildirim-yer' + (yukari ? ' yukari' : '')} role="status" aria-live="polite">
+    <div className={'kp-ui kp-bildirim-yer' + (yukari ? ' yukari' : '')} role="status" aria-live="polite">
       {msg && <div className={'kp-bildirim' + (iyi ? ' iyi' : kotu ? ' kotu' : '')}>
         {iyi && <Ikon ad="onay" boy={18} />}
         <span>{String(msg).replace(/\s*✓\s*/g, ' ').trim()}</span>
@@ -154,4 +157,52 @@ export function Bos({ baslik, metin, children }) {
 
 export function Imza() {
   return <p className="kp-imza"><b>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
+}
+
+// ---- Ortak üst bant (Pano paneli ve Kilit-Pano aynı): marka + sürüm, Pano | Tahtalar geçişi, gece/gündüz, paylaş, hesap menüsü ----
+export const basHarf = (ad) => String(ad || '?').trim().split(/[\s@.]+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr') || '?'
+
+export function HesapMenu({ kullanici = {}, ogeler = [] }) {
+  const [acik, setAcik] = useState(false), kok = useRef(null)
+  useEffect(() => {
+    if (!acik) return
+    const dis = (e) => { if (!kok.current.contains(e.target)) setAcik(false) }
+    const tus = (e) => { if (e.key === 'Escape') setAcik(false) }
+    document.addEventListener('mousedown', dis); document.addEventListener('touchstart', dis); document.addEventListener('keydown', tus)
+    return () => { document.removeEventListener('mousedown', dis); document.removeEventListener('touchstart', dis); document.removeEventListener('keydown', tus) }
+  }, [acik])
+  return (
+    <span className="kp-hesap" ref={kok}>
+      <button type="button" className="kp-ikonbtn" aria-label="Hesap menüsü" aria-haspopup="menu" aria-expanded={acik} onClick={() => setAcik(!acik)}>
+        <span className="kp-avatar">{kullanici.foto ? <img src={kullanici.foto} alt="" referrerPolicy="no-referrer" /> : basHarf(kullanici.ad || kullanici.eposta)}</span>
+      </button>
+      {acik && <span className="kp-menu" role="menu">
+        {(kullanici.ad || kullanici.eposta) && <span className="kp-menu-bas"><b>{kullanici.ad || 'Hesap'}</b><small>{kullanici.eposta}</small></span>}
+        {ogeler.filter(Boolean).map((o) => o.href
+          ? <a key={o.ad} role="menuitem" href={o.href} target={o.yeni ? '_blank' : undefined} rel="noopener" onClick={() => setAcik(false)}><Ikon ad={o.ikon} boy={18} />{o.ad}</a>
+          : <button type="button" key={o.ad} role="menuitem" onClick={() => { setAcik(false); o.f() }}><Ikon ad={o.ikon} boy={18} />{o.ad}</button>)}
+      </span>}
+    </span>)
+}
+
+export function UstBant({ marka, surum, bolum, bolumSec, dark, temaDegistir, paylas, kullanici, menu, ek }) {
+  const oteki = bolum === 'pano' ? 'tahtalar' : 'pano'
+  return (
+    <header className="kp-bas">
+      <div className="kp-marka"><b>{marka}</b><small>{surum}</small></div>
+      {bolumSec && <div className="kp-orta"><div className="kp-bolum-sec" role="group" aria-label="Bölüm">
+        <button type="button" aria-pressed={bolum === 'pano'} onClick={() => bolum !== 'pano' && bolumSec('pano')}>Pano</button>
+        <button type="button" aria-pressed={bolum === 'tahtalar'} onClick={() => bolum !== 'tahtalar' && bolumSec('tahtalar')}>Tahtalar</button>
+      </div></div>}
+      {bolumSec && <button type="button" className="kp-gecis" onClick={() => bolumSec(oteki)} aria-label={oteki === 'pano' ? 'Pano paneline geç' : 'Tahtalara geç'}><Ikon ad="degis" boy={16} />{oteki === 'pano' ? 'Pano' : 'Tahtalar'}</button>}
+      {ek}
+      <button type="button" className="kp-ikonbtn" onClick={temaDegistir} aria-label={dark ? 'Gündüz moduna geç' : 'Gece moduna geç'} title={dark ? 'Gündüz modu' : 'Gece modu'}><Ikon ad={dark ? 'gunes' : 'ay'} boy={20} /></button>
+      <button type="button" className="kp-ikonbtn" onClick={paylas} aria-label="Uygulamayı paylaş" title="Paylaş"><Ikon ad="paylas" boy={20} /></button>
+      <HesapMenu kullanici={kullanici} ogeler={menu} />
+    </header>)
+}
+
+// Okul seçimi: başlıktaki okul adına dokununca liste (select yerine; uzun adlar kesilmez).
+export async function okulSor(dlg, schools, okul) {
+  return dlg.sec({ baslik: 'Okul seçin', tamam: 'Seç', deger: okul, secenekler: schools.map((s) => ({ deger: s.id, ad: s.ad })) })
 }

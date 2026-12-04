@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
 import { IHO_CLASSES, IHO_LESSONS, ihoProgram } from '../lib/ihoSample.js'
 import { nMax, nOf } from '../modules/schedule.jsx'
 import { addHazirProg } from '../lib/hazirProg.js'
 
 export function SchedEditor({ data, set }) {
+  const dlg = useDiyalog()
   const [sec, setSec] = useState('cls'), [c, setC] = useState(''), [ln, setLn] = useState(''), [lk, setLk] = useState('')
   const [pc, setPc] = useState(''), [ask, setAsk] = useState(false), [wk, setWk] = useState(null), [ed, setEd] = useState(-1), [ask5, setAsk5] = useState(false)
   const classes = data.classes || [], lessons = data.lessons || [], N = nMax(data)
@@ -39,7 +41,7 @@ export function SchedEditor({ data, set }) {
   const dirtyW = wk && JSON.stringify(wk) !== saved0
   const setCell = (d, h, v) => setWk((w) => ({ ...w, [d]: w[d].map((x, i) => (i === h ? v : x)) }))
   const saveWk = () => { set('prog', { ...prog, [cur]: wk }) }
-  const pickCls = (v) => { if (dirtyW && !confirm('Kaydedilmemiş değişiklikler silinsin mi?')) return; setPc(v) }
+  const pickCls = async (v) => { if (dirtyW && !(await dlg.onay({ baslik: 'Kaydedilmemiş değişiklikler silinsin mi?', tamam: 'Sil, devam et', tehlike: true }))) return; setPc(v) }
   return (
     <div className="p-sched">
       <div className="p-fld">
@@ -98,7 +100,7 @@ export function SchedEditor({ data, set }) {
               ])}
             </div>
             <div className="p-btns">
-              <button className={dirtyW ? 'p-pri' : ''} disabled={!dirtyW} onClick={saveWk}>💾 {cur} programını kaydet</button>
+              <button className={dirtyW ? 'p-pri' : ''} disabled={!dirtyW} onClick={saveWk}>{cur} programını kaydet</button>
               <button disabled={!dirtyW} onClick={() => setWk(weekOf(cur))}>Vazgeç</button>
             </div>
             <small>{dirtyW ? '● Kaydedilmemiş değişiklik var. Kaydet\'e basınca taslağa işlenir; panoya yansıması için üstteki Yayınla\'ya basın.' : 'Her kutuda ders seçin. Listede ders adının ilk kelimesi görünür.'}</small>

@@ -72,6 +72,6 @@ export function Field({ f, data, set, say, root, setRoot }) {
       set(k, (v ? v.replace(/\n+$/, '') + '\n' : '') + fromSheet(t))
       say('Eklendi. Yayınla ile panoya gönderin')
     } catch { say('Panoya erişim izni verilmedi. Kutuya uzun basıp Yapıştır deyin') }
-  }}>📋 Excel/panodan satır ekle</button>
+  }}>Excel/panodan satır ekle</button>
   return <div className="p-fld"><label>{label}</label>{input}{pasteBtn}{hint && <small>{hint}</small>}</div>
 }

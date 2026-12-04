@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { useDiyalog } from './kp/ortak.jsx'
+import { Ikon } from './Ikon.jsx'
 import { removeUser, setUserSchools, setUserStatus } from '../lib/firebase.js'
 import { userSchools } from '../lib/okul.js'
 
-const ETK = { bekliyor: '⏳ Onay bekliyor', onayli: '✅ Onaylı', red: '⛔ Reddedildi' }
+const ETK = { bekliyor: 'Onay bekliyor', onayli: 'Onaylı', red: 'Reddedildi' }
 const SIRA = { bekliyor: 0, onayli: 1, red: 2 }
 const tarih = (t) => (t ? new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '')
 
 // Tek kullanıcı kartı: okul seçimi + kararlar
 function UserCard({ u, schools, cur, say }) {
+  const dlg = useDiyalog()
   const start = u.durum === 'onayli' ? userSchools(u) : [cur]
   const [sel, setSel] = useState(start)
   const act = (p) => p.then(() => say('Kaydedildi ✓')).catch((e) => say('Olmadı: ' + (e.code || e.message)))
@@ -17,7 +20,7 @@ function UserCard({ u, schools, cur, say }) {
   return (
     <div className="p-card p-pad p-usr">
       <div className="p-usrh">
-        {u.foto ? <img src={u.foto} alt="" referrerPolicy="no-referrer" /> : <i>👤</i>}
+        {u.foto ? <img src={u.foto} alt="" referrerPolicy="no-referrer" /> : <i>{String(u.ad || u.eposta || '?').trim().split(/[\s@.]+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr')}</i>}
         <span><b>{u.ad || 'Adsız'}</b><small>{u.eposta}</small><small>{ETK[u.durum] || u.durum} · {tarih(u.karar || u.zaman)}</small></span>
       </div>
       {u.durum !== 'red' && (
@@ -29,9 +32,9 @@ function UserCard({ u, schools, cur, say }) {
         {u.durum === 'bekliyor' && <button className="p-pri" disabled={!sel.length} onClick={() => act(setUserStatus(u.uid, 'onayli', { okullar: sel }))}>Onayla</button>}
         {u.durum === 'bekliyor' && <button className="p-danger" onClick={() => act(setUserStatus(u.uid, 'red'))}>Reddet</button>}
         {u.durum === 'onayli' && changed && <button className="p-pri" disabled={!sel.length} onClick={() => act(setUserSchools(u.uid, sel))}>Okulları kaydet</button>}
-        {u.durum === 'onayli' && <button className="p-danger" onClick={() => { if (confirm((u.ad || u.eposta) + ' artık paneli düzenleyemesin mi?')) act(setUserStatus(u.uid, 'red')) }}>Yetkiyi kaldır</button>}
+        {u.durum === 'onayli' && <button className="p-danger" onClick={async () => { if (await dlg.onay({ baslik: (u.ad || u.eposta) + ' artık paneli düzenleyemesin mi?', tamam: 'Yetkiyi kaldır', tehlike: true })) act(setUserStatus(u.uid, 'red')) }}>Yetkiyi kaldır</button>}
         {u.durum === 'red' && <button className="p-pri" onClick={() => act(setUserStatus(u.uid, 'onayli', { okullar: u.okullar && u.okullar.length ? u.okullar : [cur] }))}>Yeniden onayla</button>}
-        {u.durum === 'red' && <button onClick={() => { if (confirm('Kayıt silinsin mi? Kişi tekrar giriş yaparsa yeni başvuru oluşur.')) act(removeUser(u.uid)) }}>Sil</button>}
+        {u.durum === 'red' && <button onClick={async () => { if (await dlg.onay({ baslik: 'Kayıt silinsin mi?', metin: 'Kişi tekrar giriş yaparsa yeni başvuru oluşur.', tamam: 'Sil', tehlike: true })) act(removeUser(u.uid)) }}>Sil</button>}
       </div>
     </div>
   )
