@@ -49,8 +49,9 @@ export function sertifikaDogrula(zarf, panelAcik) {
   return g
 }
 
-// Öğretmen telefonunun internetli açma isteği.
-export const acIstegiYap = (sertifika, tahtaId, nonce, imzaGizli) => ({ sertifika, istek: imzala({ t: 'ac-istegi', tahtaId, nonce }, imzaGizli) })
+// Öğretmen telefonunun internetli açma isteği. dk: telefonda seçilen açık kalma süresi (eski telefonlarda yok).
+export const acIstegiYap = (sertifika, tahtaId, nonce, imzaGizli, dk) =>
+  ({ sertifika, istek: imzala(Number.isInteger(dk) ? { t: 'ac-istegi', tahtaId, nonce, dk } : { t: 'ac-istegi', tahtaId, nonce }, imzaGizli) })
 
 export function acIstegiDogrula(i, panelAcik, okul, tahtaId, nonce) {
   if (!i || typeof i !== 'object') return null
@@ -58,7 +59,23 @@ export function acIstegiDogrula(i, panelAcik, okul, tahtaId, nonce) {
   if (!s || s.okul !== okul) return null
   const g = dogrula(i.istek, s.imzaAcik)
   if (!g || g.t !== 'ac-istegi' || g.tahtaId !== tahtaId || g.nonce !== nonce) return null
-  return s
+  return { ...s, dk: Number.isInteger(g.dk) ? g.dk : null }
+}
+
+// Açıldıktan sonra öğretmen telefonundan işlem: kilitle, uzat (dk), durum. Tahtaya ve açılışın nonce'una bağlıdır;
+// sira her istekte artar, tahta eskisini (tekrar oynatmayı) reddeder.
+const ISLEMLER = ['kilitle', 'uzat', 'durum']
+export const islemIstegiYap = (sertifika, tahtaId, nonce, { islem, sira, dk }, imzaGizli) =>
+  ({ sertifika, istek: imzala({ t: 'ogretmen-islem', tahtaId, nonce, islem, sira, ...(Number.isInteger(dk) ? { dk } : {}) }, imzaGizli) })
+
+export function islemIstegiDogrula(i, panelAcik, okul, tahtaId) {
+  if (!i || typeof i !== 'object') return null
+  const s = sertifikaDogrula(i.sertifika, panelAcik)
+  if (!s || s.okul !== okul) return null
+  const g = dogrula(i.istek, s.imzaAcik)
+  if (!g || g.t !== 'ogretmen-islem' || g.tahtaId !== tahtaId || typeof g.nonce !== 'string' || !g.nonce) return null
+  if (!ISLEMLER.includes(g.islem) || !Number.isInteger(g.sira) || g.sira < 1) return null
+  return { ...s, nonce: g.nonce, islem: g.islem, sira: g.sira, dk: Number.isInteger(g.dk) ? g.dk : null }
 }
 
 export async function sifreOzeti(sifre, tuzB64) {
@@ -67,9 +84,9 @@ export async function sifreOzeti(sifre, tuzB64) {
   return b64(new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: TUR_SIFRE }, temel, 256)))
 }
 
-export const qrAdresi = (tahtaId, nonce, peerId, okul) =>
+export const qrAdresi = (tahtaId, nonce, peerId, okul, dk) =>
   'https://digitalpano-84947.web.app/ac#t=' + encodeURIComponent(tahtaId) + '&n=' + encodeURIComponent(nonce) +
-  '&p=' + encodeURIComponent(peerId) + '&o=' + encodeURIComponent(okul)
+  '&p=' + encodeURIComponent(peerId) + '&o=' + encodeURIComponent(okul) + (Number.isInteger(dk) ? '&d=' + dk : '')
 
 // Kısa tahta kodu (6 hane): kamerası QR okumayan telefon için QR'ın yerine geçer. QR'daki nonce'tan türer,
 // nonce değişince değişir. Telefon bu kodla yedek hatta 'kisa-<kod>' kutusuna yazar, tahta QR bilgisini döner.

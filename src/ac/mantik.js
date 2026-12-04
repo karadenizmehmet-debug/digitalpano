@@ -10,12 +10,21 @@ const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 const GUVENLI = /^[A-Za-z0-9_-]{1,80}$/
 
-// QR: #t=<tahtaId>&n=<nonce>&p=<peerId>&o=<okul>
+// QR: #t=<tahtaId>&n=<nonce>&p=<peerId>&o=<okul>[&d=<varsayılan dk>]
+export const VARSAYILAN_DK = 40
 export function adresCoz(hash) {
   const q = new URLSearchParams(String(hash || '').replace(/^#/, ''))
-  const t = q.get('t'), n = q.get('n'), p = q.get('p'), o = q.get('o')
+  const t = q.get('t'), n = q.get('n'), p = q.get('p'), o = q.get('o'), d = Number(q.get('d'))
   if (!t || !n || !p || !o || !GUVENLI.test(t) || !GUVENLI.test(p) || !GUVENLI.test(o) || !/^[0-9a-f]{8,64}$/.test(n)) return null
-  return { t, n, p, o }
+  return { t, n, p, o, d: Number.isInteger(d) && d >= 5 && d <= 480 ? d : VARSAYILAN_DK }
+}
+
+// Telefonda açılış süresi seçimi (tahta kendi en uzun süresine ayrıca çeker).
+export const sureAdim = (dk, yon) => Math.min(240, Math.max(5, dk + (yon > 0 ? 5 : -5)))
+export function sureYazi(sn) {
+  if (sn === null || sn === undefined) return 'süresiz'
+  const s = Math.max(0, sn), sa = Math.floor(s / 3600), dk = Math.floor((s % 3600) / 60), ik = String(s % 60).padStart(2, '0')
+  return sa ? sa + ':' + String(dk).padStart(2, '0') + ':' + ik : dk + ':' + ik
 }
 
 // Düz nesne ↔ Firestore REST alanları (yalnızca kullandığımız türler)

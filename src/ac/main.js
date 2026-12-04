@@ -3,11 +3,11 @@
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
-import { acIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
+import { adresCoz, sureAdim, sureYazi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.2.1'
+const SURUM = 'v2.3'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -82,32 +82,64 @@ function bekle(k, a) {
   durumYenile(k, a)
 }
 
-// İnternetli açma: yedek hattan tahtaya imzalı istek, cevabı kendi kutumuzdan bekle.
-async function uzaktanAc(o, a) {
+// Yedek hattan tahtaya tek mesaj gönderip cevabı kendi kutumuzdan bekler.
+async function tahtayaGonder(a, m) {
   const kutu = 'ogr-' + rastgeleKimlik(8)
   const ac = new AbortController(), zaman = setTimeout(() => ac.abort(), 15000)
   try {
     const cevap = fetch(ROLE + kutu, { signal: ac.signal, cache: 'no-store' }).then((r) => r.json())
-    await fetch(ROLE + a.p, { method: 'POST', signal: ac.signal, body: JSON.stringify({ kimden: kutu, m: { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, o.imzaGizli || kimlik.imza.gizli) } }) })
+    await fetch(ROLE + a.p, { method: 'POST', signal: ac.signal, body: JSON.stringify({ kimden: kutu, m }) })
     const z = await cevap
     return z && z.m ? z.m : null
   } catch (e) { return null } finally { clearTimeout(zaman) }
 }
 
+// Açılış: süre seçilir, büyük Aç düğmesi. Açıldıktan sonra kalan süre, +10 dk ve Kilitle (imzalı, bu açılışa bağlı).
+let geriSayim = null
 async function ac(o, a) {
   goster('acma'); $('kim').textContent = o.ad
-  try {
-    $('kod').textContent = await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n)
-  } catch (e) { $('kod').textContent = '—' }
-  if (!navigator.onLine) { $('durum').textContent = 'İnternet yok'; $('kod-kutu').hidden = false; return }
-  $('durum').textContent = 'Tahta açılıyor…'
-  const kodGec = setTimeout(() => { $('kod-kutu').hidden = false }, 6000)
-  const r = await uzaktanAc(o, a)
-  clearTimeout(kodGec)
-  if (r && r.sonuc === 'acildi') { $('durum').textContent = '✓ Tahta açıldı'; $('durum').className = 'buyuk tamam'; $('kod-kutu').hidden = true; return }
-  $('kod-kutu').hidden = false
-  $('durum').textContent = r && r.sonuc === 'yanlis' ? 'Bu QR kullanılmış ya da erişiminiz kapalı' : 'Tahtaya ulaşılamadı'
-  if (r && r.sonuc === 'yanlis') not('Tahtada QR yenilendiyse tekrar okutun.')
+  const gizli = o.imzaGizli || kimlik.imza.gizli
+  let dk = a.d, sira = 0, kalanBitis = null
+  try { $('kod').textContent = await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n) } catch (e) { $('kod').textContent = '—' }
+  $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'
+  if (!navigator.onLine) { $('sec').hidden = true; $('durum').textContent = 'İnternet yok'; $('kod-kutu').hidden = false; return }
+  $('sec').hidden = false; $('kod-kutu').hidden = true
+  const dkYaz = () => { $('sure-dk').textContent = dk + ' dk' }
+  dkYaz()
+  $('sure-az').onclick = () => { dk = sureAdim(dk, -1); dkYaz() }
+  $('sure-cok').onclick = () => { dk = sureAdim(dk, 1); dkYaz() }
+  const kalanGoster = (sn) => {
+    clearInterval(geriSayim)
+    kalanBitis = sn === null || sn === undefined ? null : Date.now() + sn * 1000
+    const yaz = () => { $('kalan').textContent = kalanBitis === null ? 'süresiz' : sureYazi(Math.round((kalanBitis - Date.now()) / 1000)) }
+    yaz(); if (kalanBitis !== null) geriSayim = setInterval(yaz, 1000)
+  }
+  const kilitlendi = () => { clearInterval(geriSayim); $('kontrol').hidden = true; $('durum').textContent = '🔒 Tahta kilitlendi'; $('durum').className = 'buyuk' }
+  const islem = async (ad, ek, btn) => {
+    btn.disabled = true; not('')
+    const r = await tahtayaGonder(a, { t: 'ogretmen-islem', ac: islemIstegiYap(o.sertifika, a.t, a.n, Object.assign({ islem: ad, sira: ++sira }, ek), gizli) })
+    btn.disabled = false
+    if (!r || r.sonuc !== 'tamam') { if (r && r.kilitli) return kilitlendi(); return not(r ? 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).' : 'Tahtaya ulaşılamadı, tekrar deneyin.') }
+    if (r.kilitli) return kilitlendi()
+    kalanGoster(r.kalanSn)
+  }
+  $('ekle-btn').onclick = () => islem('uzat', { dk: 10 }, $('ekle-btn'))
+  $('kilitle-btn').onclick = () => islem('kilitle', {}, $('kilitle-btn'))
+  $('ac-btn').onclick = async () => {
+    $('ac-btn').disabled = true; $('durum').textContent = 'Tahta açılıyor…'
+    const kodGec = setTimeout(() => { $('kod-kutu').hidden = false }, 8000)
+    const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
+    clearTimeout(kodGec); $('ac-btn').disabled = false
+    if (r && r.sonuc === 'acildi') {
+      $('sec').hidden = true; $('kod-kutu').hidden = true
+      $('durum').textContent = '✓ Tahta açıldı'; $('durum').className = 'buyuk tamam'
+      $('kontrol').hidden = false; kalanGoster(r.kalanSn === undefined ? dk * 60 : r.kalanSn)
+      return
+    }
+    $('kod-kutu').hidden = false
+    $('durum').textContent = r && r.sonuc === 'yanlis' ? 'Bu QR kullanılmış ya da erişiminiz kapalı' : 'Tahtaya ulaşılamadı'
+    if (r && r.sonuc === 'yanlis') { $('sec').hidden = true; not('Tahtada QR yenilendiyse tekrar okutun.') }
+  }
 }
 
 function basla(k, a) {
@@ -161,7 +193,7 @@ async function kisaIle(k) {
     fetch(ROLE + 'kisa-' + kod, { method: 'POST', signal: dur.signal, body: JSON.stringify({ kimden: kutu, m: { t: 'kisa-merhaba' } }) }).catch(() => {})
     const m = (await cevap).m
     const q = m && m.t === 'kisa-bilgi' && m.qr
-    const a = q && adresCoz('#t=' + encodeURIComponent(q.t) + '&n=' + encodeURIComponent(q.n) + '&p=' + encodeURIComponent(q.p) + '&o=' + encodeURIComponent(q.o))
+    const a = q && adresCoz('#t=' + encodeURIComponent(q.t) + '&n=' + encodeURIComponent(q.n) + '&p=' + encodeURIComponent(q.p) + '&o=' + encodeURIComponent(q.o) + (q.d ? '&d=' + encodeURIComponent(q.d) : ''))
     if (!a) throw new Error('bilgi')
     not(''); basla(k, a)
   } catch (e) { not(navigator.onLine ? 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.' : 'İnternet yok. Kodla açmak için internet gerekir.') }

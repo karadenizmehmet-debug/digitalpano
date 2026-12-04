@@ -25,21 +25,27 @@ function KilitEkrani({ ayar, say }) {
 // QR / kodla açılışta tahtadaki varsayılan süre ve öğretmenin seçebileceği en uzun süre (bütün okullar).
 function Sureler({ ayar, say }) {
   const s = ayar.sure || { varsayilan: 40, azami: 120 }
-  const [v, setV] = useState(String(s.varsayilan)), [a, setA] = useState(String(s.azami))
-  useEffect(() => { setV(String(s.varsayilan)); setA(String(s.azami)) }, [s.varsayilan, s.azami])
+  const kp = String(s.kapanma || 0)
+  const [v, setV] = useState(String(s.varsayilan)), [a, setA] = useState(String(s.azami)), [k, setK] = useState(kp)
+  useEffect(() => { setV(String(s.varsayilan)); setA(String(s.azami)); setK(kp) }, [s.varsayilan, s.azami, kp])
   const kaydet = async () => {
-    const vs = Number(v), az = Number(a)
+    const vs = Number(v), az = Number(a), ka = Number(k || 0)
     if (!Number.isInteger(vs) || !Number.isInteger(az) || az < 5 || az > 480 || vs < 5 || vs > az) return say('Süreler 5–480 dk arasında olmalı; varsayılan en uzun süreyi geçmemeli.')
-    try { await tahtaAyarIslem((x) => ({ ...x, sure: { surum: ((x.sure && x.sure.surum) || 0) + 1, varsayilan: vs, azami: az } })); say('Süreler kaydedildi. Tahtalar bağlanınca uygulanır.') }
+    if (!Number.isInteger(ka) || (ka !== 0 && (ka < 5 || ka > 600))) return say('Kapanma süresi 0 (kapalı) ya da 5–600 dk olmalı.')
+    try { await tahtaAyarIslem((x) => ({ ...x, sure: { surum: ((x.sure && x.sure.surum) || 0) + 1, varsayilan: vs, azami: az, kapanma: ka } })); say('Süreler kaydedildi. Tahtalar bağlanınca uygulanır.') }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
-  const degisti = String(s.varsayilan) !== v || String(s.azami) !== a
+  const degisti = String(s.varsayilan) !== v || String(s.azami) !== a || kp !== String(k)
   return (
     <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="saat" boy={16} /></span>Açık kalma süreleri</h2>
       <p className="kp-ipucu">Öğretmen QR ya da kodla açınca tahta, QR'ın altında seçilen süre kadar açık kalır. USB ile açılan tahta bellek çekilince kilitlenir; yönetici şifresi süresiz açar.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Varsayılan (dk)</span><input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} /></label>
         <label className="kp-alan"><span>En uzun (dk)</span><input inputMode="numeric" value={a} onChange={(e) => setA(e.target.value)} /></label>
+      </div>
+      <p className="kp-ipucu" style={{ marginTop: 12 }}>Kilitli kalan tahta bu süre boyunca açılmazsa kendiliğinden kapanır; her kilitlenişte süre baştan başlar ve tahtanın sağ altında geri sayım görünür. 0 yazarsanız kapanmaz.</p>
+      <div className="kp-yanyana" style={{ maxWidth: 460 }}>
+        <label className="kp-alan"><span>Kilitliyken kapanma (dk)</span><input inputMode="numeric" value={k} onChange={(e) => setK(e.target.value)} /></label>
       </div>
       <button type="button" className={'kp-btn' + (degisti ? ' kp-btn-birincil' : '')} onClick={kaydet}>Süreleri kaydet</button>
     </section>)

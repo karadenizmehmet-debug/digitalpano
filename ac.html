@@ -52,6 +52,15 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
 #tarayici video { width: 100%; max-width: 480px; max-height: 70vh; object-fit: cover }
 #tarayici p { color: #fff; margin: 0 }
 #tarayici button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: #fff; color: #000; font: inherit; font-size: 16px; font-weight: 500 }
+.sure-sec { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 2px }
+.sure-sec button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi); font-family: inherit; font-size: 30px; font-weight: 600; line-height: 1; cursor: pointer }
+#sure-dk { min-width: 110px; text-align: center; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums }
+.ana.dev { min-height: 72px; font-size: 24px; font-weight: 700; letter-spacing: .5px }
+.kalan { text-align: center; margin: 8px 0 4px }
+.kalan span { display: block; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums }
+.kalan small { color: var(--soluk) }
+.ikili { display: flex; gap: 10px } .ikili button { flex: 1; min-height: 60px; font-size: 17px }
+.kirmizi { color: var(--kirmizi) !important; border-color: var(--kirmizi) !important }
 .imza { text-align: center; font-size: 11px; letter-spacing: .5px; line-height: 1.55; color: var(--soluk); margin-top: 24px }
 .imza b { font-size: 12.5px }
 </style>
@@ -95,8 +104,17 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
     <button id="yeniden" class="ikinci" type="button">Yeniden başvur</button>
   </div>
   <div id="acma" class="kart" hidden>
-    <p class="buyuk" id="durum">Tahta açılıyor…</p>
     <p class="ipucu" id="kim"></p>
+    <div id="sec" hidden>
+      <p class="ipucu" style="margin-top:6px">Tahta ne kadar açık kalsın?</p>
+      <div class="sure-sec"><button id="sure-az" type="button" aria-label="Süreyi azalt">−</button><output id="sure-dk">40 dk</output><button id="sure-cok" type="button" aria-label="Süreyi artır">+</button></div>
+      <button id="ac-btn" class="ana dev" type="button">Aç</button>
+    </div>
+    <p class="buyuk" id="durum"></p>
+    <div id="kontrol" hidden>
+      <p class="kalan"><span id="kalan">—</span><small>kaldı</small></p>
+      <div class="ikili"><button id="ekle-btn" class="ikinci" type="button">+10 dk ekle</button><button id="kilitle-btn" class="ikinci kirmizi" type="button">Kilitle</button></div>
+    </div>
     <div id="kod-kutu" hidden>
       <p class="ipucu" style="margin-top:14px">İnternet yoksa tahtadaki tuş takımına yazın:</p>
       <div id="kod"></div>

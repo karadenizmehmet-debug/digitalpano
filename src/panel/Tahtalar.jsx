@@ -19,6 +19,9 @@ import './kilitpano.css'
 
 // Tahta bağlantısı (görünmez): her tahta için bağlantıyı tutar, durumu üst bileşene yazar,
 // bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptaller, süreler, ekran) kendisi eşitler.
+// Bağlantının nereden geçtiği: önce yerel ağ (aynı okul ağı), olmazsa internet; ikisi de olmazsa yedek hat.
+const yolYazi = (o) => o.yol === 'role' ? 'Yedek hat' : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
+
 function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
   const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
   son.current = { ayar, kasa }
@@ -36,7 +39,7 @@ function TahtaBag({ t, kasa, ayar, schools, kayit, durumYaz }) {
     const k = tahtaBaglan(t, { gizli: kasa.gizli, olay: (o) => {
       if (o.tur === 'durum') esitle(o.durum)
       durumYaz(t.id, (x) => {
-        if (o.tur === 'baglandi') return { ...x, durum: 'bağlı', yol: o.yol === 'role' ? 'yedek hat' : 'doğrudan', surum: o.surum }
+        if (o.tur === 'baglandi') return { ...x, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
         if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
         if (o.tur === 'hata') return { ...x, durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
@@ -65,7 +68,7 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, akt
       <td className="kp-k"><span className={'kp-durum kp-d-' + db.tur}><i />{db.ad}</span></td>
       <td className="kp-k kp-mono">{db.tur === 'acik' ? kalanYazi(ks).replace(' kaldı', '') : '—'}</td>
       <td className="kp-k kp-k-ek">{acan || <span className="kp-soluk">—</span>}</td>
-      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'doğrudan') : (d.alindi ? onceYazi(d.alindi) : '—')}</td>
+      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (d.alindi ? onceYazi(d.alindi) : '—')}</td>
       <td className="kp-k kp-k-ek kp-mono kp-soluk">{d.surum ? 'v' + d.surum : '—'}</td>
       <td className="kp-c-eylem sag" onClick={dur}>
         {!bagli(d) ? <button type="button" className="kp-btn kp-btn-sade" onClick={() => detay(t.id)}>Ayrıntı</button>
@@ -111,7 +114,10 @@ function QrOkuyucu({ bulundu, kapat }) {
   useEffect(() => {
     let akis = null, dur = false
     ;(async () => {
-      try { akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }) } catch (e) { setNot('Kamera açılamadı. İzin verin ya da kurulum bilgisini yapıştırın.'); return }
+      // Kurulum QR'ı yoğundur: düşük çözünürlükte (varsayılan 640×480) modüller seçilmez, yüksek iste.
+      const iste = (v) => navigator.mediaDevices.getUserMedia({ video: v, audio: false })
+      try { akis = await iste({ facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: 'continuous' }) }
+      catch (e) { try { akis = await iste({ facingMode: 'environment' }) } catch (e2) { setNot('Kamera açılamadı. İzin verin ya da kurulum bilgisini yapıştırın.'); return } }
       if (dur) { akis.getTracks().forEach((t) => t.stop()); return }
       const v = video.current; v.srcObject = akis; await v.play().catch(() => {})
       setNot('QR\'ı çerçeveye getirin')
@@ -121,10 +127,15 @@ function QrOkuyucu({ bulundu, kapat }) {
         bul = async () => { const r = await d.detect(v); return r[0] && r[0].rawValue }
       } else {
         const jsQR = (await import('jsqr')).default, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+        // Sırayla tam kare ve ortadaki kare (QR çerçevenin ortasındaysa daha çok piksel düşer); en çok 1000 px.
+        let sira = 0
         bul = async () => {
           if (!v.videoWidth) return null
-          c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0)
-          const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+          const W = v.videoWidth, H = v.videoHeight, kenar = Math.min(W, H) * 0.7
+          const [sx, sy, sw, sh] = sira++ % 2 ? [(W - kenar) / 2, (H - kenar) / 2, kenar, kenar] : [0, 0, W, H]
+          const o = Math.min(1, 1000 / Math.max(sw, sh)); c.width = Math.round(sw * o); c.height = Math.round(sh * o)
+          x.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height)
+          const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' })
           return r && r.data
         }
       }
@@ -157,7 +168,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const [okul, setOkul] = useState((schools[0] && schools[0].id) || 'pano')
   const baglar = useRef({})
   const [secili, setSecili] = useState({}), [secim, setSecim] = useState(false), [filtre, setFiltre] = useState('tumu'), [ekle, setEkle] = useState(false)
-  const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0)
+  const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0), [yenileTur, setYenileTur] = useState(0)
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
   useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
@@ -221,7 +232,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   return (
     <>
       {ust}
-      {tumu.map((t) => <TahtaBag key={t.id} t={t} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
+      {tumu.map((t) => <TahtaBag key={t.id + ':' + yenileTur} t={t} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
       <div className="kp-cerceve">
         <nav className="kp-nav" role="tablist" aria-label="Kilit-Pano bölümleri" onKeyDown={sekmeTus}>
           {SEKMELER.map(([k, i, l]) => (
@@ -256,6 +267,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 <div className="kp-arac">
                   <button type="button" className="kp-btn kp-yalniz-mobil" aria-pressed={secim} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad="kutu" boy={18} />{secim ? 'Bitir' : 'Seç'}</button>
                   <span className="kp-bosluk" />
+                  <button type="button" className="kp-btn" title="Bağlantıları yenile" onClick={() => { setDurumlar({}); setYenileTur((x) => x + 1) }}><Ikon ad="yenile" boy={18} />Yenile</button>
                   <button type="button" className="kp-btn" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={18} />Hepsini kilitle</button>
                   <button type="button" className="kp-btn" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={18} />Hepsini aç</button>
                 </div>

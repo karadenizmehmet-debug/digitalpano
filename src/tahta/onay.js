@@ -42,7 +42,7 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran }, tahta)
     l.push(['iptal-listesi', v])
   }
   if (ekran && (durum.ekranSurum || 0) < ekran.surum) l.push(['ekran-ayar', ekran])
-  if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami }])
+  if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami, ...(Number.isInteger(sure.kapanma) ? { kapanma: sure.kapanma } : {}) }])
   return l
 }
 

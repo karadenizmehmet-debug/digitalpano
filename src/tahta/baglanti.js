@@ -32,10 +32,34 @@ export function gelenDogrula(m, tahtaAcik, sayac, panelNonce) {
   return null
 }
 
-// Paylaşılan PeerJS istemcisi (panel oturumu başına bir tane)
+// Saf: WebRTC istatistiklerinden seçili aday çifti → 'yerel' (aynı ağ), 'internet' (NAT delme), 'aktarici' (TURN).
+export function agTuru(raporlar) {
+  const r = Array.from(raporlar || []), bul = (id) => r.find((x) => x.id === id)
+  const t = r.find((x) => x.type === 'transport' && x.selectedCandidatePairId)
+  const cift = (t && bul(t.selectedCandidatePairId)) || r.find((x) => x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded')
+  if (!cift) return null
+  const y = bul(cift.localCandidateId), u = bul(cift.remoteCandidateId)
+  if (!y || !u) return null
+  if (y.candidateType === 'relay' || u.candidateType === 'relay') return 'aktarici'
+  return u.candidateType === 'host' || y.candidateType === 'host' ? 'yerel' : 'internet'
+}
+async function agOlc(conn) {
+  try { const pc = conn.peerConnection; if (!pc) return null; const s = await pc.getStats(); const l = []; s.forEach((x) => l.push(x)); return agTuru(l) } catch (e) { return null }
+}
+
+// Paylaşılan PeerJS istemcisi (panel oturumu başına bir tane). Sunucu bağlantısı koparsa (arka planda sekme,
+// ağ değişimi) yeniden bağlanır; yok olduysa yenisi kurulur — yoksa sonraki bütün bağlantılar yedek hatta düşer.
 let peerSoz = null
 function peerAl(sunucu) {
-  if (!peerSoz) peerSoz = import('peerjs').then((m) => new Promise((coz, red) => {
+  if (peerSoz) {
+    return peerSoz.then((p) => {
+      if (p.destroyed) { peerSoz = null; return peerAl(sunucu) }
+      if (!p.disconnected) return p
+      return new Promise((coz) => { p.once('open', () => coz(p)); try { p.reconnect() } catch (e) {} setTimeout(() => coz(p), 5000) })
+        .then((q) => (q.open ? q : (q.destroy(), peerSoz = null, peerAl(sunucu))))
+    }, () => { peerSoz = null; return peerAl(sunucu) })
+  }
+  peerSoz = import('peerjs').then((m) => new Promise((coz, red) => {
     const p = new m.Peer(Object.assign({ debug: 0 }, sunucu || {}))
     p.on('open', () => coz(p)); p.on('error', (e) => { if (!p.open) { peerSoz = null; red(e) } })
   }))
@@ -82,7 +106,13 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, r
     const d = gelenDogrula(m, tahta.acikAnahtar, sayac, nonce)
     if (!d) { if (m && m.govde && m.govde.t === 'merhaba' && !dogrula(m, tahta.acikAnahtar)) olay({ tur: 'hata', neden: 'imza' }); return }
     sonSinyal = Date.now()
-    if (d.tur === 'merhaba') { sayac.merhabaAl(d.govde); nonce = null; if (merhabaCoz) merhabaCoz(true); olay({ tur: 'baglandi', yol: tur, surum: d.govde.surum }); return }
+    if (d.tur === 'merhaba') {
+      sayac.merhabaAl(d.govde); nonce = null; if (merhabaCoz) merhabaCoz(true)
+      const surum = d.govde.surum
+      if (tur === 'p2p' && conn) agOlc(conn).then((ag) => olay({ tur: 'baglandi', yol: tur, ag, surum }))
+      else olay({ tur: 'baglandi', yol: tur, ag: null, surum })
+      return
+    }
     if (d.tur === 'durum') { olay({ tur: 'durum', durum: d.govde }); return }
     const i = bekleyenler.findIndex((b) => b.f(d.govde))
     if (i >= 0) { const b = bekleyenler.splice(i, 1)[0]; clearTimeout(b.z); b.coz(d.govde) }

@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import nacl from 'tweetnacl'
-import { adresCoz, firestoreAlanlari, firestoreOku, paketAc } from '../src/ac/mantik.js'
+import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi } from '../src/ac/mantik.js'
 import { validSlug, okulFromPath } from '../src/lib/okul.js'
 
 test('adresCoz', () => {
-  assert.deepEqual(adresCoz('#t=nnihoo-6a&n=0123456789abcdef&p=x7-nnihoo-6a&o=pano'), { t: 'nnihoo-6a', n: '0123456789abcdef', p: 'x7-nnihoo-6a', o: 'pano' })
+  assert.deepEqual(adresCoz('#t=nnihoo-6a&n=0123456789abcdef&p=x7-nnihoo-6a&o=pano'), { t: 'nnihoo-6a', n: '0123456789abcdef', p: 'x7-nnihoo-6a', o: 'pano', d: 40 })
   assert.equal(adresCoz(''), null)
   assert.equal(adresCoz('#t=a&n=0123456789abcdef'), null)
   assert.equal(adresCoz('#t=a&n=zz&p=b&o=c'), null)
@@ -29,4 +29,17 @@ test('onay paketi kutudan çıkar, başka anahtarla açılmaz', () => {
 test('ac okul adresi olamaz', () => {
   assert.equal(validSlug('ac'), false)
   assert.equal(okulFromPath('/ac', '/'), '')
+})
+
+test('adresCoz: QR varsayılan süreyi (d) taşıyabilir; yoksa ya da bozuksa 40', () => {
+  assert.equal(adresCoz('#t=nnihoo-6a&n=0123456789abcdef&p=x7-nnihoo-6a&o=pano&d=30').d, 30)
+  assert.equal(adresCoz('#t=nnihoo-6a&n=0123456789abcdef&p=x7-nnihoo-6a&o=pano').d, 40)
+  assert.equal(adresCoz('#t=nnihoo-6a&n=0123456789abcdef&p=x7-nnihoo-6a&o=pano&d=abc').d, 40)
+})
+test('sureAdim: 5 dk adım, 5 ile 240 arası', () => {
+  assert.equal(sureAdim(40, 1), 45); assert.equal(sureAdim(40, -1), 35)
+  assert.equal(sureAdim(5, -1), 5); assert.equal(sureAdim(240, 1), 240)
+})
+test('sureYazi: kalan saniye → dk:ss / sa', () => {
+  assert.equal(sureYazi(null), 'süresiz'); assert.equal(sureYazi(65), '1:05'); assert.equal(sureYazi(3725), '1:02:05')
 })

@@ -29,7 +29,7 @@ test('gizliGecerli', () => {
   assert.equal(gizliGecerli('???'), false)
 })
 
-import { KomutSayaci } from '../src/tahta/baglanti.js'
+import { KomutSayaci, agTuru } from '../src/tahta/baglanti.js'
 import { zarfYap, zarfCoz, yeniKutu } from '../src/tahta/role.js'
 test('KomutSayaci: merhabadan meydan okuma alır, sıra artar, yeni merhaba sıfırlar', () => {
   const s = new KomutSayaci('okul-1')
@@ -141,6 +141,19 @@ test('esitlemeler: süre ayarı sürümü eskiyse gönderilir', () => {
   assert.deepEqual(esitlemeler({ sureSurum: 1 }, { sure }, {}), [['sure-ayar', { surum: 2, varsayilan: 30, azami: 90 }]])
   assert.deepEqual(esitlemeler({ sureSurum: 2 }, { sure }, {}), [])
   assert.deepEqual(esitlemeler({}, {}, {}), [])
+})
+test('esitlemeler: kapanma süresi varsa sure-ayar ile gider', () => {
+  const sure = { surum: 3, varsayilan: 40, azami: 120, kapanma: 30 }
+  assert.deepEqual(esitlemeler({ sureSurum: 2 }, { sure }, {}), [['sure-ayar', { surum: 3, varsayilan: 40, azami: 120, kapanma: 30 }]])
+})
+test('agTuru: seçili aday çiftinden yerel ağ / internet / aktarıcı', () => {
+  const r = (y, u) => [{ type: 'candidate-pair', id: 'c', state: 'succeeded', nominated: true, localCandidateId: 'y', remoteCandidateId: 'u' },
+    { type: 'transport', selectedCandidatePairId: 'c' }, { type: 'local-candidate', id: 'y', candidateType: y }, { type: 'remote-candidate', id: 'u', candidateType: u }]
+  assert.equal(agTuru(r('host', 'host')), 'yerel')
+  assert.equal(agTuru(r('prflx', 'host')), 'yerel')
+  assert.equal(agTuru(r('srflx', 'srflx')), 'internet')
+  assert.equal(agTuru(r('relay', 'host')), 'aktarici')
+  assert.equal(agTuru([]), null)
 })
 test('kalan ve açan yazısı', () => {
   assert.equal(kalanYazi(null), 'süresiz')
