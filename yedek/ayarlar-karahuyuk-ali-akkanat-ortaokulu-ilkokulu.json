@@ -1,53 +1,200 @@
 {
   "name": "projects/digitalpano-84947/databases/(default)/documents/config/pano-karahuyuk-ali-akkanat-ortaokulu-ilkokulu",
   "fields": {
-    "theme": {
-      "integerValue": "0"
-    },
     "design": {
       "integerValue": "21"
     },
-    "c3": {
-      "stringValue": "#dcb43c"
+    "nmMode": {
+      "stringValue": "day"
     },
-    "c1": {
-      "stringValue": "#b3262e"
+    "nmPre": {
+      "integerValue": "60"
     },
-    "bg": {
-      "stringValue": "#eef1f6"
+    "city": {
+      "stringValue": "Konya / Akşehir"
     },
     "rev": {
       "integerValue": "1795683453228"
     },
-    "logoId": {
-      "stringValue": ""
+    "rssList": {
+      "arrayValue": {
+        "values": [
+          {
+            "mapValue": {
+              "fields": {
+                "id": {
+                  "stringValue": "konya"
+                },
+                "on": {
+                  "booleanValue": false
+                },
+                "name": {
+                  "stringValue": "Konya MEM Duyuruları"
+                },
+                "tag": {
+                  "stringValue": "KONYA MEM"
+                },
+                "url": {
+                  "stringValue": "https://konya.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "url": {
+                  "stringValue": "https://personel.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                },
+                "on": {
+                  "booleanValue": false
+                },
+                "tag": {
+                  "stringValue": "MEB PERSONEL"
+                },
+                "id": {
+                  "stringValue": "personel"
+                },
+                "name": {
+                  "stringValue": "MEB Personel Genel Müdürlüğü Duyuruları"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "on": {
+                  "booleanValue": true
+                },
+                "id": {
+                  "stringValue": "basin"
+                },
+                "tag": {
+                  "stringValue": "MEB BASIN"
+                },
+                "url": {
+                  "stringValue": "https://basinmus.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                },
+                "name": {
+                  "stringValue": "MEB Basın Müşavirliği Duyuruları"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "url": {
+                  "stringValue": "https://www.ntv.com.tr/egitim.rss"
+                },
+                "on": {
+                  "booleanValue": false
+                },
+                "id": {
+                  "stringValue": "ntv"
+                },
+                "name": {
+                  "stringValue": "NTV Eğitim Haberleri"
+                },
+                "tag": {
+                  "stringValue": "EĞİTİM"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "name": {
+                  "stringValue": "Hürriyet Eğitim Haberleri"
+                },
+                "tag": {
+                  "stringValue": "EĞİTİM"
+                },
+                "on": {
+                  "booleanValue": false
+                },
+                "url": {
+                  "stringValue": "https://www.hurriyet.com.tr/rss/egitim"
+                },
+                "id": {
+                  "stringValue": "hurriyet"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "nmWe": {
+      "booleanValue": true
+    },
+    "stripId": {
+      "stringValue": "m10"
     },
     "fsa": {
       "mapValue": {
         "fields": {
-          "trans": {
-            "stringValue": "mix"
+          "every": {
+            "integerValue": "15"
           },
           "sec": {
             "integerValue": "20"
           },
-          "now": {
-            "booleanValue": false
+          "items": {
+            "arrayValue": {}
+          },
+          "trans": {
+            "stringValue": "mix"
           },
           "on": {
             "booleanValue": true
           },
-          "items": {
-            "arrayValue": {}
-          },
-          "every": {
-            "integerValue": "15"
+          "now": {
+            "booleanValue": false
           }
         }
       }
     },
+    "ticker": {
+      "stringValue": "Okulumuza hoş geldiniz\nDuyurular panelden düzenlenebilir"
+    },
     "anns": {
       "arrayValue": {}
+    },
+    "fx": {
+      "stringValue": "auto"
+    },
+    "logo": {
+      "stringValue": ""
+    },
+    "dsgBak": {
+      "nullValue": null
+    },
+    "c1": {
+      "stringValue": "#b3262e"
+    },
+    "theme": {
+      "integerValue": "0"
+    },
+    "c3": {
+      "stringValue": "#dcb43c"
+    },
+    "c2": {
+      "stringValue": "#1b2a5c"
+    },
+    "rssOn": {
+      "arrayValue": {
+        "values": [
+          {
+            "stringValue": "ntv"
+          }
+        ]
+      }
+    },
+    "newsUrl": {
+      "stringValue": "https://personel.meb.gov.tr/meb _iys_dosyalar/xml/rss_duyurular.xml"
     },
     "sideOrder": {
       "arrayValue": {
@@ -67,32 +214,41 @@
         ]
       }
     },
-    "ticker": {
-      "stringValue": "Okulumuza hoş geldiniz\nDuyurular panelden düzenlenebilir"
-    },
-    "c2": {
-      "stringValue": "#1b2a5c"
-    },
-    "nmPost": {
-      "integerValue": "60"
-    },
-    "city": {
-      "stringValue": "Konya / Akşehir"
-    },
-    "nmWe": {
-      "booleanValue": true
-    },
-    "fx": {
-      "stringValue": "auto"
-    },
-    "nmPre": {
-      "integerValue": "60"
-    },
     "slogan": {
       "stringValue": ""
     },
-    "dsgBak": {
-      "nullValue": null
+    "al": {
+      "mapValue": {
+        "fields": {
+          "on": {
+            "booleanValue": false
+          },
+          "tone": {
+            "stringValue": "o"
+          },
+          "is": {
+            "integerValue": "50"
+          },
+          "fs": {
+            "integerValue": "200"
+          },
+          "title": {
+            "stringValue": "Duyuru"
+          },
+          "pend": {
+            "integerValue": "0"
+          },
+          "ic": {
+            "stringValue": "🚨"
+          },
+          "at": {
+            "integerValue": "1794555284552"
+          },
+          "text": {
+            "stringValue": "Deprem Tatbikatı"
+          }
+        }
+      }
     },
     "mods": {
       "arrayValue": {
@@ -2530,32 +2686,14 @@
         ]
       }
     },
-    "rssOn": {
-      "arrayValue": {
-        "values": [
-          {
-            "stringValue": "ntv"
-          }
-        ]
-      }
+    "tkNews": {
+      "booleanValue": true
     },
-    "logo": {
-      "stringValue": ""
+    "name": {
+      "stringValue": "Karahüyük Ali Akkanat \nOrtaokulu & İlkokulu"
     },
-    "offered": {
-      "arrayValue": {
-        "values": [
-          {
-            "stringValue": "word"
-          },
-          {
-            "stringValue": "task"
-          },
-          {
-            "stringValue": "history"
-          }
-        ]
-      }
+    "bg": {
+      "stringValue": "#eef1f6"
     },
     "sd": {
       "arrayValue": {
@@ -2779,164 +2917,26 @@
         ]
       }
     },
-    "name": {
-      "stringValue": "Karahüyük Ali Akkanat \nOrtaokulu & İlkokulu"
+    "nmPost": {
+      "integerValue": "60"
     },
-    "stripId": {
-      "stringValue": "m10"
-    },
-    "nmMode": {
-      "stringValue": "day"
-    },
-    "rssList": {
+    "offered": {
       "arrayValue": {
         "values": [
           {
-            "mapValue": {
-              "fields": {
-                "id": {
-                  "stringValue": "konya"
-                },
-                "on": {
-                  "booleanValue": false
-                },
-                "name": {
-                  "stringValue": "Konya MEM Duyuruları"
-                },
-                "tag": {
-                  "stringValue": "KONYA MEM"
-                },
-                "url": {
-                  "stringValue": "https://konya.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
-                }
-              }
-            }
+            "stringValue": "word"
           },
           {
-            "mapValue": {
-              "fields": {
-                "url": {
-                  "stringValue": "https://personel.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
-                },
-                "on": {
-                  "booleanValue": false
-                },
-                "tag": {
-                  "stringValue": "MEB PERSONEL"
-                },
-                "id": {
-                  "stringValue": "personel"
-                },
-                "name": {
-                  "stringValue": "MEB Personel Genel Müdürlüğü Duyuruları"
-                }
-              }
-            }
+            "stringValue": "task"
           },
           {
-            "mapValue": {
-              "fields": {
-                "on": {
-                  "booleanValue": true
-                },
-                "id": {
-                  "stringValue": "basin"
-                },
-                "tag": {
-                  "stringValue": "MEB BASIN"
-                },
-                "url": {
-                  "stringValue": "https://basinmus.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
-                },
-                "name": {
-                  "stringValue": "MEB Basın Müşavirliği Duyuruları"
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "url": {
-                  "stringValue": "https://www.ntv.com.tr/egitim.rss"
-                },
-                "on": {
-                  "booleanValue": false
-                },
-                "id": {
-                  "stringValue": "ntv"
-                },
-                "name": {
-                  "stringValue": "NTV Eğitim Haberleri"
-                },
-                "tag": {
-                  "stringValue": "EĞİTİM"
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "name": {
-                  "stringValue": "Hürriyet Eğitim Haberleri"
-                },
-                "tag": {
-                  "stringValue": "EĞİTİM"
-                },
-                "on": {
-                  "booleanValue": false
-                },
-                "url": {
-                  "stringValue": "https://www.hurriyet.com.tr/rss/egitim"
-                },
-                "id": {
-                  "stringValue": "hurriyet"
-                }
-              }
-            }
+            "stringValue": "history"
           }
         ]
       }
     },
-    "al": {
-      "mapValue": {
-        "fields": {
-          "tone": {
-            "stringValue": "o"
-          },
-          "at": {
-            "integerValue": "1794555284552"
-          },
-          "on": {
-            "booleanValue": false
-          },
-          "ic": {
-            "stringValue": "🚨"
-          },
-          "is": {
-            "integerValue": "50"
-          },
-          "fs": {
-            "integerValue": "200"
-          },
-          "pend": {
-            "integerValue": "0"
-          },
-          "text": {
-            "stringValue": "Deprem Tatbikatı"
-          },
-          "title": {
-            "stringValue": "Duyuru"
-          }
-        }
-      }
-    },
-    "newsUrl": {
-      "stringValue": "https://personel.meb.gov.tr/meb _iys_dosyalar/xml/rss_duyurular.xml"
-    },
-    "tkNews": {
-      "booleanValue": true
+    "logoId": {
+      "stringValue": ""
     }
   },
   "createTime": "2026-11-26T08:40:46.412178Z",
