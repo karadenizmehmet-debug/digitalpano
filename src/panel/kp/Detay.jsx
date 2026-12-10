@@ -31,11 +31,11 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(tar.name)
     const surum = m ? m[1] : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
     if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
-    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. Tahta yeniden başlayınca kurulur.', tamam: 'Gönder' }))) return
+    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.', tamam: 'Gönder' }))) return
     try {
       const buf = await tar.arrayBuffer()
       const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
-      say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, tahta yeniden başlayınca denenecek ✓' : 'reddedildi'))
+      say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, kilit ekranı yeni sürümle yeniden açılıyor ✓' : 'reddedildi'))
     } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
     durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
   }

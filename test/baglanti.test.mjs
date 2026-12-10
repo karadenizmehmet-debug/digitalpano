@@ -201,3 +201,19 @@ test('kimliği değişen tahta', async (t) => {
     }
   })
 })
+
+test('panelin yedek hat kutusu sessizce ölürse yeniden dinlenir (bilgisayar uyuyup uyandı)', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret(), tahta = sahteTahta({ kok: s.kok, ad: 'uyku', panelAcik: panel.acik })
+  t.after(() => s.kapat())
+  // İlk kutu dinlemesi ölü bağlantı gibi davranır: ne yanıt ne hata; yalnız iptal edilirse biter.
+  const asil = globalThis.fetch
+  let olu = 0
+  globalThis.fetch = (u, o) => (String(u).indexOf('/panel-') >= 0 && !(o && o.method) && String(u).startsWith(s.kok) && !olu++
+    ? new Promise((_, red) => { if (o && o.signal) o.signal.addEventListener('abort', () => red(new DOMException('iptal', 'AbortError'))) }) : asil(u, o))
+  tahta.baslat()
+  // Kapalı ikinci tahta uzun beklerken ortak kutuyu açık tutar: kutu ancak süre sınırıyla yenilenir.
+  const kapali = izle(sahteTahta({ kok: s.kok, ad: 'kapali', panelAcik: panel.acik }), panel, s.kok, { sureler: { ...SURELER, gonderMs: 30000, merhabaMs: 30000, kutuMs: 1200 } })
+  await bekle(100)
+  const { b, bekleOlay } = izle(tahta, panel, s.kok, { sureler: { ...SURELER, kutuMs: 1200 } })
+  try { await bekleOlay('baglandi', 12000); assert.ok(olu > 1) } finally { b.kapat(); kapali.b.kapat(); tahta.durdur(); globalThis.fetch = asil }
+})

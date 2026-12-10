@@ -68,7 +68,7 @@ function peerAl(sunucu) {
 
 // Paylaşılan yedek hat gelen kutusu (sunucu başına bir tane). Dinleyen tahta kalmayınca döngü durur.
 const roleKutular = new Map()   // kök → { kutu, dinleyiciler: Map(peerId → f), dur: AbortController }
-function roleBaslat(kok) {
+function roleBaslat(kok, kutuMs = BAGLANTI_SURELERI.kutuMs) {
   let k = roleKutular.get(kok)
   if (k) return k
   k = { kutu: yeniKutu(), dinleyiciler: new Map(), dur: new AbortController() }
@@ -77,13 +77,23 @@ function roleBaslat(kok) {
   ;(async () => {
     let hata = 0
     while (!benim.dur.signal.aborted) {
+      // Süre sınırı şart: bilgisayar uyuyup uyanınca eski bağlantı sessizce ölür, sınırsız bekleyen istek hiç dönmez.
+      const ac = new AbortController(), iptal = () => ac.abort()
+      let sureDoldu = false
+      const sinir = () => setTimeout(() => { sureDoldu = true; ac.abort() }, kutuMs)
+      let zaman = sinir()
+      benim.dur.signal.addEventListener('abort', iptal)
       try {
-        const r = await fetch(kok + ROLE_ONEK + benim.kutu, { cache: 'no-store', signal: benim.dur.signal })
+        const r = await fetch(kok + ROLE_ONEK + benim.kutu, { cache: 'no-store', signal: ac.signal })
         if (!r.ok) throw new Error('kutu ' + r.status)
+        clearTimeout(zaman); zaman = sinir()   // mesaj gelmeye başladı: gövde için ayrı süre
         const z = zarfCoz(await r.text()); hata = 0
         const f = z && benim.dinleyiciler.get(z.kimden)
         if (f) f(z.m)
-      } catch (e) { if (benim.dur.signal.aborted) break; hata++; await bekle(Math.min(1000 * hata, 10000)) }
+      } catch (e) {
+        if (benim.dur.signal.aborted) break
+        if (!sureDoldu) { hata++; await bekle(Math.min(1000 * hata, 10000)) }
+      } finally { clearTimeout(zaman); benim.dur.signal.removeEventListener('abort', iptal) }
     }
   })()
   return k
@@ -106,6 +116,7 @@ async function roleGonder(adres, govde, sinirMs) {
 
 // Süreler (ms). Testte kısaltılır.
 export const BAGLANTI_SURELERI = {
+  kutuMs: 45000,         // yedek hat kutusunda tek dinleme; dolunca yeniden dinlenir
   p2pMs: 12000,          // doğrudan bağlantının açılıp merhaba vermesi için
   merhabaMs: 25000,      // yedek hatta merhaba beklemesi
   gonderMs: 15000,       // yedek hatta tek gönderim (tahta kutusunu dinlemiyorsa)
@@ -197,7 +208,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     return k
   }
   function roleKanal() {
-    const kutu = roleBaslat(roleSunucu)
+    const kutu = roleBaslat(roleSunucu, S.kutuMs)
     const k = { tur: 'role' }
     const f = (m) => { if (kanal === k) al(m) }
     kutu.dinleyiciler.set(tahta.peerId, f)
@@ -212,7 +223,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
   async function kimlikSor() {
     if (kimlikSoruluyor || Date.now() - sonKimlik < S.kimlikAraMs) return
     kimlikSoruluyor = true; sonKimlik = Date.now()
-    const kimden = kimlikKutusu(tahta.id), kutu = roleBaslat(roleSunucu)
+    const kimden = kimlikKutusu(tahta.id), kutu = roleBaslat(roleSunucu, S.kutuMs)
     let f, z
     try {
       const yanit = new Promise((coz) => { f = (m) => { if (m && m.t === 'kimlik') coz(m.zarf) } })
