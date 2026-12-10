@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { cfgIdOf, imageRefs, okulFromPath, replaceRefs } from './okul.js'
+import { yankiKutusu } from './yanki.js'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
@@ -129,15 +130,20 @@ export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.pa
 
 // Tahta Kilit: yönetim ayarları (iptal listeleri, son öğretmen numaraları, yönetici şifre özeti) — yalnızca yönetici
 const ayarRef = () => doc(db, 'yonetim', 'ayarlar')
-export const listenTahtaAyar = (cb, onErr) => onSnapshot(ayarRef(), (s) => cb(s.exists() ? s.data() : {}), (e) => onErr && onErr(e.code || e.message))
+const ayarYanki = yankiKutusu()
+export const listenTahtaAyar = (cb, onErr) => ayarYanki.dinle(cb, (al) => onSnapshot(ayarRef(), (s) => al(s.exists() ? s.data() : {}), (e) => onErr && onErr(e.code || e.message)))
 // Ayarlar tek belgede: iki cihaz aynı anda yazarsa (ör. onay + iptal) biri ötekini ezmesin diye işlem (transaction) içinde güncellenir.
 // fn(güncelAyar) → yeni ayar (ya da hata fırlatır). Döndürülen değer fn'in ikinci dönüşü değil, yazılan ayardır.
-export const tahtaAyarIslem = (fn) => runTransaction(db, async (tx) => {
-  const s = await tx.get(ayarRef())
-  const yeni = await fn(s.exists() ? s.data() : {})
-  tx.set(ayarRef(), JSON.parse(JSON.stringify(yeni)))
+export const tahtaAyarIslem = async (fn) => {
+  const yeni = await runTransaction(db, async (tx) => {
+    const s = await tx.get(ayarRef())
+    const y = JSON.parse(JSON.stringify(await fn(s.exists() ? s.data() : {})))
+    tx.set(ayarRef(), y)
+    return y
+  })
+  ayarYanki.yay(yeni)
   return yeni
-})
+}
 // Öğretmen başvuruları (öğretmen sayfası /ac yazar; yalnızca yönetici listeler ve karar verir)
 // Yalnızca bekleyen ve onaylı başvurular, en çok 300 (sahte başvuru seli okuma kotasını tüketmesin)
 export const listenBasvurular = (cb, onErr) => onSnapshot(query(collection(db, 'basvurular'), where('durum', 'in', ['bekliyor', 'onayli']), limit(300)),
