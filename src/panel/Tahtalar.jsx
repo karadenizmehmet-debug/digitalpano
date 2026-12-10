@@ -24,7 +24,7 @@ import './kilitpano.css'
 const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
 
 function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
-  const esitleniyor = useRef(false), son = useRef({}), b = useRef(null), sonDurum = useRef(null)
+  const esitleniyor = useRef(false), son = useRef({}), b = useRef(null), sonDurum = useRef(null), bekleyen = useRef(false)
   son.current = { ayar, kasa, t }
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
@@ -35,6 +35,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
     esitleniyor.current = false
+    if (bekleyen.current) { bekleyen.current = false; esitle(sonDurum.current) }   // gönderim sürerken ayar yine değişti
   }
   useEffect(() => {
     // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
@@ -53,8 +54,13 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     b.current = k; kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
   }, [t.peerId, t.acikAnahtar, t.yardimciAcik, kasa.gizli])
-  // Ad panelde değişince bağlı tahtaya sonraki durumu beklemeden gider; kapalı tahta bağlanınca alır.
-  useEffect(() => { if (sonDurum.current) esitle(sonDurum.current) }, [t.ad])
+  // Ad ya da ayar (kilit ekranı, süreler, iptaller) panelde değişince bağlı tahtaya hemen gider; yoksa sonraki durum
+  // bildirimi beklenirdi (yedek hatta 4 dk'ya kadar). Kapalı tahta bağlanınca alır.
+  useEffect(() => {
+    if (!sonDurum.current) return
+    if (esitleniyor.current) bekleyen.current = true
+    else esitle(sonDurum.current)
+  }, [t.ad, ayar])
   return null
 }
 
