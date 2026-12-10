@@ -1,7 +1,8 @@
 // Tahta Kilit panel: öğretmen onayı ve tahta eşitleme mantığı (saf). Mehmet Karadeniz, 2026-2027
 import nacl from 'tweetnacl'
 import { sertifikaYap, turetilmisAnahtar, kutuyaKoy } from './ogretmen.js'
-import { tahtaAdiTemiz } from './protokol.js'
+import { dersSaatiGecerli, tahtaAdiTemiz } from './protokol.js'
+import { joinBell, parseBell } from '../lib/bell.js'
 
 const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -33,7 +34,7 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
 // Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
 // (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
 // kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
-export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran }, tahta) {
+export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
@@ -46,6 +47,8 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran }, tahta)
   const ad = tahta && tahtaAdiTemiz(tahta.ad)
   if (ad && typeof durum.ad === 'string' && durum.ad !== ad) l.push(['ad-ayar', { ad }])
   if (ekran && (durum.ekranSurum || 0) < ekran.surum) l.push(['ekran-ayar', ekran])
+  // Sürüm bildirmeyen eski tahta (1.0.18 öncesi) komutu tanımaz.
+  if (ders && typeof durum.dersSurum === 'number' && durum.dersSurum < ders.surum) l.push(['ders-ayar', { surum: ders.surum, satirlar: ders.satirlar }])
   if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami, ...(Number.isInteger(sure.kapanma) ? { kapanma: sure.kapanma } : {}) }])
   return l
 }
@@ -79,6 +82,24 @@ export function ekranAyari(ayar, tahtaId, baslik) {
   if (!e || !e.surum) return null
   const mod = (e.ozel && e.ozel[tahtaId]) || e.varsayilan
   return { surum: e.surum, mod: mod === 'sade' ? 'sade' : 'pano', baslik: String(baslik || '').slice(0, 80) }
+}
+
+// Sade ekranın ders saatleri: ayar.ders = { okulId: { surum, satirlar } }. Panodaki zil sayacından yalnız "Gönder" deyince
+// alınır; tahta bir kez alıp saklar. Girdi değişmez. Dönen: { ayar } ya da { hata }.
+export function dersSaatiKoy(ayar, okul, panoAyari) {
+  const zil = ((panoAyari && panoAyari.mods) || []).find((m) => m.type === 'bell')
+  const satirlar = joinBell(parseBell(zil && zil.data && zil.data.rows))
+  if (!satirlar) return { hata: 'Bu okulun panosunda ders saati yok. Önce Pano > Zil sayacı bölümüne girip yayınlayın.' }
+  if (!dersSaatiGecerli(satirlar)) return { hata: 'Ders saatleri gönderilemiyor: en çok 30 satır olmalı, ders adları kısa olmalı.' }
+  const eski = ((ayar && ayar.ders) || {})[okul]
+  if (eski && eski.satirlar === satirlar) return { ayni: true, ayar }
+  return { ayar: { ...ayar, ders: { ...((ayar && ayar.ders) || {}), [okul]: { surum: ((eski && eski.surum) || 0) + 1, satirlar } } } }
+}
+// Okulun tahtalarından kaçı son saatleri aldı, kaçı eski sürüm (önce güncellenmeli), kaçı bekliyor. surumler: bu oturumda bilinen
+// dersSurum değerleri (null = bildirmiyor, undefined = henüz bağlanmadı).
+export function dersIletim(ders, surumler) {
+  const alan = surumler.filter((s) => typeof s === 'number' && s >= ders.surum).length, eski = surumler.filter((s) => s === null).length
+  return { alan, eski, bekleyen: surumler.length - alan - eski }
 }
 
 // Kilit ekranı ayarı tahtaya ulaştı mı: 'tamam' | 'gidiyor' (tahta bağlı) | 'bekliyor' (tahta kapalı) | null (ayar yok).

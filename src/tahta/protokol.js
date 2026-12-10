@@ -3,13 +3,16 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar']
 
 // Tahtanın görünen adı (sınıf adı her yıl değişebilir). Kimliği (tahtaId) kurulumdaki addan türer ve hiç değişmez.
 export function tahtaAdiTemiz(ad) {
   const s = typeof ad === 'string' ? ad.replace(/\s+/g, ' ').trim() : ''
   return s.length <= 40 && /[\p{L}\p{N}]/u.test(s) && !/\p{C}/u.test(s) ? s : null
 }
+
+// Sade ekranın ders saatleri: panodaki zil sayacının satırları ("08:30-09:10 1. Ders"). Boş metin saatleri kaldırır.
+export const dersSaatiGecerli = (s) => typeof s === 'string' && s.length <= 2000 && s.split('\n').length <= 30 && !/[^\P{C}\n]/u.test(s)
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -23,9 +26,10 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
 // iptalSurum / yoneticiSurum / anaVar / sureSurum / ekranSurum: panel bunlara bakıp eksik ayarları tahtaya eşitler.
 // saglik (Faz 3b): { etap, kisayol, onarim, yardimciKaynak } — ETAP güncellemesi sonrası sorunlar panelde görünsün.
 // ad: tahtada kayıtlı görünen ad; paneldekinden farklıysa panel 'ad-ayar' gönderir (eski tahta göndermez → null).
+// dersSurum: tahtadaki ders saatlerinin sürümü; bildirmeyen eski tahtaya (1.0.18 öncesi) 'ders-ayar' gönderilmez.
 // kalan: açık kalma süresinden kalan saniye (süresizse null); acan: { yol, kim } (kilitliyse null).
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad }, tahtaGizli)
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

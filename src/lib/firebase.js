@@ -38,6 +38,8 @@ export const listenNews = (cb) => onSnapshot(doc(db, 'config', 'haber'),
   (e) => console.warn('Firestore haber:', e.message))
 // Sunucudan tek seferlik doğrulanmış okuma (önbellek değil). Panel yalnızca bundan sonra düzenlemeye açılır.
 export const fetchServerConfig = async () => { const s = await getDocFromServer(ref); return s.exists() ? s.data() : null }
+// Bir okulun ayarları, sunucudan tek seferlik (Kilit-Pano ders saatlerini tahtalara gönderirken bir kez okur).
+export const okulAyariOku = async (id) => { const s = await getDocFromServer(doc(db, 'config', id)); return s.exists() ? s.data() : null }
 export const saveConfig = (data) => setDoc(ref, JSON.parse(JSON.stringify(data)))
 // Google ile giriş: önce açılır pencere; tarayıcı engellerse sayfa yönlendirmesine geçer.
 export const loginGoogle = async () => {

@@ -1,7 +1,7 @@
 // Kilit-Pano: ayarlar — süreler, kilit ekranı, güvenlik. Mehmet Karadeniz, 2026-2027
 import { useEffect, useState } from 'react'
-import { tahtaAyarIslem } from '../../lib/firebase.js'
-import { acikAnahtar, anaBirlestir } from '../../tahta/onay.js'
+import { okulAyariOku, tahtaAyarIslem } from '../../lib/firebase.js'
+import { acikAnahtar, anaBirlestir, dersIletim, dersSaatiKoy } from '../../tahta/onay.js'
 import { sifreOzeti } from '../../tahta/ogretmen.js'
 import { b64, indir, rastgele } from './yardim.js'
 import { Imza } from './ortak.jsx'
@@ -19,6 +19,30 @@ function KilitEkrani({ ayar, say }) {
       <p className="kp-ipucu" style={{ marginBottom: 12 }}>Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
       <div className="kp-seg" role="group" aria-label="Bütün tahtaların kilit ekranı">{[['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button type="button" key={m} aria-pressed={(e.varsayilan || 'pano') === m} onClick={() => sec(m)}>{ad}</button>)}</div>
       {!!ozelSayi && <p className="kp-ipucu" style={{ marginTop: 8 }}>{ozelSayi} tahtada özel ayar var (tahta ayrıntısından değiştirilir).</p>}
+    </div></section>)
+}
+
+// Sade ekranın ders saatleri: "Gönder" deyince panodaki zil sayacından bir kez okunur, tahtalara imzalı komutla gider ve orada saklanır.
+function DersSaatleri({ ayar, okul, okulAdi, surumler, say }) {
+  const [surer, setSurer] = useState(false)
+  const d = (ayar.ders || {})[okul], L = d ? d.satirlar.split('\n') : []
+  const gonder = async () => {
+    setSurer(true)
+    try {
+      const pano = await okulAyariOku(okul), s = dersSaatiKoy(ayar, okul, pano)
+      if (s.hata) return say(s.hata)
+      if (s.ayni) return say('Ders saatleri değişmemiş; tahtalara gönderilecek yeni bir şey yok.')
+      await tahtaAyarIslem((a) => dersSaatiKoy(a, okul, pano).ayar)
+      say('Ders saatleri kaydedildi ✓ Bağlı tahtalara gidiyor, kapalı olanlar bağlanınca alır.')
+    } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
+  }
+  const i = d && dersIletim(d, surumler)
+  return (
+    <section className="kp-bolum"><h2><span className="kp-kutu-ik camgobegi"><Ikon ad="zil" boy={16} /></span>Ders saatleri</h2><div className="kp-yuzey ic">
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Sade ekranda kaçıncı ders, teneffüs ya da öğle arası olduğu ve sıradakine kalan süre yazar. Saatler {okulAdi} panosundaki zil sayacından alınır. Zil saatleri değişince panoda yayınlayın, sonra burada bir kez gönderin.</p>
+      {d && <p style={{ margin: '0 0 4px' }}><b>{L.length} satır</b> · {L[0].slice(0, 5)} – {L[L.length - 1].slice(6, 11)}</p>}
+      {d && surumler.length > 0 && <p className="kp-ipucu" role="status" style={{ margin: '0 0 12px' }}>{i.alan} / {surumler.length} tahta aldı.{i.bekleyen ? ' ' + i.bekleyen + ' tahta panel açıkken bağlanınca alacak.' : ''}{i.eski ? ' ' + i.eski + ' tahta önce 1.0.18 sürümüne güncellenmeli.' : ''}</p>}
+      <button type="button" className={'kp-btn' + (d ? '' : ' kp-btn-birincil')} disabled={surer} onClick={gonder}>{surer ? 'Gönderiliyor…' : 'Ders saatlerini tahtalara gönder'}</button>
     </div></section>)
 }
 
@@ -83,12 +107,13 @@ async function yedektenEkle(dosya, { kasa, kasaKaydet, ayar, say, okulAdi }) {
     : r.uyusmayan.length ? 'Yedekteki anahtar okulun kayıtlı anahtarına uymuyor: ' + ad(r.uyusmayan) + '. Onayın verildiği cihazdan yeni yedek alın.' : 'Bu cihazda eksik okul anahtarı yok; yedekte yeni bir şey bulunmadı.')
 }
 
-export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], say, kilitle }) {
+export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSurumleri = [], say, kilitle }) {
   const okulAdi = (id) => ((schools.find((x) => x.id === id) || {}).ad || id)
   return (
     <div>
       <Sureler ayar={ayar} say={say} />
       <KilitEkrani ayar={ayar} say={say} />
+      <DersSaatleri ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} surumler={dersSurumleri} say={say} />
       <section className="kp-bolum"><h2><span className="kp-kutu-ik kirmizi"><Ikon ad="anahtar" boy={16} /></span>Güvenlik</h2>
         <YoneticiSifre ayar={ayar} say={say} />
         <div className="kp-yuzey ic" style={{ marginBottom: 12 }}>
