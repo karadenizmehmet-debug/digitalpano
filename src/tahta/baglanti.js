@@ -143,7 +143,8 @@ async function roleGonder(adres, govde, sinirMs, oncelik = 1, gecerli = () => tr
 // Süreler (ms). Testte kısaltılır.
 export const BAGLANTI_SURELERI = {
   kutuMs: 45000,         // yedek hat kutusunda tek dinleme; dolunca yeniden dinlenir
-  p2pMs: 12000,          // doğrudan bağlantının açılıp merhaba vermesi için
+  p2pMs: 5000,           // doğrudan yolun her adımı için (sunucu, kanal, merhaba); aynı ağda 1–2 sn sürer
+  p2pAraMs: 10 * 60000,  // doğrudan yol kurulamadıysa bu süre doğruca yedek hat kullanılır
   merhabaMs: 25000,      // yedek hatta merhaba beklemesi
   gonderMs: 15000,       // yedek hatta tek gönderim, teslim edilene kadar (güncelleme parçasında 4 katı)
   baglanGonderMs: 8000,  // el sıkışma isteği: tahta kapalıysa bağlantıyı uzun tutmasın
@@ -161,10 +162,11 @@ export const BAGLANTI_SURELERI = {
 // Bir tahtaya kalıcı bağlantı. Bağlanamazsa ya da koparsa kendiliğinden yeniden dener (önce doğrudan, olmazsa yedek hat);
 // sayfa kapanana ya da kapat() çağrılana kadar sürer. olay: baglandi | durum | koptu | hata(ulasilamadi|imza) |
 // kimlik (tahta yeniden kurulmuş: kart yeni anahtarı ve bağlantı adını taşır, yönetici onaylamadan kullanılmaz).
-export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p2p = true, gecikmeMs = 0, sureler = {}, olay = () => {} }) {
+export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p2p = true, peerIste = peerAl, gecikmeMs = 0, sureler = {}, olay = () => {} }) {
   const S = Object.assign({}, BAGLANTI_SURELERI, sureler)
   const sayac = new KomutSayaci(tahta.id)
   let kanal = null, bagli = false, kapali = false, nonce = null, sonSinyal = 0, sonKomut = 0, sonElSikis = -Infinity
+  let p2pOlmadi = -Infinity   // tahta yedek hattan yanıt verdiği hâlde doğrudan yolun en son kurulamadığı an
   let p2pNeden = null, imzaHatasi = false, merhabaCoz = null, kopmaCoz = null, uyandir = null
   const bekleyenler = []      // { f, coz, red, z }
   const bagliBekleyenler = new Set()
@@ -214,7 +216,9 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
 
   async function p2pKanal() {
     let peer
-    try { peer = await peerAl(peerSunucu) } catch (e) { p2pNeden = 'sunucu'; return null }
+    // Sunucu hiç yanıt vermeyebilir (mobil ağ, engelleyen okul ağı): süre sınırı olmazsa yedek hatta hiç geçilmez.
+    let z
+    try { peer = await Promise.race([peerIste(peerSunucu), new Promise((_, red) => { z = setTimeout(() => red(new Error('süre')), S.p2pMs) })]) } catch (e) { p2pNeden = 'sunucu'; return null } finally { clearTimeout(z) }
     p2pNeden = 'dogrudan'
     const conn = peer.connect(tahta.peerId, { reliable: true })
     const k = { tur: 'p2p', conn }
@@ -283,7 +287,8 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
 
   // Bir deneme: önce doğrudan (PeerJS), olmazsa yedek hat. Başarılıysa kanal kurulu ve merhaba alınmış olur.
   async function baglanDene() {
-    if (p2p) {
+    const dene = p2p && Date.now() - p2pOlmadi > S.p2pAraMs
+    if (dene) {
       const k = await p2pKanal()
       if (k && !kapali) {
         kanal = k
@@ -293,7 +298,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     }
     if (kapali) return false
     const k = roleKanal(); kanal = k
-    if (await elSikis(k, S.merhabaMs)) return true
+    if (await elSikis(k, S.merhabaMs)) { if (dene) p2pOlmadi = Date.now(); return true }
     if (kanal === k) { k.kapat(); kanal = null }
     return false
   }

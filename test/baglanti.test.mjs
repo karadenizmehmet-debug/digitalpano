@@ -189,6 +189,27 @@ test('kapalı tahtalar bağlantıları tüketip açık tahtayı engellemez', asy
   for (let i = 0; i < 5; i++) { assert.equal((await a.b.komut(i % 2 ? 'ac' : 'kilitle')).ok, true); await bekle(500) }
 })
 
+// Telefonda PeerJS sunucusu hiç yanıt vermeyebilir ya da doğrudan yol kurulamayabilir: ikisi de yedek hattı geciktirmemeli.
+test('doğrudan yol takılırsa yedek hatta geçilir; sonraki bağlantı onu beklemez', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret()
+  const tahta = sahteTahta({ kok: s.kok, ad: 'takili', panelAcik: panel.acik }); tahta.baslat()
+  t.after(() => { tahta.durdur(); s.kapat() })
+  // Sunucu isteği sonsuza kadar asılı
+  const a = izle(tahta, panel, s.kok, { p2p: true, peerIste: () => new Promise(() => {}), sureler: { ...SURELER, p2pMs: 600 } })
+  try { await a.bekleOlay('baglandi:sunucu', 5000) } finally { a.b.kapat() }
+  // Sunucu var, doğrudan kanal açılmıyor
+  let deneme = 0
+  const peer = { on() {}, off() {}, connect() { deneme++; return { on() {}, close() {} } } }
+  const b = izle(tahta, panel, s.kok, { p2p: true, peerIste: async () => peer, sureler: { ...SURELER, p2pMs: 600 } })
+  try {
+    await b.bekleOlay('baglandi:dogrudan', 8000)
+    tahta.durdur(); await bekle(300); tahta.baslat()
+    const n = b.olaylar.length
+    await b.bekleOlay('koptu', 8000, n); await b.bekleOlay('baglandi:dogrudan', 8000, n)
+    assert.equal(deneme, 1)
+  } finally { b.b.kapat() }
+})
+
 // Tahta yeniden kuruldu: yeni anahtar ve bağlantı adı, aynı tahta adı. Kimlik kutusunu tahta-kilit/app/ekran/role.js gibi dinler.
 function kimlikDinle({ kok, tahtaId, panelAcik, kart, gizli }) {
   const dur = new AbortController(), say = { istek: 0 }
