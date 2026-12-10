@@ -1,6 +1,7 @@
 // Kilit-Pano ortak arayüz parçaları: diyalog (prompt/confirm yerine), bildirim, süreli Aç düğmesi, durum yardımcıları.
 // Mehmet Karadeniz, 2026-2027
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Ikon } from '../Ikon.jsx'
 
 export const SURELER = [[40, '40 dk'], [60, '1 saat'], [120, '2 saat'], [0, 'Süresiz']]
@@ -134,24 +135,35 @@ export function Bildirim({ msg, kapat, yukari }) {
 
 // ---- Süreli Aç: tek dokunuşta varsayılan süre, oktan diğer süreler ----
 export function AcDugmesi({ ac, etiket = 'Aç', birincil, buyuk }) {
-  const [acik, setAcik] = useState(false), [yukari, setYukari] = useState(false), kok = useRef(null)
+  // Menü sayfanın köküne çizilir (fixed): satırın içinde kalsa yatay kayan tablo onu keser, az tahtalı okulda hiç görünmezdi.
+  const [yer, setYer] = useState(null), acik = !!yer, kok = useRef(null), menu = useRef(null)
+  const menuAc = () => {
+    if (acik) return setYer(null)
+    const r = kok.current.getBoundingClientRect(), boy = SURELER.length * 42 + 10, altPay = window.innerWidth < 900 ? 84 : 8   // telefonda alt menü
+    const yukari = r.bottom + 4 + boy > window.innerHeight - altPay && r.top - 4 - boy > 0
+    setYer({ position: 'fixed', zIndex: 250, left: 'auto', right: Math.max(8, document.documentElement.clientWidth - r.right), ...(yukari ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4, bottom: 'auto' }) })
+  }
   useEffect(() => {
     if (!acik) return
-    const r = kok.current.getBoundingClientRect()
-    setYukari(r.bottom + 230 > window.innerHeight)
-    const dis = (e) => { if (!kok.current.contains(e.target)) setAcik(false) }
-    const tus = (e) => { if (e.key === 'Escape') setAcik(false) }
+    const kapat = () => setYer(null)
+    const dis = (e) => { if (!kok.current.contains(e.target) && !(menu.current && menu.current.contains(e.target))) kapat() }
+    const tus = (e) => { if (e.key === 'Escape') kapat() }
     document.addEventListener('mousedown', dis); document.addEventListener('touchstart', dis); document.addEventListener('keydown', tus)
-    return () => { document.removeEventListener('mousedown', dis); document.removeEventListener('touchstart', dis); document.removeEventListener('keydown', tus) }
+    window.addEventListener('scroll', kapat, true); window.addEventListener('resize', kapat)
+    const ilk = menu.current && menu.current.querySelector('button'); if (ilk) ilk.focus({ preventScroll: true })
+    return () => {
+      document.removeEventListener('mousedown', dis); document.removeEventListener('touchstart', dis); document.removeEventListener('keydown', tus)
+      window.removeEventListener('scroll', kapat, true); window.removeEventListener('resize', kapat)
+    }
   }, [acik])
   const sinif = 'kp-btn' + (birincil ? ' kp-btn-birincil' : '') + (buyuk ? ' kp-btn-buyuk' : '')
   return (
     <span className="kp-bolunmus" ref={kok} onClick={(e) => e.stopPropagation()}>
       <button type="button" className={sinif} onClick={() => ac(VARSAYILAN_SURE)}>{etiket} · {sureAdi(VARSAYILAN_SURE)}</button>
-      <button type="button" className={sinif + ' kp-ok'} aria-label={etiket + ': süre seç'} aria-haspopup="menu" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad="asagi" boy={16} /></button>
-      {acik && <span className={'kp-menu' + (yukari ? ' yukari' : '')} role="menu">
-        {SURELER.map(([dk, ad]) => <button type="button" role="menuitem" key={dk} onClick={() => { setAcik(false); ac(dk) }}>{etiket} · {ad}</button>)}
-      </span>}
+      <button type="button" className={sinif + ' kp-ok'} aria-label={etiket + ': süre seç'} aria-haspopup="menu" aria-expanded={acik} onClick={menuAc}><Ikon ad="asagi" boy={16} /></button>
+      {acik && createPortal(<span className="kp-menu" role="menu" ref={menu} style={yer}>
+        {SURELER.map(([dk, ad]) => <button type="button" role="menuitem" key={dk} onClick={() => { setYer(null); ac(dk) }}>{etiket} · {ad}</button>)}
+      </span>, kok.current.closest('.kp-ui') || document.body)}
     </span>)
 }
 
