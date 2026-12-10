@@ -8,6 +8,8 @@ import { merhabaYap, durumYap, yanitYap, komutCoz } from '../src/tahta/protokol.
 import { tahtaBaglan } from '../src/tahta/baglanti.js'
 import { kimlikIsteDogrula, kimlikKartiYap } from '../src/tahta/kimlik.js'
 
+// Tahta tarafı sınırsız bağlantı kullanır; panelin kullandığı fetch tarayıcı gibi sınırlanabilir (aşağıda).
+const fetch = globalThis.fetch
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Piping Server özeti: aynı yolda bir alıcı (GET) ile bir gönderici (POST) buluşur; ikinci gönderici/alıcı 400 alır.
@@ -19,7 +21,7 @@ function pipingSunucu() {
       if (!y.alici || !y.gonderici) return
       const { alici, gonderici } = y; y.alici = null; y.gonderici = null
       alici.writeHead(200, { 'content-type': 'text/plain' }); alici.end(gonderici.govde)
-      gonderici.res.writeHead(200); gonderici.res.end()
+      gonderici.res.end('[INFO] Sent successfully!\n')
     }
     if (req.method === 'GET') {
       if (y.alici) { res.writeHead(400); return res.end('alıcı var') }
@@ -32,6 +34,7 @@ function pipingSunucu() {
     req.on('end', () => {
       if (y.gonderici) { res.writeHead(400); return res.end('gönderici var') }
       const g = { res, govde: Buffer.concat(parca) }; y.gonderici = g
+      res.writeHead(200); res.write('[INFO] Waiting for 1 receiver(s)...\n')   // gerçek sunucu 200'ü alıcı gelmeden döner
       res.on('close', () => { if (y.gonderici === g) y.gonderici = null })
       bulus()
     })
@@ -45,7 +48,7 @@ function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
   let dur = null, zaman = null
   const gonder = async (kime, m) => {
     for (let d = 0; d < 5; d++) {
-      try { const r = await fetch(kok + 'tahta-kilit/' + kime, { method: 'POST', body: JSON.stringify({ kimden: peerId, m }) }); if (r.ok) return } catch (e) {}
+      try { const r = await fetch(kok + 'tahta-kilit/' + kime, { method: 'POST', body: JSON.stringify({ kimden: peerId, m }) }); if (r.ok) { await r.text(); return } } catch (e) {}
       await bekle(50 + Math.random() * 150 * (d + 1))
     }
   }
@@ -91,7 +94,7 @@ function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
   return t
 }
 
-const SURELER = { yanitMs: 1500, sessizlikMs: 3000, merhabaMs: 2500, gonderMs: 1500, tekrar: [400, 800], bekciMs: 200, elSikisAraMs: 1700, canliTutMs: 60000 }
+const SURELER = { yanitMs: 1500, sessizlikMs: 3000, merhabaMs: 2500, gonderMs: 1500, baglanGonderMs: 1000, tekrar: [400, 800], bekciMs: 200, elSikisAraMs: 1700, canliTutMs: 60000 }
 
 function izle(t, panel, kok, ek = {}) {
   const olaylar = []
@@ -157,6 +160,33 @@ test('bağlantı (yedek hat)', async (t) => {
       assert.ok(r.every((x) => x.ok))
     } finally { izler.forEach((x) => x.b.kapat()); tahtalar.forEach((x) => x.durdur()) }
   })
+})
+
+// Tarayıcı aynı sunucuya en çok 6 bağlantı açar; bağlantı ancak yanıt gövdesi bitince ya da istek iptal edilince boşalır.
+function tarayiciSiniri(azami = 6) {
+  let acik = 0; const sira = []
+  const birak = () => { acik--; const f = sira.shift(); if (f) f() }
+  globalThis.fetch = async (adres, o = {}) => {
+    const s = o.signal, iptal = () => Object.assign(new Error('iptal'), { name: 'AbortError' })
+    if (acik >= azami) await new Promise((coz, red) => { sira.push(coz); if (s) s.addEventListener('abort', () => { const i = sira.indexOf(coz); if (i >= 0) { sira.splice(i, 1); red(iptal()) } }) })
+    acik++
+    let bitti = false; const bir = () => { if (!bitti) { bitti = true; birak() } }
+    if (s) s.addEventListener('abort', bir)
+    try { const r = await fetch(adres, o), t = r.text.bind(r); r.text = () => t().finally(bir); if (!r.ok) bir(); return r } catch (e) { bir(); throw e }
+  }
+  return () => { globalThis.fetch = fetch }
+}
+test('kapalı tahtalar bağlantıları tüketip açık tahtayı engellemez', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret(), geri = tarayiciSiniri()
+  const kapali = Array.from({ length: 8 }, (_, i) => sahteTahta({ kok: s.kok, ad: 'kapali' + i, panelAcik: panel.acik }))
+  const acik = sahteTahta({ kok: s.kok, ad: 'acik', panelAcik: panel.acik })
+  const izler = kapali.map((x) => izle(x, panel, s.kok))
+  await bekle(4000)
+  acik.baslat()
+  const a = izle(acik, panel, s.kok)
+  t.after(() => { izler.concat(a).forEach((x) => x.b.kapat()); acik.durdur(); geri(); s.kapat() })
+  await a.bekleOlay('baglandi', 15000)
+  for (let i = 0; i < 5; i++) { assert.equal((await a.b.komut(i % 2 ? 'ac' : 'kilitle')).ok, true); await bekle(500) }
 })
 
 // Tahta yeniden kuruldu: yeni anahtar ve bağlantı adı, aynı tahta adı. Kimlik kutusunu tahta-kilit/app/ekran/role.js gibi dinler.

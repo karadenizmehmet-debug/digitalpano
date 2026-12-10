@@ -104,11 +104,37 @@ function roleBirak(kok, peerId, f) {
   k.dinleyiciler.delete(peerId)
   if (!k.dinleyiciler.size) { k.dur.abort(); roleKutular.delete(kok) }
 }
+// Tarayıcı aynı sunucuya en çok 6 bağlantı açar. Kapalı tahtaya gönderim süresi dolana kadar bağlantı tutar; hepsini
+// tüketip gelen kutusunu ve açık tahtaları durdurmasın diye aynı anda en çok 3 gönderim yapılır. Önce komutlar (2),
+// sonra el sıkışmalar (1), en son kimlik soruları (0).
+const AZAMI_GONDERIM = 3
+let suren = 0
+const yerBekleyen = []   // { oncelik, coz }
+function yerAl(oncelik) {
+  if (suren < AZAMI_GONDERIM) { suren++; return Promise.resolve() }
+  return new Promise((coz) => {
+    let i = yerBekleyen.length
+    while (i > 0 && yerBekleyen[i - 1].oncelik < oncelik) i--
+    yerBekleyen.splice(i, 0, { oncelik, coz })
+  })
+}
+function yerBirak() { const b = yerBekleyen.shift(); if (b) b.coz(); else suren-- }
+
 // Aynı tahta kutusuna aynı anda tek gönderici olabilir (Piping Server 400 döner): zaman aşımı ve yeniden denemeyle gönder.
-async function roleGonder(adres, govde, sinirMs) {
+// Sunucu 200'ü alıcı gelmeden döner; mesaj ancak yanıt gövdesi bitince teslim edilmiştir. Gövde beklenmezse kapalı
+// tahtaya giden her istek bağlantıyı açık tutar ve birkaçı paneli kilitler.
+async function roleGonder(adres, govde, sinirMs, oncelik = 1, gecerli = () => true) {
   for (let d = 0; d < 5; d++) {
+    await yerAl(oncelik)
     const ac = new AbortController(), z = setTimeout(() => ac.abort(), sinirMs)
-    try { const r = await fetch(adres, { method: 'POST', body: govde, signal: ac.signal }); if (r.ok) return } catch (e) { if (e.name === 'AbortError') throw new Error('tahta yanıt vermiyor') } finally { clearTimeout(z) }
+    try {
+      if (!gecerli()) throw new Error('bağlantı kapandı')
+      const r = await fetch(adres, { method: 'POST', body: govde, signal: ac.signal })
+      if (r.ok) { await r.text(); return }
+    } catch (e) {
+      if (ac.signal.aborted) throw new Error('tahta yanıt vermiyor')
+      if (!gecerli()) throw e
+    } finally { clearTimeout(z); yerBirak() }
     await bekle(300 + Math.random() * 700 * (d + 1))
   }
   throw new Error('gönderilemedi')
@@ -119,7 +145,8 @@ export const BAGLANTI_SURELERI = {
   kutuMs: 45000,         // yedek hat kutusunda tek dinleme; dolunca yeniden dinlenir
   p2pMs: 12000,          // doğrudan bağlantının açılıp merhaba vermesi için
   merhabaMs: 25000,      // yedek hatta merhaba beklemesi
-  gonderMs: 15000,       // yedek hatta tek gönderim (tahta kutusunu dinlemiyorsa)
+  gonderMs: 15000,       // yedek hatta tek gönderim, teslim edilene kadar (güncelleme parçasında 4 katı)
+  baglanGonderMs: 8000,  // el sıkışma isteği: tahta kapalıysa bağlantıyı uzun tutmasın
   yanitMs: 30000,        // komut yanıtı
   sessizlikMs: 75000,    // bu kadar imzalı mesaj gelmezse bağlantı kopmuş sayılır
   bekciMs: 5000,
@@ -176,8 +203,10 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     sonElSikis = Date.now()
     nonce = rastgele(); sayac.meydanOkuma = null
     const soz = new Promise((r) => { merhabaCoz = r })
-    k.gonder({ t: 'baglan', nonce }).catch(() => { if (merhabaCoz) { merhabaCoz(false); merhabaCoz = null } })
-    const z = setTimeout(() => { if (merhabaCoz) { merhabaCoz(false); merhabaCoz = null } }, ms)
+    const cozum = merhabaCoz, birak = () => { if (merhabaCoz === cozum) merhabaCoz = null; cozum(false) }
+    // Süre istek teslim edilince başlar: gönderim sırada bekleyebilir.
+    let z = null
+    k.gonder({ t: 'baglan', nonce }).then(() => { sonElSikis = Date.now(); z = setTimeout(birak, ms) }, birak)
     const ok = await soz
     clearTimeout(z)
     return ok && kanal === k && !kapali
@@ -212,7 +241,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     const k = { tur: 'role' }
     const f = (m) => { if (kanal === k) al(m) }
     kutu.dinleyiciler.set(tahta.peerId, f)
-    k.gonder = (m) => roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap(kutu.kutu, m), S.gonderMs)
+    k.gonder = (m) => roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap(kutu.kutu, m), m.t === 'baglan' ? S.baglanGonderMs : m.t === 'parca' ? S.gonderMs * 4 : S.gonderMs, m.t === 'baglan' ? 1 : 2, () => kanal === k && !kapali)
     k.kapat = () => roleBirak(roleSunucu, tahta.peerId, f)
     return k
   }
@@ -228,7 +257,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     try {
       const yanit = new Promise((coz) => { f = (m) => { if (m && m.t === 'kimlik') coz(m.zarf) } })
       kutu.dinleyiciler.set(kimden, f)
-      await roleGonder(roleSunucu + ROLE_ONEK + kimden, zarfYap(kutu.kutu, { t: 'kimlik-iste', zarf: kimlikIsteYap({ tahtaId: tahta.id, kutu: kutu.kutu }, gizli) }), S.kimlikMs)
+      await roleGonder(roleSunucu + ROLE_ONEK + kimden, zarfYap(kutu.kutu, { t: 'kimlik-iste', zarf: kimlikIsteYap({ tahtaId: tahta.id, kutu: kutu.kutu }, gizli) }), S.kimlikMs, 0, () => !kapali && !bagli)
       const kart = kimlikKartiDogrula(await Promise.race([yanit, new Promise((r) => { z = setTimeout(() => r(null), S.kimlikMs) })]), { tahtaId: tahta.id, kutu: kutu.kutu })
       const ayni = kart && kart.peerId === tahta.peerId && kart.acikAnahtar === tahta.acikAnahtar && kart.yardimciAcik === tahta.yardimciAcik
       if (kart && !ayni && kart.okul === tahta.okul && !kapali && !bagli) olay({ tur: 'kimlik', kart })
