@@ -45,7 +45,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
         if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
-        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
+        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
         if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x

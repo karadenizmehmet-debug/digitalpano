@@ -5,6 +5,9 @@ import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { ekranIletim } from '../../tahta/onay.js'
+
+const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
 export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, dene }) {
   const dlg = useDiyalog()
@@ -70,7 +73,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     const e = a.ekran || { surum: 0, varsayilan: 'pano', ozel: {} }, ozel = { ...(e.ozel || {}) }
     if (mod) ozel[t.id] = mod; else delete ozel[t.id]
     return { ...a, ekran: { ...e, surum: (e.surum || 0) + 1, ozel } }
-  }).then(() => say(t.ad + ': kilit ekranı ' + (mod || 'genel ayar') + ' ✓'), (e) => say('Olmadı: ' + (e.code || e.message)))
+  }).then(() => say(t.ad + ': kilit ekranı kaydedildi ✓'), (e) => say('Olmadı: ' + (e.code || e.message)))
+  const iletim = ekranIletim(ayar, d.ekranSurum, bagli(d))
   const kimAdi = (k) => {
     if (k && k.indexOf('no:') === 0) return adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)
     const u = k && k.indexOf('USB #') === 0 && ayar.usbler && ayar.usbler[k.slice(5)]
@@ -116,6 +120,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             {[['', 'Okulun genel ayarı', 'Şu an: ' + (genelMod === 'sade' ? 'sade ekran' : 'dijital pano')], ['pano', 'Bu tahtada hep pano', ''], ['sade', 'Bu tahtada sade ekran', 'Yalnız okul adı ve saat']].map(([m, ad, alt]) => (
               <label key={m} className={ekranOzel === m ? 'secili' : ''}><input type="radio" name={'ekran-' + t.id} checked={ekranOzel === m} onChange={() => ekranSec(m)} /><span>{ad}{alt && <small>{alt}</small>}</span></label>))}
           </div>
+          {iletim && <p className="kp-ipucu" role="status" style={{ margin: '8px 0 0' }}>{ILETIM[iletim]}</p>}
         </div>
 
         <div className="kp-bolum"><h3>Ekran ve mesaj</h3>

@@ -258,3 +258,12 @@ test('adlariDegistir: yer değiştirme olur, aynı okulda çift ad ve boş ad ol
   const cift = l.concat({ id: 'd', okul: 'o', ad: '6-A', peerId: 'q' })   // önceden çift olan ad, başka adı değiştirmeyi engellemez
   assert.deepEqual(adlariDegistir(cift, { b: '8-A' }).degisen, ['b'])
 })
+
+import { ekranIletim } from '../src/tahta/onay.js'
+test('ekranIletim: tahtadaki sürüm geriyse gidiyor / bekliyor, yetişince tamam', () => {
+  const a = { ekran: { surum: 5 } }
+  assert.equal(ekranIletim({}, 0, true), null)
+  assert.equal(ekranIletim(a, 4, true), 'gidiyor')
+  assert.equal(ekranIletim(a, undefined, false), 'bekliyor')
+  assert.equal(ekranIletim(a, 5, false), 'tamam')
+})

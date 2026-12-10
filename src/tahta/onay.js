@@ -81,6 +81,13 @@ export function ekranAyari(ayar, tahtaId, baslik) {
   return { surum: e.surum, mod: mod === 'sade' ? 'sade' : 'pano', baslik: String(baslik || '').slice(0, 80) }
 }
 
+// Kilit ekranı ayarı tahtaya ulaştı mı: 'tamam' | 'gidiyor' (tahta bağlı) | 'bekliyor' (tahta kapalı) | null (ayar yok).
+export function ekranIletim(ayar, tahtaSurum, tahtaBagli) {
+  const e = ayar && ayar.ekran
+  if (!e || !e.surum) return null
+  return (tahtaSurum || 0) >= e.surum ? 'tamam' : tahtaBagli ? 'gidiyor' : 'bekliyor'
+}
+
 // Tahta adlarını toplu değiştirir (her yıl sınıf adları). adlar: { tahtaId: yeniAd }. Kimlik, anahtar ve ayarlar aynı kalır.
 // Aynı okulda iki tahta aynı adı alamaz; 6-A ↔ 7-A gibi yer değiştirmeler aynı kayıtta yapılabilir.
 export function adlariDegistir(liste, adlar) {
