@@ -156,7 +156,7 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app .kp-eylem-kutu{display:inline-flex;justify-content:flex-end;width:112px}
 .kp-app .kp-eylem-kutu>.kp-btn,.kp-app .kp-eylem-kutu>.kp-bolunmus{width:100%}
 .kp-app .kp-eylem-kutu .kp-bolunmus>.kp-btn:first-child{flex:1;padding:0 6px}
-.kp-app .kp-eylem-kutu .kp-bekliyor{width:100%;text-align:center;font-size:13px;color:var(--soluk)}
+.kp-app .kp-eylem-kutu .kp-bekliyor{display:flex;align-items:center;justify-content:center;min-height:42px;width:100%;text-align:center;font-size:13px;color:var(--soluk)}
 .kp-app .kp-btn-dene{border-color:var(--kirmizi-c);background:var(--kirmizi-z);color:var(--kirmizi-y)}
 .kp-app .kp-btn-dene .p-ikon{color:inherit}
 .kp-app .kp-iskelet span{display:block;height:12px;border-radius:4px;background:var(--cizgi2)}
@@ -293,3 +293,11 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 /* Yalnız telefon / yalnız geniş ekran (en sonda: bileşen kurallarını ezer) */
 @media (max-width:899px){.kp-app .kp-yalniz-genis{display:none!important}}
 @media (min-width:900px){.kp-app .kp-yalniz-mobil{display:none!important}}
+
+/* Tahta kimliği izi (yeniden kurulan tahtanın onayı): kilit ekranındakiyle göz ile karşılaştırılır. */
+.kp-iz { display: block; margin: 14px 0; padding: 12px; border: 1px solid var(--cizgi); border-radius: 8px; text-align: center; font: 600 22px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 1px; color: var(--yazi); }
+
+/* Elle yeniden deneme sürerken dönen gösterge */
+.kp-don { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: kp-don .8s linear infinite; }
+@keyframes kp-don { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kp-don { animation-duration: 3s; } }

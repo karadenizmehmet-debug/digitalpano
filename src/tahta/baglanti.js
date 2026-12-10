@@ -4,6 +4,7 @@
 // bu oturumun meydan okumasına / panelin nonce'una bağlıdır. İmzasız ya da eski mesajlar yok sayılır.
 import { dogrula } from './imza.js'
 import { komutYap } from './protokol.js'
+import { kimlikIsteYap, kimlikKartiDogrula, kimlikKutusu } from './kimlik.js'
 import { ROLE_KOK, ROLE_ONEK, yeniKutu, zarfYap, zarfCoz } from './role.js'
 
 const PARCA = 256 * 1024
@@ -114,11 +115,14 @@ export const BAGLANTI_SURELERI = {
   elSikisAraMs: 6000,    // tahta aynı göndericiden 5 sn'de bir 'baglan' kabul eder
   canliTutMs: 4 * 60000, // yedek hatta tahta 10 dk sessiz oturumu kapatır: arada imzalı 'durum' komutu
   komutBekleMs: 20000,   // bağlı değilken komut, bağlantıyı bu kadar bekler
+  kimlikMs: 10000,       // kimlik kartı sorusu ve yanıtı için ayrı ayrı
+  kimlikAraMs: 45000,    // ulaşılamayan tahtaya kimlik sorma aralığı
   tekrar: [3000, 8000, 15000, 30000, 60000],   // bağlanamayınca yeniden deneme aralıkları
 }
 
 // Bir tahtaya kalıcı bağlantı. Bağlanamazsa ya da koparsa kendiliğinden yeniden dener (önce doğrudan, olmazsa yedek hat);
-// sayfa kapanana ya da kapat() çağrılana kadar sürer. olay: baglandi | durum | koptu | hata(ulasilamadi|imza).
+// sayfa kapanana ya da kapat() çağrılana kadar sürer. olay: baglandi | durum | koptu | hata(ulasilamadi|imza) |
+// kimlik (tahta yeniden kurulmuş: kart yeni anahtarı ve bağlantı adını taşır, yönetici onaylamadan kullanılmaz).
 export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p2p = true, gecikmeMs = 0, sureler = {}, olay = () => {} }) {
   const S = Object.assign({}, BAGLANTI_SURELERI, sureler)
   const sayac = new KomutSayaci(tahta.id)
@@ -202,6 +206,24 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     return k
   }
 
+  // Ulaşılamayan tahta yeniden kurulmuş olabilir: adından bilinen kutuya imzalı istek yazılır (shared/kimlik.js).
+  // Tahta kapalıysa ya da eski sürümse yanıt gelmez; kart kayıtla aynıysa kimlik değişmemiştir.
+  let kimlikSoruluyor = false, sonKimlik = -Infinity
+  async function kimlikSor() {
+    if (kimlikSoruluyor || Date.now() - sonKimlik < S.kimlikAraMs) return
+    kimlikSoruluyor = true; sonKimlik = Date.now()
+    const kimden = kimlikKutusu(tahta.id), kutu = roleBaslat(roleSunucu)
+    let f, z
+    try {
+      const yanit = new Promise((coz) => { f = (m) => { if (m && m.t === 'kimlik') coz(m.zarf) } })
+      kutu.dinleyiciler.set(kimden, f)
+      await roleGonder(roleSunucu + ROLE_ONEK + kimden, zarfYap(kutu.kutu, { t: 'kimlik-iste', zarf: kimlikIsteYap({ tahtaId: tahta.id, kutu: kutu.kutu }, gizli) }), S.kimlikMs)
+      const kart = kimlikKartiDogrula(await Promise.race([yanit, new Promise((r) => { z = setTimeout(() => r(null), S.kimlikMs) })]), { tahtaId: tahta.id, kutu: kutu.kutu })
+      const ayni = kart && kart.peerId === tahta.peerId && kart.acikAnahtar === tahta.acikAnahtar && kart.yardimciAcik === tahta.yardimciAcik
+      if (kart && !ayni && kart.okul === tahta.okul && !kapali && !bagli) olay({ tur: 'kimlik', kart })
+    } catch (e) {} finally { clearTimeout(z); roleBirak(roleSunucu, kimden, f); kimlikSoruluyor = false }
+  }
+
   function koptu() {
     if (kanal) { kanal.kapat(); kanal = null }
     sayac.meydanOkuma = null; nonce = null
@@ -252,6 +274,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
         continue
       }
       if (!imzaHatasi) olay({ tur: 'hata', neden: 'ulasilamadi' })
+      kimlikSor()
       await uyu(S.tekrar[Math.min(deneme++, S.tekrar.length - 1)], true)
     }
   })()

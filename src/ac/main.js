@@ -7,7 +7,7 @@ import { adresCoz, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestore
 import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.4'
+const SURUM = 'v2.5'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)

@@ -6,6 +6,7 @@ import http from 'node:http'
 import { anahtarUret } from '../src/tahta/imza.js'
 import { merhabaYap, durumYap, yanitYap, komutCoz } from '../src/tahta/protokol.js'
 import { tahtaBaglan } from '../src/tahta/baglanti.js'
+import { kimlikIsteDogrula, kimlikKartiYap } from '../src/tahta/kimlik.js'
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -155,5 +156,48 @@ test('bağlantı (yedek hat)', async (t) => {
       const r = await Promise.all(izler.map((x) => x.b.komut('ac')))
       assert.ok(r.every((x) => x.ok))
     } finally { izler.forEach((x) => x.b.kapat()); tahtalar.forEach((x) => x.durdur()) }
+  })
+})
+
+// Tahta yeniden kuruldu: yeni anahtar ve bağlantı adı, aynı tahta adı. Kimlik kutusunu tahta-kilit/app/ekran/role.js gibi dinler.
+function kimlikDinle({ kok, tahtaId, panelAcik, kart, gizli }) {
+  const dur = new AbortController(), say = { istek: 0 }
+  ;(async () => {
+    while (!dur.signal.aborted) {
+      try {
+        const r = await fetch(kok + 'tahta-kilit/kimlik-' + tahtaId, { signal: dur.signal })
+        const z = JSON.parse(await r.text()), g = z.m && z.m.t === 'kimlik-iste' && kimlikIsteDogrula(z.m.zarf, panelAcik, tahtaId)
+        say.istek++
+        if (g) await fetch(kok + 'tahta-kilit/' + g.kutu, { method: 'POST', body: JSON.stringify({ kimden: 'kimlik-' + tahtaId, m: { t: 'kimlik', zarf: kimlikKartiYap({ ...kart, kutu: g.kutu }, gizli) } }) })
+      } catch (e) { await bekle(50) }
+    }
+  })()
+  return { say, kapat: () => dur.abort() }
+}
+test('kimliği değişen tahta', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret(), y = Buffer.alloc(32, 3).toString('base64')
+  t.after(() => s.kapat())
+  const sur = { ...SURELER, kimlikMs: 1000 }
+
+  await t.test('eski kayıtla ulaşılamayınca panel yeni kimlik kartını bulur', async () => {
+    const yeni = sahteTahta({ kok: s.kok, ad: 'yk', panelAcik: panel.acik }), eski = { ...yeni, peerId: 'eski-okul-yk', acikAnahtar: anahtarUret().acik, yardimciAcik: y, okul: 'okul' }
+    const k2 = anahtarUret()
+    const d = kimlikDinle({ kok: s.kok, tahtaId: yeni.id, panelAcik: panel.acik, gizli: k2.gizli, kart: { tahtaId: yeni.id, okul: 'okul', ad: 'YK', peerId: yeni.peerId, yardimciAcik: y } })
+    const kartlar = []
+    const b = tahtaBaglan(eski, { gizli: panel.gizli, roleSunucu: s.kok, p2p: false, sureler: sur, olay: (o) => { if (o.tur === 'kimlik') kartlar.push(o.kart) } })
+    try {
+      for (let i = 0; i < 160 && !kartlar.length; i++) await bekle(50)
+      assert.deepEqual([kartlar[0].peerId, kartlar[0].acikAnahtar, kartlar[0].yardimciAcik], [yeni.peerId, k2.acik, y])
+    } finally { b.kapat(); d.kapat() }
+  })
+  await t.test('kart kayıtla aynıysa ya da başka okula aitse bildirilmez', async () => {
+    const k = anahtarUret()
+    for (const [id, okul] of [['okul-ayni', 'okul'], ['okul-farkli', 'baska']]) {
+      const kayit = { id, okul: 'okul', peerId: 'p-' + id, acikAnahtar: id === 'okul-ayni' ? k.acik : y, yardimciAcik: y }
+      const d = kimlikDinle({ kok: s.kok, tahtaId: id, panelAcik: panel.acik, gizli: k.gizli, kart: { tahtaId: id, okul, ad: 'X', peerId: 'p-' + id, yardimciAcik: y } })
+      let kart = null
+      const b = tahtaBaglan(kayit, { gizli: panel.gizli, roleSunucu: s.kok, p2p: false, sureler: sur, olay: (o) => { if (o.tur === 'kimlik') kart = o.kart } })
+      try { for (let i = 0; i < 160 && !d.say.istek; i++) await bekle(50); await bekle(400); assert.ok(d.say.istek > 0); assert.equal(kart, null, id) } finally { b.kapat(); d.kapat() }
+    }
   })
 })

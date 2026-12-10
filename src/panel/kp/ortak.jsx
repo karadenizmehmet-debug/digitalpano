@@ -23,6 +23,8 @@ export const DURUM_IKON = { acik: 'kilitAcik', kilitli: 'kilit', bekliyor: 'kili
 // Tahtanın tek bakışta durumu: tur = acik | kilitli | bekliyor | baglaniyor | yok
 export function durumBilgi(d) {
   if (!bagli(d)) {
+    if (d.deneniyor) return { tur: 'baglaniyor', ad: 'Deneniyor…' }
+    if (d.kimlik) return { tur: 'yok', ad: 'Yeniden kurulmuş' }
     if (/bağlanıyor/.test(d.durum || '')) return { tur: 'baglaniyor', ad: 'Bağlanıyor…' }
     if (d.durum === 'imza tutmuyor!') return { tur: 'yok', ad: 'İmza tutmuyor' }
     return { tur: 'yok', ad: 'Bağlantısız' }

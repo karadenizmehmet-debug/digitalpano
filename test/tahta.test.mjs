@@ -233,3 +233,11 @@ test('kurulum bilgisi: QR/JSON metni çözülür, okul uyuşmazlığı ve eksik 
   // Eski biçim (okul alanı yok) seçili okula eklenir
   assert.equal(kurulumBilgisiCoz(JSON.stringify({ tahtaId: 'x', peerId: 'p', acikAnahtar: a, yardimciAcik: a }), 'pano').tahta.okul, 'pano')
 })
+test('kurulum QR kısa biçimi (TK1) çözülür', () => {
+  const a = Buffer.alloc(32, 1).toString('base64'), b = Buffer.alloc(32, 250).toString('base64')
+  const m = ['TK1', 'pano', '7-b-sube', 'ab12', a, b, '7-B%20%C5%9Eube'].join('.')
+  assert.deepEqual(kurulumBilgisiCoz(m, 'pano').tahta, { id: 'pano-7-b-sube', okul: 'pano', ad: '7-B Şube', peerId: 'ab12-pano-7-b-sube', acikAnahtar: a, yardimciAcik: b })
+  assert.match(kurulumBilgisiCoz(m, 'pano-x').hata, /pano okuluna/)
+  assert.match(kurulumBilgisiCoz('TK1.pano.x', 'pano').hata, /Eksik/)
+  assert.match(kurulumBilgisiCoz('TK1.pano.x.ab12.' + a + '.' + b + '.%E0%A4%A', 'pano').hata, /Eksik/)
+})

@@ -10,11 +10,17 @@ const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 const GUVENLI = /^[A-Za-z0-9_-]{1,80}$/
 
+// Kısa QR (tahta 1.0.8+): #q=<okul>.<tahta>.<önek>.<nonce>.<dk>. Eski tahtalar ve kısa kod uzun biçimi kullanır:
 // QR: #t=<tahtaId>&n=<nonce>&p=<peerId>&o=<okul>[&d=<varsayılan dk>]
 export const VARSAYILAN_DK = 40
 export function adresCoz(hash) {
   const q = new URLSearchParams(String(hash || '').replace(/^#/, ''))
-  const t = q.get('t'), n = q.get('n'), p = q.get('p'), o = q.get('o'), d = Number(q.get('d'))
+  let t = q.get('t'), n = q.get('n'), p = q.get('p'), o = q.get('o'), d = Number(q.get('d'))
+  if (q.get('q')) {
+    const k = q.get('q').split('.')
+    if (k.length !== 5 || k.some((x) => !x)) return null
+    o = k[0]; t = k[0] + '-' + k[1]; p = k[2] + '-' + t; n = k[3]; d = Number(k[4])
+  }
   if (!t || !n || !p || !o || !GUVENLI.test(t) || !GUVENLI.test(p) || !GUVENLI.test(o) || !/^[0-9a-f]{8,64}$/.test(n)) return null
   return { t, n, p, o, d: Number.isInteger(d) && d >= 5 && d <= 480 ? d : VARSAYILAN_DK }
 }

@@ -49,3 +49,16 @@ test('betikAdresi: yayındaki sayfanın derlenmiş betiği (sürüm değişti mi
   assert.equal(betikAdresi('<script src="/x.js"></script>'), null)
   assert.equal(betikAdresi(''), null)
 })
+test('adresCoz: kısa QR biçimi (#q) uzun biçimle aynı bilgiyi verir; bozuk olan reddedilir', () => {
+  const q = '#q=pano-karahuyuk.7-b.ab12.0123456789abcdef.30'
+  assert.deepEqual(adresCoz(q), { t: 'pano-karahuyuk-7-b', n: '0123456789abcdef', p: 'ab12-pano-karahuyuk-7-b', o: 'pano-karahuyuk', d: 30 })
+  for (const k of ['#q=', '#q=pano.6-a.ab12.zz.40', '#q=pano.6-a.0123456789abcdef.40', '#q=pano.../x.ab12.0123456789abcdef.40', '#q=pano.6-a.ab12.0123456789abcdef.40.1']) assert.equal(adresCoz(k), null, k)
+  assert.equal(adresCoz('#q=pano.6-a.ab12.0123456789abcdef.abc').d, 40)
+})
+test('tahtanın ürettiği QR adresini telefon sayfası çözer', async () => {
+  const { qrAdresi } = await import('../src/tahta/ogretmen.js')
+  for (const [t, p, o] of [['pano-vm1', '3c7z-pano-vm1', 'pano'], ['baska', 'x-farkli', 'okul']]) {
+    const a = adresCoz(new URL(qrAdresi(t, '0123456789abcdef', p, o, 45)).hash)
+    assert.deepEqual(a, { t, n: '0123456789abcdef', p, o, d: 45 })
+  }
+})

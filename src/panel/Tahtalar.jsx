@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular } from '../lib/firebase.js'
 import { kasaKilitle } from '../tahta/kasa.js'
-import { esitlemeler, ekranAyari, kurulumBilgisiCoz } from '../tahta/onay.js'
+import { kimlikIzi } from '../tahta/kimlik.js'
+import { esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { iptalBirlesik, kalanYazi, acanYazi } from '../tahta/usb.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
@@ -22,7 +23,7 @@ import './kilitpano.css'
 // Bağlantının nereden geçtiği: önce yerel ağ (aynı okul ağı), olmazsa internet; ikisi de olmazsa yedek hat.
 const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
 
-function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz }) {
+function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
   const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
   son.current = { ayar, kasa }
   const esitle = async (durum) => {
@@ -39,28 +40,31 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz }) {
     // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
     const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
       if (o.tur === 'durum') esitle(o.durum)
+      if (o.tur === 'baglandi' || o.tur === 'hata') denendi(t, o.tur === 'baglandi')
       durumYaz(t.id, (x) => {
-        if (o.tur === 'baglandi') return { ...x, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
+        if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
+        if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
         if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
-        if (o.tur === 'hata') return { ...x, durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
+        if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x
       })
     } })
     b.current = k; kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
-  }, [t.peerId, t.acikAnahtar, kasa.gizli])
+  }, [t.peerId, t.acikAnahtar, t.yardimciAcik, kasa.gizli])
   return null
 }
 
 // Tablo satırı: dokununca ayrıntı; sağdaki sabit genişlikte düğme tek dokunuşla kilitler / 40 dk açar (oktan başka süre),
 // bağlantısız tahtada beklemeden yeniden dener. Seçim modunda işaret kutusu. v2.9: tek durum simgesi, açan kişi kesilmez.
-function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene, aktif }) {
+function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene, kimlikOnay, aktif }) {
   const db = durumBilgi(d), ks = kalanSn(d), acik = db.tur === 'acik'
   const acan = acik && d.acan ? acanYazi(d.acan, t.okul, adlar, usbler) : ''
   const kisaKalan = acik ? kalanYazi(ks).replace(' kaldı', '') : ''
+  const sonYazi = d.kimlik || d.deneniyor ? '' : d.sonDeneme && db.tur === 'yok' ? onceYazi(d.sonDeneme) + ' denendi' : d.alindi ? 'son durum ' + onceYazi(d.alindi) : ''
   const mob = acik ? (acan || 'Açık')
-    : (db.tur === 'yok' || db.tur === 'baglaniyor') && d.alindi ? db.ad + ' · ' + onceYazi(d.alindi) : db.ad
+    : (db.tur === 'yok' || db.tur === 'baglaniyor') && sonYazi ? db.ad + ' · ' + sonYazi : db.ad
   const tikla = () => (secim ? sec(t.id, !secili) : detay(t.id))
   const dur = (e) => e.stopPropagation()
   return (
@@ -71,10 +75,11 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, den
       <td className="kp-k"><span className={'kp-durum kp-d-' + db.tur}>{db.ad}</span></td>
       <td className="kp-k" style={acik ? { fontWeight: 600, color: 'var(--yesil-y)' } : { color: 'var(--silik)' }}>{acik ? kisaKalan : '—'}</td>
       <td className="kp-k kp-k-ek">{acan || <span className="kp-soluk">—</span>}</td>
-      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (d.alindi ? 'son durum ' + onceYazi(d.alindi) : '—')}</td>
+      <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (sonYazi || '—')}</td>
       <td className="kp-k kp-k-ek kp-mono kp-soluk">{d.surum ? 'v' + d.surum : '—'}</td>
       <td className="kp-c-eylem sag" onClick={dur}><span className="kp-eylem-kutu">
-        {db.tur === 'baglaniyor' ? <span className="kp-bekliyor">bekleniyor</span>
+        {db.tur === 'baglaniyor' ? <span className="kp-bekliyor" role="status">{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : 'bekleniyor'}</span>
+          : d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil" onClick={() => kimlikOnay(t)}>Onayla…</button>
           : db.tur === 'yok' ? <button type="button" className="kp-btn kp-btn-dene" onClick={() => dene(t)}><Ikon ad="yenile" boy={17} />Dene</button>
             : db.tur === 'kilitli' ? <AcDugmesi birincil ac={(dk) => hizli(t, 'ac', dk)} />
               : <button type="button" className="kp-btn" onClick={() => hizli(t, 'kilitle')}><Ikon ad="kilit" boy={17} />Kilitle</button>}
@@ -167,7 +172,7 @@ function QrOkuyucu({ bulundu, kapat }) {
       while (!dur) {
         let m = null
         try { m = await bul() } catch (e) {}
-        if (m && m.indexOf('tahta-kurulum') >= 0) { dur = true; bulundu(m); return }
+        if (m && kurulumMetniMi(m)) { dur = true; bulundu(m); return }
         if (m) setNot('Bu bir tahta kurulum QR\'ı değil')
         await new Promise((r) => setTimeout(r, 250))
       }
@@ -191,7 +196,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
   const [liste, setListe] = useState(null), [ayar, setAyar] = useState({}), [basvurular, setBasvurular] = useState([])
   const [okul, setOkul] = useState((schools[0] && schools[0].id) || 'pano')
-  const baglar = useRef({})
+  const baglar = useRef({}), elleDene = useRef({})
   const [secili, setSecili] = useState({}), [secim, setSecim] = useState(false), [filtre, setFiltre] = useState('tumu'), [ekle, setEkle] = useState(false), [ara, setAra] = useState('')
   const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0), [yenileTur, setYenileTur] = useState(0)
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
@@ -236,7 +241,24 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       secenekler: SURELER.map(([d, a]) => ({ deger: d, ad: a, alt: d ? undefined : 'Elle kilitlenene kadar açık kalır' })) })
     if (dk !== null) herkese('ac', acmaVerisi(dk), hedef)
   }
-  const dene = (t) => { const k = baglar.current[t.id]; if (k) { k.yenidenDene(); say(t.ad + ': yeniden deneniyor…') } }
+  const dene = (t) => { const k = baglar.current[t.id]; if (k) { elleDene.current[t.id] = true; durumYaz(t.id, (x) => ({ ...x, deneniyor: true })); k.yenidenDene() } }
+  // Elle denemenin sonucu söylenir; arka plandaki kendiliğinden denemeler sessizdir.
+  const denendi = (t, ok) => {
+    if (!elleDene.current[t.id]) return
+    delete elleDene.current[t.id]
+    say(ok ? '✓ ' + t.ad + ' bağlandı.' : t.ad + ' denendi, yanıt vermedi. Tahta kapalı ya da internetsiz olabilir.')
+  }
+  // Tahta yeniden kurulunca anahtarı değişir. Kartı herkes gönderebilir: iz kilit ekranıyla karşılaştırılmadan kabul edilmez.
+  const kimlikOnay = async (t) => {
+    const k = dur(t.id).kimlik
+    if (!k) return
+    const iz = await kimlikIzi(k.acikAnahtar)
+    const ok = await dlg.onay({ baslik: t.ad + ' yeniden kurulmuş', tamam: 'Aynı, onayla',
+      metin: <>Tahtanın kilit ekranında <b>Öğretmen girişi</b>'ne dokunun. Orada yazan <b>Tahta kimliği</b> bununla aynı mı?<span className="kp-iz">{iz}</span>Farklıysa vazgeçin: bu yanıt sizin tahtanızdan gelmiyor.</> })
+    if (!ok) return
+    saveTahtalar(tumu.map((x) => (x.id === t.id ? { ...x, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } : x)))
+      .then(() => { durumYaz(t.id, () => ({ durum: 'bağlanıyor' })); say('✓ ' + t.ad + ' onaylandı, bağlanıyor.') }, (e) => say('Kaydedilemedi: ' + (e.code || e.message)))
+  }
   const okulDegistir = async () => { const o = await okulSor(dlg, schools, okul); if (o !== null && o !== okul) { setOkul(o); setSecili({}); setDetayId(null) } }
   const sec = (id, v) => setSecili((x) => ({ ...x, [id]: v }))
   const detay = detayId && tumu.find((t) => t.id === detayId)
@@ -259,7 +281,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   return (
     <>
       {ust}
-      {tumu.map((t, i) => <TahtaBag key={t.id + ':' + yenileTur} t={t} sira={i} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} />)}
+      {tumu.map((t, i) => <TahtaBag key={t.id + ':' + yenileTur} t={t} sira={i} kasa={kasa} ayar={ayar} schools={schools} kayit={kayit} durumYaz={durumYaz} denendi={denendi} />)}
       <div className={'kp-cerceve' + (secililer.length && sekme === 'tahta' ? ' cubuklu' : '')}>
         <nav className="kp-nav" role="tablist" aria-label="Kilit-Pano bölümleri" onKeyDown={sekmeTus}>
           {SEKMELER.map(([k, i, l]) => (
@@ -315,7 +337,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                       <th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k">Kalan</th><th className="kp-k kp-k-ek">Açan</th><th className="kp-k kp-k-ek">Bağlantı</th><th className="kp-k kp-k-ek">Sürüm</th><th className="sag">İşlem</th>
                     </tr></thead>
                     <tbody>
-                      {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} aktif={detayId === t.id} />)}
+                      {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
                       {!gorunen.length && <tr><td colSpan={8} className="kp-soluk" style={{ padding: 20 }}>{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</td></tr>}
                     </tbody>
                   </table>
@@ -329,7 +351,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+            {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}

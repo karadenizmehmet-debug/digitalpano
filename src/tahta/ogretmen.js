@@ -84,7 +84,15 @@ export async function sifreOzeti(sifre, tuzB64) {
   return b64(new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: TUR_SIFRE }, temel, 256)))
 }
 
-export const qrAdresi = (tahtaId, nonce, peerId, okul, dk) =>
+// QR ne kadar az karakter taşırsa kareleri o kadar iri olur, telefon o kadar uzaktan okur. tahtaId = okul-ad ve
+// peerId = önek-tahtaId olduğu için kısa biçim yeter: #q=<okul>.<ad>.<önek>.<nonce>.<dk>. Uymayan adlar uzun biçimde.
+export function qrAdresi(tahtaId, nonce, peerId, okul, dk) {
+  const onek = peerId.endsWith('-' + tahtaId) ? peerId.slice(0, -tahtaId.length - 1) : ''
+  const ad = tahtaId.startsWith(okul + '-') ? tahtaId.slice(okul.length + 1) : ''
+  if (Number.isInteger(dk) && [okul, ad, onek, nonce].every((x) => /^[A-Za-z0-9_-]+$/.test(x))) return 'https://digitalpano-84947.web.app/ac#q=' + [okul, ad, onek, nonce, dk].join('.')
+  return qrUzunAdres(tahtaId, nonce, peerId, okul, dk)
+}
+const qrUzunAdres = (tahtaId, nonce, peerId, okul, dk) =>
   'https://digitalpano-84947.web.app/ac#t=' + encodeURIComponent(tahtaId) + '&n=' + encodeURIComponent(nonce) +
   '&p=' + encodeURIComponent(peerId) + '&o=' + encodeURIComponent(okul) + (Number.isInteger(dk) ? '&d=' + dk : '')
 

@@ -6,7 +6,7 @@ import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, dene }) {
   const dlg = useDiyalog()
   const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), [paketAd, setPaketAd] = useState(''), paket = useRef({})
   const kom = async (adi, veri, onay) => {
@@ -92,16 +92,19 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         <div className={'kp-buyuk-durum ' + db.tur}>
           <span className={'kp-tahta-ik ' + db.tur}><Ikon ad={DURUM_IKON[db.tur]} boy={24} /></span>
           <div>
-            <em>{acik ? 'AÇIK' : db.tur === 'yok' ? 'BAĞLANTI YOK' : db.tur === 'baglaniyor' ? 'BAĞLANIYOR' : 'DURUM'}</em>
+            <em>{acik ? 'AÇIK' : d.kimlik && !bagli(d) ? 'KİMLİK DEĞİŞTİ' : db.tur === 'yok' ? 'BAĞLANTI YOK' : db.tur === 'baglaniyor' ? 'BAĞLANIYOR' : 'DURUM'}</em>
             <b>{buyuk}</b>
             {acik && d.acan && <small>{acanYazi(d.acan, t.okul, adlar, ayar.usbler)} açtı</small>}
-            {!bagli(d) && <small>{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Panel kendiliğinden yeniden deniyor. Uzun sürerse tahtanın açık olduğuna ve kilit ekranında sağ alttaki noktanın yeşil olduğuna bakın.</small>}
+            {!bagli(d) && d.kimlik && <small>Tahta yeni bir kimlikle çalışıyor. Onaylayınca panel bağlanır; yeniden eklemek gerekmez.</small>}
+            {!bagli(d) && !d.kimlik && <small>{d.sonDeneme && !d.deneniyor ? 'Son deneme: ' + onceYazi(d.sonDeneme) + ', yanıt gelmedi. ' : ''}{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Panel kendiliğinden yeniden deniyor. Uzun sürerse tahtanın açık olduğuna ve kilit ekranında sağ alttaki noktanın yeşil olduğuna bakın.</small>}
           </div>
         </div>
         {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
         <div className="kp-detay-eylem">
-          {acik
+          {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
+            : !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" disabled={!!d.deneniyor} onClick={dene}>{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
+            : acik
             ? <><button type="button" className="kp-btn kp-btn-koyu kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Şimdi kilitle</button>
               <AcDugmesi etiket="Yeni süre" buyuk ac={ac} /></>
             : <><AcDugmesi birincil buyuk ac={ac} />
