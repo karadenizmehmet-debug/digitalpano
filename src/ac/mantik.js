@@ -33,6 +33,18 @@ export function sureYazi(sn) {
   return sa ? sa + ':' + String(dk).padStart(2, '0') + ':' + ik : dk + ':' + ik
 }
 
+// Bu telefonun açtığı, hâlâ açık tahtalar (localStorage): { t, n, p, o, ad, sira, bitis }. bitis ms, null = süresiz.
+// sira tahtaya giden işlem sayacıdır; tahta küçüğünü reddettiği için sayfa kapansa da saklanır.
+export function acikCoz(metin, simdi) {
+  let l
+  try { l = JSON.parse(metin) } catch (e) { return [] }
+  if (!Array.isArray(l)) return []
+  return l.filter((x) => x && [x.t, x.n, x.p, x.o].every((s) => typeof s === 'string' && GUVENLI.test(s)) && Number.isInteger(x.sira) && x.sira >= 0 &&
+    (x.bitis === null || (typeof x.bitis === 'number' && x.bitis > simdi)))
+}
+// Tahta kimliği '<okul>-<ad>' biçimindedir: 'pano-6-a' → '6-A'
+export const tahtaAdi = (t, o) => (t.indexOf(o + '-') === 0 ? t.slice(o.length + 1) : t).toLocaleUpperCase('tr')
+
 // Düz nesne ↔ Firestore REST alanları (yalnızca kullandığımız türler)
 export function firestoreAlanlari(o) {
   const f = {}

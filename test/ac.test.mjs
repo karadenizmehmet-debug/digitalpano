@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import nacl from 'tweetnacl'
-import { adresCoz, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
+import { adresCoz, acikCoz, tahtaAdi, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
 import { validSlug, okulFromPath } from '../src/lib/okul.js'
 
 test('adresCoz', () => {
@@ -61,4 +61,13 @@ test('tahtanın ürettiği QR adresini telefon sayfası çözer', async () => {
     const a = adresCoz(new URL(qrAdresi(t, '0123456789abcdef', p, o, 45)).hash)
     assert.deepEqual(a, { t, n: '0123456789abcdef', p, o, d: 45 })
   }
+})
+test('acikCoz: saklanan açık tahtalardan bozuk ve süresi dolmuş olanlar atılır', () => {
+  const x = { t: 'pano-vm1', n: '0123456789abcdef', p: 'ab-pano-vm1', o: 'pano', ad: 'A', sira: 2, bitis: 5000 }
+  const l = [x, { ...x, bitis: null }, { ...x, bitis: 900 }, { ...x, sira: -1 }, { ...x, t: 'a b' }, { ...x, p: undefined }, null]
+  assert.deepEqual(acikCoz(JSON.stringify(l), 1000), [x, { ...x, bitis: null }])
+  for (const m of [null, '', '{', '{}', '5']) assert.deepEqual(acikCoz(m, 0), [])
+})
+test('tahtaAdi: okul öneki atılır, büyük harfle yazılır', () => {
+  assert.equal(tahtaAdi('pano-6-a', 'pano'), '6-A'); assert.equal(tahtaAdi('baska', 'pano'), 'BASKA')
 })

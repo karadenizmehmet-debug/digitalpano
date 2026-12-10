@@ -79,6 +79,10 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
 .kalan span { display: block; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--yesil) }
 .kalan small { color: var(--soluk) }
 .ikili { display: flex; gap: 10px } .ikili button { flex: 1; min-height: 60px; font-size: 17px }
+#ana-don { margin: 0 0 14px }
+.acik-kart { border-color: var(--yesil); text-align: center }
+.acik-kart > b { color: var(--yesil); font-size: 17px; font-weight: 600 }
+.acik-kart .kalan { margin: 0 0 4px }
 .kirmizi { color: var(--kirmizi) !important; border-color: var(--kirmizi) !important; background: var(--kirmizi-z) !important }
 .imza { text-align: center; font-size: 11.5px; line-height: 1.6; color: var(--soluk); margin-top: 28px }
 .imza b { font-size: 12.5px }
@@ -88,6 +92,7 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
 <header><b>Kilit-Pano <small id="surum"></small></b><button id="tema" type="button" title="Gece / gündüz" aria-label="Gece / gündüz modu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></button><button id="paylas" type="button" title="Paylaş" aria-label="Paylaş"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button></header>
 <main>
   <div id="ana-ekran" hidden>
+    <div id="acik-tahtalar"></div>
     <div id="ana-merhaba" class="merhaba" hidden><span class="avatar" id="ana-harf" aria-hidden="true"></span><div><small>Merhaba</small><b id="ana-ad"></b></div></div>
     <p class="durum-cip" id="ana-kim"></p>
     <button id="qr-ac" class="ana qr-dev" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg><b>Tahtadaki QR'ı okut</b><small>Tahta 1–3 saniyede açılır</small></button>
@@ -153,7 +158,8 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
     <p class="buyuk" id="davet-durum">Davet açılıyor…</p>
     <p class="ipucu" id="davet-ipucu"></p>
   </div>
-  <p id="not" class="ipucu"></p>
+  <button id="ana-don" class="ikinci" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></svg>Ana sayfa</button>
+  <p id="not" class="ipucu" role="status"></p>
   <p class="imza"><b>Kilit-Pano</b><br>by M. KARADENİZ<br>© 2026-2027</p>
 </main>
 <script type="module" src="/src/ac/main.js"></script>

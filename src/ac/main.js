@@ -3,16 +3,18 @@
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { adresCoz, acikCoz, tahtaAdi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.5'
+const SURUM = 'v2.6'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-const goster = (id) => ['ana-ekran', 'bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id })
+// ekran: görünen bölüm. Süren bir istek bittiğinde kullanıcı ana sayfaya dönmüşse sonuç ekranı değiştirmez.
+let ekran = ''
+const goster = (id) => { ekran = id; ['ana-ekran', 'bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id }); $('ana-don').hidden = id === 'ana-ekran' }
 const not = (m) => { $('not').textContent = m || '' }
 
 // Başlık: sürüm, gece/gündüz, paylaş
@@ -49,8 +51,8 @@ async function basvuruGonder(k, a) {
       body: JSON.stringify({ fields: firestoreAlanlari({ ad: ad, okul: a.o, imzaAcik: k.imza.acik, kutuAcik: k.kutu.acik, zaman: Date.now(), durum: 'bekliyor' }) }),
     })
     if (!r.ok) throw new Error(String(r.status))
-    k.okullar[a.o] = { basvuruId: id, ad: ad, durum: 'bekliyor' }; kaydet(k); not('')
-    bekle(k, a)
+    k.okullar[a.o] = { basvuruId: id, ad: ad, durum: 'bekliyor' }; kaydet(k)
+    if (ekran === 'basvuru') { not(''); bekle(k, a) }
   } catch (e) { not('Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.') }
   $('gonder').disabled = false
 }
@@ -59,18 +61,19 @@ async function durumYenile(k, a) {
   const o = k.okullar[a.o]
   try {
     const r = await fetch(BELGE_KOK + 'basvurular/' + o.basvuruId + '?key=' + API_ANAHTARI, { cache: 'no-store' })
-    if (r.status === 404) { delete k.okullar[a.o]; kaydet(k); return basla(k, a) }
+    const devam = () => { if (ekran === 'bekliyor') basla(k, a) }
+    if (r.status === 404) { delete k.okullar[a.o]; kaydet(k); return devam() }
     if (!r.ok) throw new Error(String(r.status))
     const b = firestoreOku(await r.json())
     if (b.durum === 'onayli' && b.paket) {
       const p = paketAc(b.paket, k.kutu.gizli)
       if (!p) { not('Onay paketi açılamadı. Yöneticiye haber verin.'); return }
       k.okullar[a.o] = { basvuruId: o.basvuruId, ad: o.ad, durum: 'onayli', no: p.no, sertifika: p.sertifika, turetilmis: p.turetilmis }
-      kaydet(k); return basla(k, a)
+      kaydet(k); return devam()
     }
-    if (b.durum === 'red' || b.durum === 'iptal') { o.durum = b.durum; kaydet(k); return goster('red') }
+    if (b.durum === 'red' || b.durum === 'iptal') { o.durum = b.durum; kaydet(k); return devam() }
     not('')
-  } catch (e) { not('Durum alınamadı (internet yok olabilir).') }
+  } catch (e) { if (ekran === 'bekliyor') not('Durum alınamadı (internet yok olabilir).') }
 }
 
 let bekleZaman = null
@@ -101,64 +104,134 @@ async function kayitKontrol(k, a) {
   if (!o || !o.basvuruId) return false
   try {
     const r = await fetch(BELGE_KOK + 'basvurular/' + o.basvuruId + '?key=' + API_ANAHTARI, { cache: 'no-store' })
-    if (r.status === 404) { delete k.okullar[a.o]; kaydet(k); basla(k, a); return true }
+    const devam = () => { if (ekran === 'acma') basla(k, a); return true }
+    if (r.status === 404) { delete k.okullar[a.o]; kaydet(k); return devam() }
     if (!r.ok) return false
     const b = firestoreOku(await r.json())
-    if (b.durum === 'red' || b.durum === 'iptal') { o.durum = b.durum; kaydet(k); basla(k, a); return true }
+    if (b.durum === 'red' || b.durum === 'iptal') { o.durum = b.durum; kaydet(k); return devam() }
   } catch (e) {}
   return false
 }
 
+// Bu telefonla açılmış tahtalar: ana sayfada kalan süreyle durur, oradan da uzatılır ve kilitlenir. Saklanan bilgi
+// yalnız bu açılışa aittir; her işlem yine bu telefonun gizli anahtarıyla imzalanır.
+const ACIK = 'ac-acik'
+let acikListe = []
+try { acikListe = acikCoz(localStorage.getItem(ACIK), Date.now()) } catch (e) {}
+const acikKaydet = () => { try { localStorage.setItem(ACIK, JSON.stringify(acikListe)) } catch (e) {} }
+const bitisYap = (sn) => (sn === null || sn === undefined ? null : Date.now() + sn * 1000)
+const kalanYaz = (x) => (x.bitis === null ? 'süresiz' : sureYazi(Math.max(0, Math.round((x.bitis - Date.now()) / 1000))))
+function acikEkle(a, ad, sn) {
+  const x = { t: a.t, n: a.n, p: a.p, o: a.o, ad: ad, sira: 0, bitis: bitisYap(sn) }
+  acikListe = [x].concat(acikListe.filter((y) => y.t !== a.t)); acikKaydet(); return x   // yeni açılan üstte
+}
+function acikSil(x) { acikListe = acikListe.filter((y) => y !== x); acikKaydet(); if (ekran === 'ana-ekran') acikCiz() }
+
+// Dönen: 'acik' | 'kilitli' | 'red' (bu açılış artık geçerli değil) | 'yok' (tahtaya ulaşılamadı)
+// Aynı tahtanın işlemleri sırayla gider: sonraki önce varırsa tahta öncekini eski sanıp reddeder.
+const islemSirasi = new Map()   // tahta kimliği → son işlemin sözü
+function acikIslem(x, islem, ek) {
+  const s = (islemSirasi.get(x.t) || Promise.resolve()).then(() => (acikListe.includes(x) ? acikYolla(x, islem, ek) : 'red'))
+  islemSirasi.set(x.t, s); s.then(() => { if (islemSirasi.get(x.t) === s) islemSirasi.delete(x.t) })
+  return s
+}
+async function acikYolla(x, islem, ek) {
+  const o = kimlik.okullar[x.o]
+  if (!o || !o.sertifika) { acikSil(x); return 'red' }
+  x.sira++; acikKaydet()
+  const r = await tahtayaGonder(x, { t: 'ogretmen-islem', ac: islemIstegiYap(o.sertifika, x.t, x.n, Object.assign({ islem: islem, sira: x.sira }, ek), o.imzaGizli || kimlik.imza.gizli) })
+  if (!r) return 'yok'
+  if (r.kilitli) { acikSil(x); return 'kilitli' }
+  if (r.sonuc !== 'tamam') { acikSil(x); return 'red' }
+  x.bitis = bitisYap(r.kalanSn); acikKaydet(); return 'acik'
+}
+const ISLEM_NOT = { red: 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).', yok: 'Tahtaya ulaşılamadı, tekrar deneyin.' }
+
+function acikCiz() {
+  const kutu = $('acik-tahtalar'); kutu.textContent = ''
+  acikListe.forEach((x) => {
+    const el = (ad, sinif, yazi) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e }
+    const kart = el('div', 'kart acik-kart'), kalan = el('p', 'kalan'), sure = el('span', '', kalanYaz(x)), ikili = el('div', 'ikili')
+    const uzat = el('button', 'ikinci', '+10 dk ekle'), kilitle = el('button', 'ikinci kirmizi', 'Kilitle'), ad = tahtaAdi(x.t, x.o)
+    uzat.type = kilitle.type = 'button'; uzat.setAttribute('aria-label', ad + ' tahtasına 10 dakika ekle'); kilitle.setAttribute('aria-label', ad + ' tahtasını kilitle')
+    const bas = async (islem, ek) => {
+      uzat.disabled = kilitle.disabled = true; not('')
+      const s = await acikIslem(x, islem, ek)
+      uzat.disabled = kilitle.disabled = false; sure.textContent = kalanYaz(x)
+      if (ekran === 'ana-ekran') not(s === 'kilitli' ? ad + ' kilitlendi.' : ISLEM_NOT[s])
+    }
+    uzat.onclick = () => bas('uzat', { dk: 10 }); kilitle.onclick = () => bas('kilitle')
+    sure.dataset.t = x.t
+    kalan.append(sure); if (x.bitis !== null) kalan.append(el('small', '', 'kaldı'))
+    ikili.append(uzat, kilitle); kart.append(el('b', '', ad + ' açık'), kalan, ikili); kutu.append(kart)
+  })
+}
+// Tahta bu arada başka yoldan kilitlenmiş ya da süresi panelden değişmiş olabilir: sessizce sorulur.
+function acikSor() { acikListe.slice().forEach((x) => { if (!islemSirasi.has(x.t)) acikIslem(x, 'durum') }) }
+setInterval(() => {
+  const simdi = Date.now()
+  acikListe.filter((x) => x.bitis !== null && x.bitis <= simdi).forEach((x) => { acikSil(x); if (acmaAcik === x) acmaKilitlendi() })
+  if (ekran === 'ana-ekran') acikListe.forEach((x) => { const e = document.querySelector('#acik-tahtalar [data-t="' + x.t + '"]'); if (e) e.textContent = kalanYaz(x) })
+  else if (ekran === 'acma' && acmaAcik) $('kalan').textContent = kalanYaz(acmaAcik)
+}, 1000)
+
 // Açılış: süre seçilir, büyük Aç düğmesi. Açıldıktan sonra kalan süre, +10 dk ve Kilitle (imzalı, bu açılışa bağlı).
-let geriSayim = null
+let acmaAcik = null, acmaNo = 0
+function acmaKilitlendi() { acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = '🔒 Tahta kilitlendi'; $('durum').className = 'buyuk' }
 async function ac(o, a) {
   goster('acma'); $('kim').textContent = o.ad
+  const no = ++acmaNo, burada = () => no === acmaNo && ekran === 'acma'
   const gizli = o.imzaGizli || kimlik.imza.gizli
-  let dk = a.d, sira = 0, kalanBitis = null
+  let dk = a.d
   try { $('kod').textContent = await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n) } catch (e) { $('kod').textContent = '—' }
-  $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'
+  acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'; $('sifirla').hidden = true; $('ac-btn').disabled = false
+  const acildi = (x) => {
+    acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
+    $('durum').textContent = '✓ Tahta açıldı'; $('durum').className = 'buyuk tamam'
+    $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
+  }
+  const islem = async (ad, ek, btn) => {
+    const x = acmaAcik
+    if (!x) return
+    btn.disabled = true; not('')
+    const s = await acikIslem(x, ad, ek)
+    btn.disabled = false
+    if (!burada()) return
+    if (s === 'kilitli') return acmaKilitlendi()
+    if (s === 'acik') { $('kalan').textContent = kalanYaz(x); return }
+    if (s === 'red') { acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = '' }
+    not(ISLEM_NOT[s])
+  }
+  $('ekle-btn').onclick = () => islem('uzat', { dk: 10 }, $('ekle-btn'))
+  $('kilitle-btn').onclick = () => islem('kilitle', {}, $('kilitle-btn'))
+  // Sayfa yenilendiyse bu QR ile açılmış tahtanın denetimi sürer (QR ikinci kez kullanılamaz).
+  const suren = acikListe.find((x) => x.t === a.t && x.n === a.n)
+  if (suren) { acildi(suren); return }
   if (!navigator.onLine) { $('sec').hidden = true; $('durum').textContent = 'İnternet yok'; $('kod-kutu').hidden = false; return }
   $('sec').hidden = false; $('kod-kutu').hidden = true
   const dkYaz = () => { $('sure-dk').textContent = dk + ' dk' }
   dkYaz()
   $('sure-az').onclick = () => { dk = sureAdim(dk, -1); dkYaz() }
   $('sure-cok').onclick = () => { dk = sureAdim(dk, 1); dkYaz() }
-  const kalanGoster = (sn) => {
-    clearInterval(geriSayim)
-    kalanBitis = sn === null || sn === undefined ? null : Date.now() + sn * 1000
-    const yaz = () => { $('kalan').textContent = kalanBitis === null ? 'süresiz' : sureYazi(Math.round((kalanBitis - Date.now()) / 1000)) }
-    yaz(); if (kalanBitis !== null) geriSayim = setInterval(yaz, 1000)
-  }
-  const kilitlendi = () => { clearInterval(geriSayim); $('kontrol').hidden = true; $('durum').textContent = '🔒 Tahta kilitlendi'; $('durum').className = 'buyuk' }
-  const islem = async (ad, ek, btn) => {
-    btn.disabled = true; not('')
-    const r = await tahtayaGonder(a, { t: 'ogretmen-islem', ac: islemIstegiYap(o.sertifika, a.t, a.n, Object.assign({ islem: ad, sira: ++sira }, ek), gizli) })
-    btn.disabled = false
-    if (!r || r.sonuc !== 'tamam') { if (r && r.kilitli) return kilitlendi(); return not(r ? 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).' : 'Tahtaya ulaşılamadı, tekrar deneyin.') }
-    if (r.kilitli) return kilitlendi()
-    kalanGoster(r.kalanSn)
-  }
-  $('ekle-btn').onclick = () => islem('uzat', { dk: 10 }, $('ekle-btn'))
-  $('kilitle-btn').onclick = () => islem('kilitle', {}, $('kilitle-btn'))
   $('ac-btn').onclick = async () => {
     $('ac-btn').disabled = true; $('durum').textContent = 'Tahta açılıyor…'
-    const kodGec = setTimeout(() => { $('kod-kutu').hidden = false }, 8000)
+    const kodGec = setTimeout(() => { if (burada()) $('kod-kutu').hidden = false }, 8000)
     const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
-    clearTimeout(kodGec); $('ac-btn').disabled = false
+    clearTimeout(kodGec)
     if (r && r.sonuc === 'acildi') {
-      $('sec').hidden = true; $('kod-kutu').hidden = true
-      $('durum').textContent = '✓ Tahta açıldı'; $('durum').className = 'buyuk tamam'
-      $('kontrol').hidden = false; kalanGoster(r.kalanSn === undefined ? dk * 60 : r.kalanSn)
+      const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn)
+      if (burada()) acildi(x); else if (ekran === 'ana-ekran') acikCiz()
       return
     }
+    if (!burada()) return
+    $('ac-btn').disabled = false
     $('kod-kutu').hidden = false
     $('durum').textContent = r && r.sonuc === 'yanlis' ? 'Bu QR kullanılmış ya da erişiminiz kapalı' : 'Tahtaya ulaşılamadı'
     if (r && r.sonuc === 'yanlis') {
       $('sec').hidden = true; not('Tahtada QR yenilendiyse tekrar okutun.')
-      if (!(await kayitKontrol(kimlik, a))) $('sifirla').hidden = false
+      if (!(await kayitKontrol(kimlik, a)) && burada()) $('sifirla').hidden = false
     }
   }
-  $('sifirla').hidden = true
   $('sifirla').onclick = () => { delete kimlik.okullar[a.o]; kaydet(kimlik); basla(kimlik, a) }
   kayitKontrol(kimlik, a)
 }
@@ -176,8 +249,8 @@ function basla(k, a) {
 // Davet bağlantısı (/ac#d=<kod>): panelin hazırladığı paketi okur, saklar, sunucudaki kopyayı siler (tek kullanımlık).
 // Kod adresten ancak paket telefona kaydedildikten sonra silinir; internet yoksa bağlantı yeniden açılabilir.
 async function davetIsle(k, kod) {
-  goster('davet')
-  const yaz = (durum, ipucu, tamam) => { $('davet-durum').textContent = durum; $('davet-durum').className = 'buyuk' + (tamam ? ' tamam' : ''); $('davet-ipucu').textContent = ipucu || '' }
+  goster('davet'); $('ana-don').hidden = true   // davet işlenirken sayfadan ayrılınmasın
+  const yaz = (durum, ipucu, tamam) => { $('ana-don').hidden = false; $('davet-durum').textContent = durum; $('davet-durum').className = 'buyuk' + (tamam ? ' tamam' : ''); $('davet-ipucu').textContent = ipucu || '' }
   try {
     const id = await davetKimligi(kod), yol = BELGE_KOK + 'davetler/' + id + '?key=' + API_ANAHTARI
     const r = await fetch(yol, { cache: 'no-store' })
@@ -195,7 +268,7 @@ async function davetIsle(k, kod) {
 
 // Ana ekran (adressiz açılış, ör. ana ekran simgesi): sayfanın kendi QR okuyucusu ve kısa kodla açma.
 function anaEkran(k) {
-  goster('ana-ekran')
+  goster('ana-ekran'); acikCiz(); acikSor()
   const kayitli = Object.keys(k.okullar).map((o) => k.okullar[o]).filter((o) => o.durum === 'onayli')
   const ad = kayitli.length ? kayitli[0].ad || '' : ''
   $('ana-merhaba').hidden = !ad
@@ -206,6 +279,13 @@ function anaEkran(k) {
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
   $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }
+}
+
+// Ana sayfaya dönüş: adresteki QR / davet bilgisi silinir ki sayfa yenilenince ana sayfada kalsın.
+$('ana-don').onclick = () => {
+  clearInterval(bekleZaman); not('')
+  try { history.replaceState(null, '', location.pathname) } catch (e) {}
+  anaEkran(kimlik); window.scrollTo(0, 0)
 }
 
 // Kamerası QR okumayan telefon: tahtadaki 6 haneli kodla yedek hatta tahtanın QR bilgisini iste.
@@ -290,4 +370,4 @@ async function surumKontrol() {
   } catch (e) {}
 }
 surumKontrol()
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') surumKontrol() })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { surumKontrol(); if (ekran === 'ana-ekran') acikSor() } })
