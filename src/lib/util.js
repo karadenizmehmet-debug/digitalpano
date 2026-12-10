@@ -10,6 +10,8 @@ export const bellRows = (txt) =>
 export const bellOf = (cfg) => cfg.mods.find((q) => q.type === 'bell')
 
 import { useEffect } from 'react'
+// Gece saati (.nmo) panonun üstünü örterken alttaki listeler kaydırılmaz: görünmez ama ekranı saniyede 20 kez çizdirir.
+export const ortulu = (el) => { const s = el.closest && el.closest('.stage'); return !!(s && s.querySelector(':scope > .nmo')) }
 // Tablo / liste modüllerinde yavaş otomatik kaydırma
 export function useAutoScroll(ref, speed = 1) {
   useEffect(() => {
@@ -19,6 +21,7 @@ export function useAutoScroll(ref, speed = 1) {
     const id = setInterval(() => {
       if (t.scrollHeight <= t.clientHeight + 2) return
       if (wait > 0) { wait--; return }
+      if (ortulu(t)) return
       t.scrollTop += speed
       if (t.scrollTop + t.clientHeight >= t.scrollHeight - 1) {
         wait = 40

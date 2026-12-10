@@ -899,4 +899,4 @@ html,body,#root{height:100%}
 .emo{display:inline-block;width:1em;height:1em;vertical-align:-.125em}
 /* Gece saati: kayma saniyede bir adımdır, altta görünmeyen pano durur. Sürekli canlandırma ekranı saniyede 60 kez çizdirip işlemciyi yoruyordu. */
 .nmo~.ftr *{animation-play-state:paused!important}
-.stage:has(>.nmo) .mod,.stage:has(>.nmo) .mod *,.stage:has(>.nmo)>.hdr *{animation-play-state:paused!important}
+.stage:has(>.nmo) .mod,.stage:has(>.nmo) .mod *,.stage:has(>.nmo)>.hdr *{animation-play-state:paused!important;transition:none!important}

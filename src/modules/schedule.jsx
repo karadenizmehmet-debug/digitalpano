@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { bellRows, bellOf } from '../lib/util.js'
+import { ortulu, bellRows, bellOf } from '../lib/util.js'
 import { IHO_CLASSES, IHO_LESSONS, ihoProgram } from '../lib/ihoSample.js'
 export const DAYN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma']
 // Hafta sonu Pazartesi'yi gösterir
@@ -24,7 +24,7 @@ export default function Schedule({ data, now, cfg }) {
       const one = b2 ? b2.offsetTop - (hd ? hd.offsetHeight : 0) : (b1 ? b1.offsetHeight : 0)
       const over = b1 && b1.offsetHeight > t.clientHeight + 2 && !!sp
       setDup((d) => (d === !!over ? d : !!over))
-      if (!over || !b2) return
+      if (!over || !b2 || ortulu(t)) return
       t.scrollTop += sp
       if (t.scrollTop >= one) t.scrollTop -= one
     }, 50)

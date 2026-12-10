@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { rows, MON } from '../lib/util.js'
+import { ortulu, rows, MON } from '../lib/util.js'
 export const meta = { label: 'Belirli Gün ve Haftalar', minH: 170, def: {"rows": ""}, fields: [["rows", "area", "Günler ve haftalar", "GG.AA-GG.AA;Ad veya GG.AA;Ad. Yalnızca bu ayın günleri gösterilir"], ["speed", "num", "Kaydırma hızı", "0 = kapalı"]] }
 export default function Days({ data, now }) {
   const ref = useRef(), [dup, setDup] = useState(false), sp = data.speed ?? 1
@@ -10,7 +10,7 @@ export default function Days({ data, now }) {
     const id = setInterval(() => {
       const one = t.firstChild?.offsetHeight || 0, over = one > t.clientHeight + 2 && !!sp
       setDup((d) => (d === over ? d : over))
-      if (!over || !t.children[1]) return
+      if (!over || !t.children[1] || ortulu(t)) return
       t.scrollTop += sp
       if (t.scrollTop >= one) t.scrollTop -= one
     }, 50)
