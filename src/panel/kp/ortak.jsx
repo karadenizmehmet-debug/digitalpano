@@ -64,6 +64,8 @@ function Diyalog({ d, bitir }) {
   }, [])
   const tamam = () => {
     for (const a of d.alanlar) if (a.zorunlu && !String(v[a.ad] || '').trim()) return setHata((a.etiket || 'Alan') + ' boş bırakılamaz.')
+    const h = d.dogrula && d.dogrula(v)
+    if (h) return setHata(h)
     bitir(d.alanlar.length ? v : {})
   }
   const tus = (e) => {

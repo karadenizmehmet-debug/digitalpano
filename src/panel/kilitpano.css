@@ -301,3 +301,5 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-don { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: kp-don .8s linear infinite; }
 @keyframes kp-don { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .kp-don { animation-duration: 3s; } }
+
+.kp-app .kp-adlar-btn{margin:8px 0 0}

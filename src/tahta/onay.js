@@ -1,6 +1,7 @@
 // Tahta Kilit panel: öğretmen onayı ve tahta eşitleme mantığı (saf). Mehmet Karadeniz, 2026-2027
 import nacl from 'tweetnacl'
 import { sertifikaYap, turetilmisAnahtar, kutuyaKoy } from './ogretmen.js'
+import { tahtaAdiTemiz } from './protokol.js'
 
 const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -41,6 +42,9 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran }, tahta)
     if (iptal.usbNolar) v.usbNolar = iptal.usbNolar
     l.push(['iptal-listesi', v])
   }
+  // Ad panelden değişmişse tahta bağlanınca öğrenir. Adını bildirmeyen eski tahta (1.0.13 öncesi) komutu tanımaz.
+  const ad = tahta && tahtaAdiTemiz(tahta.ad)
+  if (ad && typeof durum.ad === 'string' && durum.ad !== ad) l.push(['ad-ayar', { ad }])
   if (ekran && (durum.ekranSurum || 0) < ekran.surum) l.push(['ekran-ayar', ekran])
   if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami, ...(Number.isInteger(sure.kapanma) ? { kapanma: sure.kapanma } : {}) }])
   return l
@@ -75,6 +79,26 @@ export function ekranAyari(ayar, tahtaId, baslik) {
   if (!e || !e.surum) return null
   const mod = (e.ozel && e.ozel[tahtaId]) || e.varsayilan
   return { surum: e.surum, mod: mod === 'sade' ? 'sade' : 'pano', baslik: String(baslik || '').slice(0, 80) }
+}
+
+// Tahta adlarını toplu değiştirir (her yıl sınıf adları). adlar: { tahtaId: yeniAd }. Kimlik, anahtar ve ayarlar aynı kalır.
+// Aynı okulda iki tahta aynı adı alamaz; 6-A ↔ 7-A gibi yer değiştirmeler aynı kayıtta yapılabilir.
+export function adlariDegistir(liste, adlar) {
+  const degisen = []
+  for (const id of Object.keys(adlar)) if (!tahtaAdiTemiz(adlar[id])) return { hata: 'Ad harf ya da rakam içermeli, en çok 40 karakter olmalı.' }
+  const yeni = liste.map((t) => {
+    const ad = Object.prototype.hasOwnProperty.call(adlar, t.id) ? tahtaAdiTemiz(adlar[t.id]) : t.ad
+    if (ad === t.ad) return t
+    degisen.push(t.id)
+    return { ...t, ad }
+  })
+  const gorulen = new Set()
+  for (const t of yeni) {
+    const k = t.okul + '|' + String(t.ad).toLocaleLowerCase('tr')
+    if (gorulen.has(k) && yeni.some((x) => degisen.indexOf(x.id) >= 0 && x.okul + '|' + String(x.ad).toLocaleLowerCase('tr') === k)) return { hata: t.ad + ' adı iki tahtada var. Her tahtanın adı farklı olmalı.' }
+    gorulen.add(k)
+  }
+  return { liste: yeni, degisen }
 }
 
 // Tahta kurulumunun sonunda verdiği bilgi (QR ya da kurulum-bilgi-*.json): panel listesine girecek kayıt.

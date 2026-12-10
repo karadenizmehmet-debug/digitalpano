@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular } from '../lib/firebase.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
-import { esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi } from '../tahta/onay.js'
+import { adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { iptalBirlesik, kalanYazi, acanYazi } from '../tahta/usb.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
@@ -24,11 +24,11 @@ import './kilitpano.css'
 const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
 
 function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
-  const esitleniyor = useRef(false), son = useRef({ ayar, kasa }), b = useRef(null)
-  son.current = { ayar, kasa }
+  const esitleniyor = useRef(false), son = useRef({}), b = useRef(null), sonDurum = useRef(null)
+  son.current = { ayar, kasa, t }
   const esitle = async (durum) => {
     if (esitleniyor.current || !b.current) return
-    const { ayar: a, kasa: k } = son.current
+    const { ayar: a, kasa: k, t } = son.current   // bağlantı kurulduktan sonra ad değişmiş olabilir
     const okulAdi = (schools.find((x) => x.id === t.okul) || { ad: '' }).ad
     const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi) }, t)
     if (!l.length) return
@@ -39,12 +39,12 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
   useEffect(() => {
     // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
     const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
-      if (o.tur === 'durum') esitle(o.durum)
-      if (o.tur === 'baglandi' || o.tur === 'hata') denendi(t, o.tur === 'baglandi')
+      if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum) }
+      if (o.tur === 'baglandi' || o.tur === 'hata') denendi(son.current.t, o.tur === 'baglandi')
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
         if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
-        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
+        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
         if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x
@@ -53,6 +53,8 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     b.current = k; kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
   }, [t.peerId, t.acikAnahtar, t.yardimciAcik, kasa.gizli])
+  // Ad panelde değişince bağlı tahtaya sonraki durumu beklemeden gider; kapalı tahta bağlanınca alır.
+  useEffect(() => { if (sonDurum.current) esitle(sonDurum.current) }, [t.ad])
   return null
 }
 
@@ -99,11 +101,36 @@ function TahtaEkle({ okul, okulAdi, liste, kaydet, say, kapat }) {
     if (eski) {
       // Tahta kaldırılıp yeniden kurulduysa anahtarları ve bağlantı adı değişir: eski kayıtla bağlanılamaz.
       if (eski.peerId === r.tahta.peerId && eski.acikAnahtar === r.tahta.acikAnahtar && eski.yardimciAcik === r.tahta.yardimciAcik) return say(eski.ad + ' zaten listede, bilgisi aynı.')
+      // Kimlik kurulumdaki addan türer: adı panelden değişmiş bir tahtanın eski adı yeni bir tahtaya verilmiş olabilir.
+      if (eski.ad !== r.tahta.ad) {
+        const c = await dlg.sec({ baslik: 'Bu hangi tahta?', metin: 'Kurulumda ' + r.tahta.ad + ' adı verilmiş. Bu ad daha önce, şimdi ' + eski.ad + ' olan tahtayı kurarken kullanılmış.', tamam: 'Devam',
+          secenekler: [{ deger: 'ayni', ad: eski.ad + ' tahtası, yeniden kuruldu', alt: 'Kaydı yenilenir, adı ' + eski.ad + ' kalır' }, { deger: 'baska', ad: 'Başka, yeni bir tahta', alt: eski.ad + ' olduğu gibi kalır' }] })
+        if (c === null) return
+        if (c === 'baska') {
+          await dlg.onay({ baslik: 'Başka bir adla kurun', iptal: false, tamam: 'Anladım', metin: 'Yeni tahtada Kaldır deyip hiç kullanılmamış bir adla yeniden kurun (ör. ' + r.tahta.ad + ' yeni). Panele ekledikten sonra adını buradan ' + r.tahta.ad + ' yapabilirsiniz.' })
+          return
+        }
+        kaydet(liste.map((t) => (t.id === eski.id ? { ...t, ...r.tahta, ad: eski.ad } : t)))
+        setMetin(''); say('✓ ' + eski.ad + ' güncellendi, yeniden bağlanıyor.'); kapat()
+        return
+      }
       const ok = await dlg.onay({ baslik: eski.ad + ' güncellensin mi?', metin: 'Bu tahta listede var ama kurulum bilgisi farklı (tahta yeniden kurulmuş). Eski bilgiyle bağlanılamaz; yenisiyle değiştirilsin mi?', tamam: 'Güncelle' })
       if (!ok) return
       kaydet(liste.map((t) => (t.id === eski.id ? { ...t, ...r.tahta, ad: r.tahta.ad || t.ad } : t)))
       setMetin(''); say('✓ ' + r.tahta.ad + ' güncellendi, yeniden bağlanıyor.'); kapat()
       return
+    }
+    // Aynı adda başka kayıt: adı değişmiş tahta, diski silinip yeni adıyla kurulmuş olabilir.
+    const adas = liste.find((t) => t.okul === okul && String(t.ad).toLocaleLowerCase('tr') === r.tahta.ad.toLocaleLowerCase('tr'))
+    if (adas) {
+      const c = await dlg.sec({ baslik: 'Listede zaten ' + adas.ad + ' var', metin: 'Bu tahta baştan kurulduysa eski kaydın yerine geçirin.', tamam: 'Devam',
+        secenekler: [{ deger: 'yerine', ad: 'Eski kaydın yerine geçsin', alt: 'Eski ' + adas.ad + ' kaydı silinir' }, { deger: 'ayri', ad: 'Ayrı bir tahta, ikisi de kalsın', alt: 'Sonra birinin adını değiştirin' }] })
+      if (c === null) return
+      if (c === 'yerine') {
+        kaydet(liste.map((t) => (t.id === adas.id ? r.tahta : t)))
+        setMetin(''); say('✓ ' + r.tahta.ad + ' yenilendi, bağlanıyor.'); kapat()
+        return
+      }
     }
     kaydet(liste.concat(r.tahta))
     setMetin(''); say('✓ ' + r.tahta.ad + ' eklendi.'); kapat()
@@ -235,6 +262,19 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     if (!k) return say(t.ad + ': bağlı değil')
     k.komut(adi, adi === 'ac' ? acmaVerisi(dk) : {}).then((r) => say(t.ad + ': ' + (r.ok ? (adi === 'ac' ? 'açıldı' : 'kilitlendi') + ' ✓' : 'olmadı')), (e) => say(t.ad + ': ' + e.message))
   }
+  // Sınıf adları her yıl değişir: hepsi tek pencerede. Kapalı tahta yeni adı bağlanınca alır (TahtaBag eşitler).
+  const adDuzenle = async (hedef) => {
+    const eskiler = hedef.filter((t) => bagli(dur(t.id)) && dur(t.id).adBilir === false).map((t) => t.ad)
+    const r = await dlg.form({ baslik: hedef.length > 1 ? 'Tahta adları' : hedef[0].ad + ' tahtasının adı', tamam: 'Kaydet',
+      metin: 'Öğretmen kayıtları, USB anahtarları ve ayarlar değişmez. Kapalı tahta yeni adı açılınca alır.' + (eskiler.length ? '\n' + eskiler.join(', ') + ': kilit ekranında da değişmesi için tahtayı 1.0.13 ya da sonrasına güncelleyin.' : ''),
+      alanlar: hedef.map((t) => ({ ad: t.id, etiket: hedef.length > 1 ? 'Şimdi ' + t.ad : 'Yeni ad', deger: t.ad, max: 40, zorunlu: true })),
+      dogrula: (v) => adlariDegistir(tumu, v).hata })
+    if (!r) return
+    const y = adlariDegistir(tumu, r)
+    if (y.hata) return say(y.hata)
+    if (!y.degisen.length) return say('Ad değişmedi.')
+    saveTahtalar(y.liste).then(() => say('✓ ' + y.degisen.length + ' tahtanın adı değişti.'), (e) => say('Kaydedilemedi: ' + (e.code || e.message)))
+  }
   // Hepsini aç: süre ve onay tek pencerede (kilitlemek güvenli yön olduğu için onaysız).
   const hepsiniAc = async (hedef) => {
     const dk = await dlg.sec({ baslik: hedef.length + ' tahta açılsın mı?', metin: okulAdi + ' okulundaki ' + (hedef === buOkul ? 'bütün tahtalar' : 'seçili tahtalar') + ' açılacak.', etiket: 'Açık kalma süresi', tamam: 'Aç', deger: SURELER[0][0],
@@ -254,7 +294,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     if (!k) return
     const iz = await kimlikIzi(k.acikAnahtar)
     const ok = await dlg.onay({ baslik: t.ad + ' yeniden kurulmuş', tamam: 'Aynı, onayla',
-      metin: <>Tahtanın kilit ekranında <b>Öğretmen girişi</b>'ne dokunun. Orada yazan <b>Tahta kimliği</b> bununla aynı mı?<span className="kp-iz">{iz}</span>Farklıysa vazgeçin: bu yanıt sizin tahtanızdan gelmiyor.</> })
+      metin: <>Tahtanın kilit ekranında <b>Öğretmen girişi</b>'ne dokunun. Orada yazan <b>Tahta kimliği</b> bununla aynı mı?<span className="kp-iz">{iz}</span>{k.ad !== t.ad && <>Tahta adını <b>{k.ad}</b> olarak bildiriyor; gerçekten {t.ad} tahtası olduğundan emin olun. </>}Farklıysa vazgeçin: bu yanıt sizin tahtanızdan gelmiyor.</> })
     if (!ok) return
     saveTahtalar(tumu.map((x) => (x.id === t.id ? { ...x, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } : x)))
       .then(() => { durumYaz(t.id, () => ({ durum: 'bağlanıyor' })); say('✓ ' + t.ad + ' onaylandı, bağlanıyor.') }, (e) => say('Kaydedilemedi: ' + (e.code || e.message)))
@@ -342,6 +382,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                     </tbody>
                   </table>
                 </div>
+                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" onClick={() => adDuzenle(buOkul)}><Ikon ad="kalem" boy={18} />Adları düzenle</button>
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>
@@ -351,7 +392,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+            {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}

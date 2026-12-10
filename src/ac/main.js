@@ -7,7 +7,7 @@ import { adresCoz, acikCoz, tahtaAdi, sureAdim, sureYazi, betikAdresi, firestore
 import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.6'
+const SURUM = 'v2.7'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -121,8 +121,9 @@ try { acikListe = acikCoz(localStorage.getItem(ACIK), Date.now()) } catch (e) {}
 const acikKaydet = () => { try { localStorage.setItem(ACIK, JSON.stringify(acikListe)) } catch (e) {} }
 const bitisYap = (sn) => (sn === null || sn === undefined ? null : Date.now() + sn * 1000)
 const kalanYaz = (x) => (x.bitis === null ? 'süresiz' : sureYazi(Math.max(0, Math.round((x.bitis - Date.now()) / 1000))))
-function acikEkle(a, ad, sn) {
-  const x = { t: a.t, n: a.n, p: a.p, o: a.o, ad: ad, sira: 0, bitis: bitisYap(sn) }
+const sinifAdi = (x) => (typeof x.sinif === 'string' && x.sinif ? x.sinif : tahtaAdi(x.t, x.o))
+function acikEkle(a, ad, sn, sinif) {
+  const x = { t: a.t, n: a.n, p: a.p, o: a.o, ad: ad, sinif: typeof sinif === 'string' ? sinif.slice(0, 40) : null, sira: 0, bitis: bitisYap(sn) }
   acikListe = [x].concat(acikListe.filter((y) => y.t !== a.t)); acikKaydet(); return x   // yeni açılan üstte
 }
 function acikSil(x) { acikListe = acikListe.filter((y) => y !== x); acikKaydet(); if (ekran === 'ana-ekran') acikCiz() }
@@ -152,7 +153,7 @@ function acikCiz() {
   acikListe.forEach((x) => {
     const el = (ad, sinif, yazi) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e }
     const kart = el('div', 'kart acik-kart'), kalan = el('p', 'kalan'), sure = el('span', '', kalanYaz(x)), ikili = el('div', 'ikili')
-    const uzat = el('button', 'ikinci', '+10 dk ekle'), kilitle = el('button', 'ikinci kirmizi', 'Kilitle'), ad = tahtaAdi(x.t, x.o)
+    const uzat = el('button', 'ikinci', '+10 dk ekle'), kilitle = el('button', 'ikinci kirmizi', 'Kilitle'), ad = sinifAdi(x)
     uzat.type = kilitle.type = 'button'; uzat.setAttribute('aria-label', ad + ' tahtasına 10 dakika ekle'); kilitle.setAttribute('aria-label', ad + ' tahtasını kilitle')
     const bas = async (islem, ek) => {
       uzat.disabled = kilitle.disabled = true; not('')
@@ -187,7 +188,7 @@ async function ac(o, a) {
   acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'; $('sifirla').hidden = true; $('ac-btn').disabled = false
   const acildi = (x) => {
     acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
-    $('durum').textContent = '✓ Tahta açıldı'; $('durum').className = 'buyuk tamam'
+    $('durum').textContent = '✓ ' + sinifAdi(x) + ' açıldı'; $('durum').className = 'buyuk tamam'
     $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
   }
   const islem = async (ad, ek, btn) => {
@@ -219,7 +220,7 @@ async function ac(o, a) {
     const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
     clearTimeout(kodGec)
     if (r && r.sonuc === 'acildi') {
-      const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn)
+      const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn, r.tahta)
       if (burada()) acildi(x); else if (ekran === 'ana-ekran') acikCiz()
       return
     }

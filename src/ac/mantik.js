@@ -33,7 +33,8 @@ export function sureYazi(sn) {
   return sa ? sa + ':' + String(dk).padStart(2, '0') + ':' + ik : dk + ':' + ik
 }
 
-// Bu telefonun açtığı, hâlâ açık tahtalar (localStorage): { t, n, p, o, ad, sira, bitis }. bitis ms, null = süresiz.
+// Bu telefonun açtığı, hâlâ açık tahtalar (localStorage): { t, n, p, o, ad, sinif, sira, bitis }. sinif = tahtanın
+// bildirdiği ad (eski tahta bildirmezse kimlikten çıkarılır). bitis ms, null = süresiz.
 // sira tahtaya giden işlem sayacıdır; tahta küçüğünü reddettiği için sayfa kapansa da saklanır.
 export function acikCoz(metin, simdi) {
   let l

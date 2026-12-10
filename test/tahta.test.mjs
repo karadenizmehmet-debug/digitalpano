@@ -66,7 +66,7 @@ test('gelenDogrula: imza, nonce, meydan okuma, sıra', () => {
 })
 
 import nacl from 'tweetnacl'
-import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, anaParmak } from '../src/tahta/onay.js'
+import { kasaCoz, onayPaketi, sonrakiNo, esitlemeler, adlariDegistir, anaParmak } from '../src/tahta/onay.js'
 import { kutudanAl } from '../src/tahta/ogretmen.js'
 import { paketAc } from '../src/ac/mantik.js'
 import { sertifikaDogrula } from '../src/tahta/ogretmen.js'
@@ -240,4 +240,21 @@ test('kurulum QR kısa biçimi (TK1) çözülür', () => {
   assert.match(kurulumBilgisiCoz(m, 'pano-x').hata, /pano okuluna/)
   assert.match(kurulumBilgisiCoz('TK1.pano.x', 'pano').hata, /Eksik/)
   assert.match(kurulumBilgisiCoz('TK1.pano.x.ab12.' + a + '.' + b + '.%E0%A4%A', 'pano').hata, /Eksik/)
+})
+
+test('esitlemeler: ad panelde değişmişse gider; adını bildirmeyen eski tahtaya gitmez', () => {
+  const t = { ad: '7-A' }
+  assert.deepEqual(esitlemeler({ ad: '6-A' }, {}, t), [['ad-ayar', { ad: '7-A' }]])
+  for (const d of [{ ad: '7-A' }, { ad: null }, {}]) assert.deepEqual(esitlemeler(d, {}, t), [])
+  assert.deepEqual(esitlemeler({ ad: '6-A' }, {}, { ad: '' }), [])
+})
+test('adlariDegistir: yer değiştirme olur, aynı okulda çift ad ve boş ad olmaz, kimlik değişmez', () => {
+  const l = [{ id: 'a', okul: 'o', ad: '6-A', peerId: 'x' }, { id: 'b', okul: 'o', ad: '7-A', peerId: 'y' }, { id: 'c', okul: 'p', ad: '6-A', peerId: 'z' }]
+  const r = adlariDegistir(l, { a: ' 7-A ', b: '6-A' })
+  assert.deepEqual(r.liste, [{ ...l[0], ad: '7-A' }, { ...l[1], ad: '6-A' }, l[2]]); assert.deepEqual(r.degisen, ['a', 'b'])
+  assert.match(adlariDegistir(l, { a: '7-a' }).hata, /iki tahtada/)
+  assert.match(adlariDegistir(l, { a: ' - ' }).hata, /harf ya da rakam/)
+  assert.deepEqual(adlariDegistir(l, { a: '6-A' }).degisen, [])
+  const cift = l.concat({ id: 'd', okul: 'o', ad: '6-A', peerId: 'q' })   // önceden çift olan ad, başka adı değiştirmeyi engellemez
+  assert.deepEqual(adlariDegistir(cift, { b: '8-A' }).degisen, ['b'])
 })
