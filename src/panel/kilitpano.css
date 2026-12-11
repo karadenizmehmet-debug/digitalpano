@@ -304,3 +304,7 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 @media (prefers-reduced-motion: reduce) { .kp-don { animation-duration: 3s; } }
 
 .kp-app .kp-adlar-btn{margin:8px 0 0}
+
+/* v2.14: toplu güncelleme durumu */
+.kp-app .kp-toplu-guncel{display:flex;flex-direction:column;gap:6px;margin:10px 0;padding:12px 14px;border:1px solid var(--cizgi2);border-radius:8px;background:var(--yuz)}
+.kp-app .kp-toplu-guncel .kp-eylemler{margin-top:2px}

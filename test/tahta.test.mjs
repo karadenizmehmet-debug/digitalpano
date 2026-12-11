@@ -299,3 +299,21 @@ test('usbSeriler ve iptal listesi: yalnız tahtada bağlanan ve iptal edilmemiş
   assert.deepEqual(l, [['iptal-listesi', { surum: 1, nolar: [], usbNolar: [5], usbSeriler: { 3: 'SN1' } }]])
   assert.equal('usbSeriler' in esitlemeler({ iptalSurum: 0 }, { iptal: { surum: 1, nolar: [], usbNolar: [], usbSeriler: {} } }, {})[0][1], false)
 })
+
+import { surumKarsilastir, topluHal, topluSiradaki, topluOzet } from '../src/tahta/toplu.js'
+test('toplu güncelleme: sürüm karşılaştırma, hal, sıradaki, özet', () => {
+  assert.equal(surumKarsilastir('1.0.10', '1.0.9'), 1)
+  assert.equal(surumKarsilastir('1.0.9', '1.0.9'), 0)
+  assert.equal(surumKarsilastir('0.9.99', '1.0.0'), -1)
+  const is = { surum: '1.0.22', ids: ['a', 'b', 'c', 'd', 'e'], sonuc: {}, gonderen: null }
+  const D = { a: { durum: 'bağlı', surum: '1.0.18', kilitli: false }, b: { durum: 'bağlı', surum: '1.0.18', kilitli: true }, c: { durum: 'bağlı', surum: '1.0.22', kilitli: true }, d: { durum: 'ulaşılamıyor' } }
+  assert.deepEqual(is.ids.map((i) => topluHal(i, D[i], is)), ['acik', 'sirada', 'guncel', 'bagli-degil', 'bagli-degil'])
+  assert.equal(topluSiradaki(is, D), 'b')
+  assert.equal(topluSiradaki({ ...is, gonderen: 'b' }, D), null)
+  const is2 = { ...is, sonuc: { b: 'kuruldu' } }
+  assert.equal(topluSiradaki(is2, D), null)
+  assert.equal(topluSiradaki(is2, { ...D, a: { ...D.a, kilitli: true } }), 'a')   // kilitlenince sıraya girer
+  const o = topluOzet(is2, D)
+  assert.deepEqual([o.kuruldu, o.guncel, o.acik, o.bagliDegil, o.bitti], [1, 1, 1, 2, false])
+  assert.equal(topluOzet({ ...is, ids: ['b', 'c'], sonuc: { b: 'hata' } }, D).bitti, true)
+})
