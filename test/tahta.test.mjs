@@ -317,3 +317,28 @@ test('toplu güncelleme: sürüm karşılaştırma, hal, sıradaki, özet', () =
   assert.deepEqual([o.kuruldu, o.guncel, o.acik, o.bagliDegil, o.bitti], [1, 1, 1, 2, false])
   assert.equal(topluOzet({ ...is, ids: ['b', 'c'], sonuc: { b: 'hata' } }, D).bitti, true)
 })
+
+import { yenidenKurulumTasi, tahtaAyarTasi } from '../src/tahta/onay.js'
+test('yeniden kurulan tahta eski kaydın yerine geçer, ad ve sıra kalır', () => {
+  const liste = [{ id: 'pano-6-a', okul: 'pano', ad: '7-A', peerId: 'ab12-pano-6-a', acikAnahtar: 'E1', yardimciAcik: 'E2', not: 'x' }, { id: 'pano-7-b', okul: 'pano', ad: '7-B', peerId: 'p' }]
+  const yeni = { id: 'pano-k3f9q2', okul: 'pano', ad: 'Yeni tahta', peerId: 'zz99-pano-k3f9q2', acikAnahtar: 'Y1', yardimciAcik: 'Y2' }
+  const r = yenidenKurulumTasi(liste, 'pano-6-a', yeni)
+  assert.deepEqual(r.liste[0], { id: 'pano-k3f9q2', okul: 'pano', ad: '7-A', peerId: 'zz99-pano-k3f9q2', acikAnahtar: 'Y1', yardimciAcik: 'Y2', not: 'x' })
+  assert.equal(r.liste[1], liste[1])
+  assert.match(yenidenKurulumTasi(liste, 'yok', yeni).hata, /listede yok/)
+  assert.match(yenidenKurulumTasi(liste, 'pano-6-a', { ...yeni, okul: 'pano-karahuyuk' }).hata, /başka okul/)
+  assert.match(yenidenKurulumTasi(liste, 'pano-6-a', { ...yeni, id: 'pano-7-b' }).hata, /başka bir tahtaya/)
+  assert.equal(yenidenKurulumTasi(liste, 'pano-6-a', { ...yeni, id: 'pano-6-a' }).liste[0].peerId, 'zz99-pano-k3f9q2')
+})
+test('tahtaya özel ayarlar yeni kimliğe taşınır', () => {
+  const a = { ekran: { surum: 3, varsayilan: 'pano', ozel: { 'pano-6-a': 'sade', 'pano-7-b': 'pano' } },
+    usbler: { 1: { ad: 'A', seri: 'S1', baglandi: { tahta: 'pano-6-a', zaman: 5 } }, 2: { ad: 'B', baglandi: { tahta: 'pano-7-b', zaman: 6 } }, 3: { ad: 'C' } }, diger: 1 }
+  const y = tahtaAyarTasi(a, 'pano-6-a', 'pano-k3f9q2')
+  assert.deepEqual(y.ekran, { surum: 3, varsayilan: 'pano', ozel: { 'pano-k3f9q2': 'sade', 'pano-7-b': 'pano' } })
+  assert.deepEqual(y.usbler[1].baglandi, { tahta: 'pano-k3f9q2', zaman: 5 })
+  assert.equal(y.usbler[2], a.usbler[2]); assert.equal(y.diger, 1)
+  assert.equal(a.ekran.ozel['pano-6-a'], 'sade')
+  const b = { ekran: { ozel: {} } }
+  assert.equal(tahtaAyarTasi(b, 'pano-6-a', 'x'), b)
+  assert.equal(tahtaAyarTasi(a, 'x', 'x'), a)
+})

@@ -9,7 +9,7 @@ import { ekranIletim } from '../../tahta/onay.js'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, dene }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene }) {
   const dlg = useDiyalog()
   const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), [paketAd, setPaketAd] = useState(''), paket = useRef({})
   const kom = async (adi, veri, onay) => {
@@ -135,6 +135,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
           <div className="kp-satirlar">
             {satir('kalem', '', 'Adı değiştir', 'Kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle, 'sag')}
             {satir('usb', 'mor', 'USB bellek tanıt', 'Belleği önce bu tahtaya takın', usbTanit, 'sag')}
+            {satir('qr', '', 'Yeniden kuruldu, QR okut', 'Pardus baştan kurulduysa: ad ve ayarlar kalır', yenidenKur, 'sag')}
             <button type="button" className="kp-satir" aria-expanded={!!kayitlar} onClick={kayitGetir}><span className="kp-kutu-ik"><Ikon ad="liste" boy={19} /></span><span className="kp-satir-ad"><b>Açılış kaydı</b><small>Son 30 açılış: kim, ne zaman, nasıl</small></span><span className="kp-ok-ikon"><Ikon ad={kayitlar ? 'asagi' : 'sag'} boy={18} /></span></button>
             {kayitlar && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>{!kayitlar.length ? <small className="kp-soluk">Kayıt yok.</small> : (
               <table className="kp-tablo sabit"><thead><tr><th>Zaman</th><th>Yol</th><th>Kim</th></tr></thead>

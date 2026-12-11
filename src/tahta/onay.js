@@ -151,3 +151,38 @@ export function kurulumBilgisiCoz(metin, okul) {
   if (k.okul && k.okul !== okul) return { hata: 'Bu tahta ' + k.okul + ' okuluna kurulmuş. Önce üstten o okulu seçin.' }
   return { tahta: { id: String(k.tahtaId), okul, ad: String(k.ad || k.tahtaId), peerId: String(k.peerId), acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } }
 }
+
+// Tahta 1.0.25'ten sonra kurulumda ad sorulmaz; tahta panelden ad alana kadar bu adı bildirir.
+export const YENI_TAHTA_ADI = 'Yeni tahta'
+
+// Baştan kurulan tahta (Pardus yeniden kuruldu, disk değişti) yeni kimlik ve anahtarlarla gelir. Panel onu eski kaydın
+// yerine koyar: ad, okul, sıra ve tahtaya özel ayarlar kalır; kimlik, bağlantı adı ve anahtarlar yenilenir.
+// QR tahtanın önünde okutulduğu için iz karşılaştırması gerekmez.
+export function yenidenKurulumTasi(liste, eskiId, yeni) {
+  const eski = liste.find((t) => t.id === eskiId)
+  if (!eski) return { hata: 'Bu tahta listede yok.' }
+  if (!yeni || !yeni.id || !yeni.peerId) return { hata: 'Kurulum bilgisi eksik.' }
+  if (yeni.okul && yeni.okul !== eski.okul) return { hata: 'Bu QR başka okula kurulmuş bir tahtaya ait.' }
+  if (yeni.id !== eskiId && liste.some((t) => t.id === yeni.id)) return { hata: 'Bu QR listedeki başka bir tahtaya ait.' }
+  const kayit = { ...eski, id: yeni.id, peerId: yeni.peerId, acikAnahtar: yeni.acikAnahtar, yardimciAcik: yeni.yardimciAcik }
+  return { liste: liste.map((t) => (t.id === eskiId ? kayit : t)), kayit }
+}
+
+// Eski kimliğe bağlı ayarları yeni kimliğe taşır: tahtaya özel kilit ekranı ve USB belleklerin bağlandığı tahta.
+// Değişiklik yoksa aynı nesneyi döner. Tahta bu ayarları bağlanınca eşitlemeyle alır (sürümü 0'dan başlar).
+export function tahtaAyarTasi(ayar, eskiId, yeniId) {
+  if (!ayar || eskiId === yeniId) return ayar
+  let y = ayar
+  const e = ayar.ekran
+  if (e && e.ozel && Object.prototype.hasOwnProperty.call(e.ozel, eskiId)) {
+    const ozel = { ...e.ozel, [yeniId]: e.ozel[eskiId] }
+    delete ozel[eskiId]
+    y = { ...y, ekran: { ...e, ozel } }
+  }
+  if (ayar.usbler && Object.values(ayar.usbler).some((u) => u && u.baglandi && u.baglandi.tahta === eskiId)) {
+    const usbler = {}
+    for (const [n, u] of Object.entries(ayar.usbler)) usbler[n] = u && u.baglandi && u.baglandi.tahta === eskiId ? { ...u, baglandi: { ...u.baglandi, tahta: yeniId } } : u
+    y = { ...y, usbler }
+  }
+  return y
+}
