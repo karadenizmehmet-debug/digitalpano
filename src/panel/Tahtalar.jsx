@@ -95,7 +95,7 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, den
       <td className="kp-k" style={acik ? { fontWeight: 600, color: 'var(--yesil-y)' } : { color: 'var(--silik)' }}>{acik ? kisaKalan : '—'}</td>
       <td className="kp-k kp-k-ek">{acan || <span className="kp-soluk">—</span>}</td>
       <td className="kp-k kp-k-ek kp-soluk">{bagli(d) ? (d.yol || 'İnternet') : (sonYazi || '—')}</td>
-      <td className="kp-k kp-k-ek kp-mono kp-soluk">{d.surum ? 'v' + d.surum : '—'}</td>
+      <td className="kp-k kp-mono kp-soluk">{d.surum ? 'v' + d.surum : '—'}</td>
       <td className="kp-c-eylem sag" onClick={dur}><span className="kp-eylem-kutu">
         {db.tur === 'baglaniyor' ? <span className="kp-bekliyor" role="status">{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : 'bekleniyor'}</span>
           : d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil" onClick={() => kimlikOnay(t)}>Onayla…</button>
@@ -479,7 +479,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <table className={'kp-tablo kp-tahta-tablo' + (secim ? ' secimde' : '')}>
                     <thead><tr>
                       <th className="kp-c-sec"><label><input type="checkbox" checked={hepsiSecili} aria-label="Görünen tahtaların hepsini seç" onChange={(e) => setSecili((x) => { const y = { ...x }; gorunen.forEach((t) => { y[t.id] = e.target.checked }); return y })} /></label></th>
-                      <th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k">Kalan</th><th className="kp-k kp-k-ek">Açan</th><th className="kp-k kp-k-ek">Bağlantı</th><th className="kp-k kp-k-ek">Sürüm</th><th className="sag">İşlem</th>
+                      <th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k">Kalan</th><th className="kp-k kp-k-ek">Açan</th><th className="kp-k kp-k-ek">Bağlantı</th><th className="kp-k">Sürüm</th><th className="sag">İşlem</th>
                     </tr></thead>
                     <tbody>
                       {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
