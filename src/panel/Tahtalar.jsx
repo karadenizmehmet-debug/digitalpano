@@ -18,6 +18,7 @@ import { TahtaDetay } from './kp/Detay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
 import { Ayarlar } from './kp/Ayarlar.jsx'
+import { useYayilim, YayilimKart } from './kp/TopluAyar.jsx'
 import { Ikon } from './Ikon.jsx'
 import './kilitpano.css'
 
@@ -55,7 +56,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
         if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
-        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now() }
+        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now(), betik: o.durum.betik || null }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
         if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x
@@ -265,6 +266,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const topluRef = useRef(null), durumlarRef = useRef({}), topluDosya = useRef(null)
   const [toplu, setToplu] = useState(null)
   durumlarRef.current = durumlar
+  // Tahta ayarları (v2.16): önce deneme tahtası, sonra sırayla öteki tahtalar; ilk hatada durur.
+  const yay = useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef })
   const topluYaz = (f) => {
     const once = topluRef.current
     topluRef.current = f(once); setToplu(topluRef.current && { ...topluRef.current })
@@ -275,7 +278,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => { topluOku().then((x) => { if (x && !topluRef.current) { topluRef.current = x; setToplu({ ...x }) } }) }, [])
   const topluIlerlet = async () => {
     const is = topluRef.current, id = topluSiradaki(is, durumlarRef.current), b = id && baglar.current[id]
-    if (!b) return
+    if (!b || yay.mesgul()) return   // tahta ayarları işi sürerken kilit güncellemesi bekler
     topluYaz((x) => ({ ...x, gonderen: id }))
     let sonuc = 'hata'
     try {
@@ -462,6 +465,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                         : <button type="button" className="kp-btn kp-btn-sade kp-btn-kirmizi" onClick={topluDurdur}>Durdur</button>}</div>
                     </div>)
                 })()}
+                <YayilimKart y={yay} tumu={tumu} durumlar={durumlar} />
                 <div className="kp-liste-bas">
                   <b className="kp-yalniz-mobil">Tahtalar</b>
                   <button type="button" className="kp-ikonbtn kp-yalniz-mobil" aria-pressed={secim} aria-label={secim ? 'Seçimi bitir' : 'Tahta seç'} title={secim ? 'Seçimi bitir' : 'Seç'} onClick={() => { setSecim(!secim); setSecili({}) }}><Ikon ad={secim ? 'kapat' : 'kutu'} boy={20} /></button>
@@ -484,13 +488,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </table>
                 </div>
                 <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" onClick={() => adDuzenle(buOkul)}><Ikon ad="kalem" boy={18} />Adları düzenle</button>
-                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={!!toplu} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
+                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={!!toplu || !!yay.is} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
+                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={!!toplu || !!yay.is} onClick={() => yay.baslat(buOkul)}><Ikon ad="ayar" boy={18} />Tahta ayarları…</button>
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>
                     <button type="button" className="kp-btn" onClick={() => herkese('kilitle', {}, secililer)}><Ikon ad="kilit" boy={17} />Kilitle</button>
                     <AcDugmesi birincil ac={(dk) => herkese('ac', acmaVerisi(dk), secililer)} />
-                    <button type="button" className="kp-btn" disabled={!!toplu} onClick={() => topluSec(secililer)}><Ikon ad="yukle" boy={17} />Güncelle…</button>
+                    <button type="button" className="kp-btn" disabled={!!toplu || !!yay.is} onClick={() => topluSec(secililer)}><Ikon ad="yukle" boy={17} />Güncelle…</button>
+                    <button type="button" className="kp-btn" disabled={!!toplu || !!yay.is} onClick={() => yay.baslat(secililer)}><Ikon ad="ayar" boy={17} />Ayarlar…</button>
                     <button type="button" className="kp-ikonbtn" aria-label="Seçimi temizle" title="Temizle" onClick={() => { setSecili({}); setSecim(false) }}><Ikon ad="kapat" boy={20} /></button>
                   </div>)}
               </>}

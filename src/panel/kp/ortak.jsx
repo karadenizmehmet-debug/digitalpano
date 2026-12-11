@@ -64,7 +64,7 @@ function Diyalog({ d, bitir }) {
     return () => { try { if (once && once.focus) once.focus() } catch (e) {} }
   }, [])
   const tamam = () => {
-    for (const a of d.alanlar) if (a.zorunlu && !String(v[a.ad] || '').trim()) return setHata((a.etiket || 'Alan') + ' boş bırakılamaz.')
+    for (const a of d.alanlar) if (a.zorunlu && (Array.isArray(v[a.ad]) ? !v[a.ad].length : !String(v[a.ad] || '').trim())) return setHata((a.etiket || 'Alan') + ' boş bırakılamaz.')
     const h = d.dogrula && d.dogrula(v)
     if (h) return setHata(h)
     bitir(d.alanlar.length ? v : {})
@@ -87,7 +87,20 @@ function Diyalog({ d, bitir }) {
         {d.metin && <p className="kp-dlg-metin">{d.metin}</p>}
         {d.ek}
         {d.alanlar.map((a) => (
-          a.tur === 'radyo' ? (
+          a.tur === 'kutular' ? (
+            // Çoklu seçim (v2.15): değer seçilenlerin dizisi.
+            <fieldset key={a.ad} className="kp-radyolar">
+              {a.etiket && <legend>{a.etiket}</legend>}
+              {a.secenekler.map((s) => {
+                const var_ = (v[a.ad] || []).includes(s.deger)
+                return (
+                  <label key={String(s.deger)} className={'kp-radyo' + (var_ ? ' secili' : '')}>
+                    <input type="checkbox" checked={var_} onChange={(e) => yaz(a.ad, e.target.checked ? a.secenekler.map((x) => x.deger).filter((x) => x === s.deger || (v[a.ad] || []).includes(x)) : (v[a.ad] || []).filter((x) => x !== s.deger))} />
+                    <span><b>{s.ad}</b>{s.alt && <small>{s.alt}</small>}</span>
+                  </label>)
+              })}
+            </fieldset>
+          ) : a.tur === 'radyo' ? (
             <fieldset key={a.ad} className="kp-radyolar">
               {a.etiket && <legend>{a.etiket}</legend>}
               {a.secenekler.map((s) => (

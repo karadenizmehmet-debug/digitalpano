@@ -351,7 +351,8 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
       throw e
     }
   }
-  async function guncellemeGonder(buf, manifesto, ilerleme = () => {}) {
+  // komutAdi 'ayar-guncelle' (v2.15): Tahta Ayar betiği aynı parça yolundan gider; kilit yeniden başlamaz.
+  async function guncellemeGonder(buf, manifesto, ilerleme = () => {}, komutAdi = 'guncelle') {
     const u = new Uint8Array(buf), toplam = Math.max(1, Math.ceil(u.length / PARCA))
     if (!(await komut('guncelle-basla', { boyut: u.length, toplam })).ok) throw new Error('tahta güncellemeyi başlatmadı')
     const k = kanal
@@ -364,10 +365,10 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
       sonKomut = Date.now()
       ilerleme((no + 1) / toplam)
     }
-    const r = await komut('guncelle', { manifesto })
+    const r = await komut(komutAdi, { manifesto })
     // Kurulunca tahtadaki kilit yeni sürümle yeniden açılır, eski oturum ölür. Bağlantı hemen baştan kurulur:
     // yoksa panel eski oturuma komut gönderip (Aç gibi) yanıt bekler, sürüm de eski görünür (v2.14.2).
-    if (r.ok && kanal === k && bagli) koptu()
+    if (r.ok && komutAdi === 'guncelle' && kanal === k && bagli) koptu()
     return r
   }
   // Sayfa yeniden görünür olunca / internet dönünce: bağlı değilse beklemeden dene, bağlıysa ama sessizse yeniden kur.

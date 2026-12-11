@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { anahtarUret } from '../src/tahta/imza.js'
-import { merhabaYap, durumYap, yanitYap, komutCoz } from '../src/tahta/protokol.js'
+import { merhabaYap, durumYap, yanitYap, komutCoz, parcaTamamYap } from '../src/tahta/protokol.js'
 import { tahtaBaglan } from '../src/tahta/baglanti.js'
 import { kimlikIsteDogrula, kimlikKartiYap } from '../src/tahta/kimlik.js'
 
@@ -44,7 +44,7 @@ function pipingSunucu() {
 
 function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
   const k = anahtarUret(), peerId = 'p-' + ad, tahtaId = 'okul-' + ad
-  const t = { id: tahtaId, peerId, acikAnahtar: k.acik, kilitli: true, dusur: 0, calisiyor: false, oturumlar: new Map(), sinir: new Map() }
+  const t = { id: tahtaId, peerId, acikAnahtar: k.acik, kilitli: true, dusur: 0, calisiyor: false, oturumlar: new Map(), sinir: new Map(), komutlar: [], parcalar: 0 }
   let dur = null, zaman = null
   const gonder = async (kime, m) => {
     for (let d = 0; d < 5; d++) {
@@ -67,10 +67,12 @@ function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
       return
     }
     const o = t.oturumlar.get(kimden)
+    if (o && m.t === 'parca') { t.parcalar++; await gonder(kimden, parcaTamamYap({ meydanOkuma: o.mo, no: m.no, ok: true }, k.gizli)); return }
     const g = o && komutCoz(m, panelAcik)
     if (!g || g.meydanOkuma !== o.mo || g.sira <= o.sira) return
     o.sira = g.sira
     if (t.dusur > 0) { t.dusur--; return }
+    t.komutlar.push(g.komut)
     if (g.komut === 'kilitle') t.kilitli = true
     if (g.komut === 'ac') t.kilitli = false
     await gonder(kimden, yanitYap({ meydanOkuma: o.mo, sira: g.sira, ok: true }, k.gizli))
@@ -147,6 +149,28 @@ test('bağlantı (yedek hat)', async (t) => {
       const r = await Promise.allSettled([b.komut('ac'), b.komut('kilitle')])
       assert.ok(r.every((x) => x.status === 'rejected'))
       assert.equal((await b.komut('ac')).ok, true)
+    } finally { b.kapat(); tahta.durdur() }
+  })
+
+  // v2.15: Tahta Ayar betiği aynı parça yolundan 'ayar-guncelle' ile gider; kilit yeniden başlamadığı için bağlantı kalır.
+  await t.test('betik paketi ayar-guncelle ile gider, bağlantı baştan kurulmaz', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'betik', panelAcik: panel.acik })
+    tahta.baslat()
+    const { b, olaylar, bekleOlay } = izle(tahta, panel, s.kok)
+    try {
+      await bekleOlay('baglandi')
+      const n = olaylar.length, ilerleme = []
+      const r = await b.guncellemeGonder(new Uint8Array(300 * 1024), { govde: {}, imza: 'x' }, (x) => ilerleme.push(x), 'ayar-guncelle')
+      assert.equal(r.ok, true)
+      assert.deepEqual(tahta.komutlar.slice(-2), ['guncelle-basla', 'ayar-guncelle'])
+      assert.equal(tahta.parcalar, 2)
+      assert.equal(ilerleme.at(-1), 1)
+      await bekle(300)
+      assert.ok(!olaylar.slice(n).includes('koptu'))
+      const r2 = await b.guncellemeGonder(new Uint8Array(10), { govde: {}, imza: 'x' })
+      assert.equal(r2.ok, true)
+      assert.equal(tahta.komutlar.at(-1), 'guncelle')
+      await bekleOlay('koptu', 4000, n)
     } finally { b.kapat(); tahta.durdur() }
   })
 
