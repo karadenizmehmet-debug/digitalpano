@@ -322,3 +322,9 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-ui .kp-yer-satir{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px;align-items:center}
 .kp-ui .kp-yer-satir input{min-width:0;padding:9px 10px;border:1px solid var(--cizgi);border-radius:8px;background:var(--yuz);color:var(--yazi);font-size:14px}
 @media (max-width:520px){.kp-ui .kp-yer-satir{grid-template-columns:minmax(0,1fr) auto}.kp-ui .kp-yer-satir input[type=url]{grid-column:1;grid-row:2}}
+
+/* Tahta ayarları yayılımı (v2.16): deneme tahtası kapısı */
+.kp-app .kp-yayilim{border-left:4px solid var(--cizgi2)}
+.kp-app .kp-yayilim.tamam{border-left-color:var(--yesil-y)}
+.kp-app .kp-yayilim.durdu{border-left-color:var(--kirmizi-y)}
+.kp-app .kp-yayilim .kp-uyari{margin:2px 0}

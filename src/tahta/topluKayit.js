@@ -20,3 +20,13 @@ const islem = async (kip, f) => {
 // Kaydedilen: { surum, ids, sonuc, buf, manifesto, okul } (gönderilmekte olan tahta saklanmaz: yeniden denenir).
 export const topluKaydet = (is) => islem('readwrite', (s) => (is ? s.put({ surum: is.surum, ids: is.ids, sonuc: is.sonuc, buf: is.buf, manifesto: is.manifesto, okul: is.okul }, ANAHTAR) : s.delete(ANAHTAR))).catch(() => {})
 export const topluOku = () => islem('readonly', (s) => s.get(ANAHTAR)).then((x) => (x && x.buf && x.manifesto && Array.isArray(x.ids) ? { ...x, sonuc: x.sonuc || {}, gonderen: null } : null), () => null)
+
+// Tahta ayarları yayılımı (v2.16) aynı depoda ayrı anahtarla durur. Gönderilmekte olan tahta saklanmaz (yeniden alır);
+// tahtada çalışan iş saklanır, sonucu panel açılınca durumdan okunur.
+const BETIK = 'betik'
+export const yayilimKaydet = (is) => islem('readwrite', (s) => {
+  if (!is) return s.delete(BETIK)
+  const { gonderen, ...kalan } = is
+  return s.put(kalan, BETIK)
+}).catch(() => {})
+export const yayilimOku = () => islem('readonly', (s) => s.get(BETIK)).then((x) => (x && x.tur && Array.isArray(x.ids) && x.deneme ? { ...x, sonuc: x.sonuc || {}, bekleyen: x.bekleyen || {}, gonderen: null } : null), () => null)

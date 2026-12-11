@@ -1,4 +1,4 @@
-// Kilit-Pano: Tahta Ayar betiği (ayrı depo) tahta ayrıntısında, v2.15. Mehmet Karadeniz, 2026-2027
+// Kilit-Pano: Tahta Ayar betiği (ayrı depo) tahta ayrıntısında, v2.15 (çok tahta: TopluAyar.jsx, v2.16). Mehmet Karadeniz, 2026-2027
 // Komutlar imzalı ve beyaz listeli: panel adım seçer, yer imi listesi gönderir; serbest komut yoktur.
 // Uygula / yer imleri / sıfırla tahtada kuyruğa girer, tahta kilitliyken ya da açılışta çalışır. Durum hemen yanıt verir.
 import { useRef, useState } from 'react'
@@ -107,7 +107,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
 }
 
 // Yer imi düzenleyici: satır satır ad + adres; gönderirken tahtanın da kullandığı denetimden geçer.
-function YerImleriDuzen({ ad, ilk, gonder, kapat }) {
+export function YerImleriDuzen({ ad, ilk, gonder, kapat, tamamYazi = 'Tahtaya gönder', metin }) {
   const [l, setL] = useState(() => (ilk.length ? ilk : [{ ad: '', url: '' }]).map((x) => ({ ad: x.ad || '', url: x.url || '' })))
   const [hata, setHata] = useState(''), [gidiyor, setGidiyor] = useState(false)
   const yaz = (i, k, v) => { setHata(''); setL((x) => x.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }
@@ -123,7 +123,7 @@ function YerImleriDuzen({ ad, ilk, gonder, kapat }) {
     <div className="kp-ui kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) kapat() }}>
       <div className="kp-dlg kp-dlg-genis" role="dialog" aria-modal="true" aria-labelledby="kp-yer-baslik" onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
         <h2 id="kp-yer-baslik">{ad}: yer imleri</h2>
-        <p className="kp-dlg-metin">Chrome ve Firefox'taki sık kullanılanlar bu listeyle değişir. Liste okulun ayarına da kaydedilir; öteki tahtalarda aynısı açılır.</p>
+        <p className="kp-dlg-metin">{metin || "Chrome ve Firefox'taki sık kullanılanlar bu listeyle değişir. Liste okulun ayarına da kaydedilir; öteki tahtalarda aynısı açılır."}</p>
         <div className="kp-yer-liste">
           {l.map((x, i) => (
             <div key={i} className="kp-yer-satir">
@@ -136,7 +136,7 @@ function YerImleriDuzen({ ad, ilk, gonder, kapat }) {
         {hata && <p className="kp-hata" role="alert">{hata}</p>}
         <div className="kp-dlg-alt">
           <button type="button" className="kp-btn" onClick={kapat}>Vazgeç</button>
-          <button type="button" className="kp-btn kp-btn-birincil" disabled={gidiyor} onClick={tamam}>{gidiyor ? 'Gönderiliyor…' : 'Tahtaya gönder'}</button>
+          <button type="button" className="kp-btn kp-btn-birincil" disabled={gidiyor} onClick={tamam}>{gidiyor ? 'Gönderiliyor…' : tamamYazi}</button>
         </div>
       </div>
     </div>)
