@@ -25,7 +25,9 @@ Bu belge, yeni bir şey eklerken mevcut olanı bozmamak için hangi dosyaya doku
 - `Slides.jsx` – manşet/öne çıkan öğe listesi (`SlidesEditor`, `SlideCard`, `FsaEditor`)
 - `AnnEditor.jsx` – kayan duyurular
 - `Field.jsx` – modül ayar alanlarını türüne göre çizen `Field`
-- `BellEditor.jsx`, `SchedEditor.jsx`, `QuoteEditor.jsx`, `SpecialEditor.jsx` – ilgili modüle özel editörler
+- `BellEditor.jsx`, `SchedEditor.jsx`, `QuoteEditor.jsx`, `SpecialEditor.jsx` – ilgili modüle özel editörler (`SpecialEditor` = Ayarlar → Özel günler ekranı)
+- `ThemeEditor.jsx` – Ayarlar → Tema ve renkler ekranı: palet/tasarım seçici, `chooseDesign`, `SIDE_KEEP`
+- `LayoutEditor.jsx` – Ayarlar → Düzen ekranı: yan panel sırası, sürükle-bırak önizleme, otomatik yerleşim
 - `Modules.jsx` – modül kutucukları ve tek modül ayar sayfası
 - `Backups.jsx`, `Account.jsx` – yedekler, şifre, acil duyuru
 - `Ikon.jsx` – çizgi simgeler (emoji yerine; `currentColor`)
@@ -51,7 +53,7 @@ Firestore `config/pano` belgesi tek kaynaktır; görseller `images/{id}`. Yazma 
 **Yeni tasarım (3 sütunlu standart düzen):**
 1. `DESIGNS` sonuna `[ad, açıklama]`, `DESIGN_META` sonuna aynı sırada önizleme satırı ekle. **İkisinin sırası aynı olmalı**, indeks = tasarım numarası.
 2. `src/legacy.css` sonuna `.stg .stage[data-dsg="N"] …` kuralları ekle (yalnızca bu seçiciyle başla, diğer tasarımlar etkilenmesin). En kolayı komşu bir tasarımın bloğunu kopyalayıp renkleri değiştirmek.
-3. Yerleşimi değişen (yan panelli) tasarım ise ayrıca `reflow.js` içindeki `SIDE_DSG`, `DESIGN_COLS`, `DESIGN_SLIDE` tablolarına ekle ve `Panel.jsx` içindeki `SIDE_KEEP`'e hangi modüllerin açılacağını yaz.
+3. Yerleşimi değişen (yan panelli) tasarım ise ayrıca `reflow.js` içindeki `SIDE_DSG`, `DESIGN_COLS`, `DESIGN_SLIDE` tablolarına ekle ve `panel/ThemeEditor.jsx` içindeki `SIDE_KEEP`'e hangi modüllerin açılacağını yaz.
 
 **Yeni geçiş efekti:** `trans.js` listesine anahtar ekle, `legacy.css` içine `data-tr="anahtar"` kuralları ve `t-` önekli keyframes yaz.
 
