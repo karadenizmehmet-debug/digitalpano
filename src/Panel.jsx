@@ -2,13 +2,14 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { AlertEditor } from './panel/Account.jsx'
 import { AnnEditor } from './panel/AnnEditor.jsx'
 import { AutoBackups } from './panel/Backups.jsx'
-import { DESIGNS, DESIGN_META, GROUPS, THEMES } from './lib/themes.js'
 import { FsaEditor } from './panel/Slides.jsx'
-import { Mini, NumIn, Thumb, shrink } from './panel/common.jsx'
+import { NumIn, Thumb, shrink } from './panel/common.jsx'
 import { ModEditor, ModList } from './panel/Modules.jsx'
 import { RssEditor } from './panel/RssEditor.jsx'
-import { SIDE_DSG, reflow, slideFor } from './lib/reflow.js'
+import { reflow, slideFor } from './lib/reflow.js'
 import { SpecialEditor } from './panel/SpecialEditor.jsx'
+import { ThemeEditor } from './panel/ThemeEditor.jsx'
+import { LayoutEditor } from './panel/LayoutEditor.jsx'
 import { UsersEditor } from './panel/Users.jsx'
 import { SchoolsEditor } from './panel/Schools.jsx'
 import { userSchools } from './lib/okul.js'
@@ -31,7 +32,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.12'
+const SURUM = 'v2.12.1'
 
 function PanelIc({ cfg, loaded, fresh, err }) {
   const dlg = useDiyalog()
@@ -59,7 +60,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     try { await navigator.clipboard.writeText(u); setMsg('Adres kopyalandı ✓') } catch (e) { setMsg('Adres: ' + u) }
   }
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t) }, [])
-  const [sel, setSel] = useState(null), [showPv, setShowPv] = useState(false), [pk, setPk] = useState(null)
+  const [sel, setSel] = useState(null), [showPv, setShowPv] = useState(false)
 
   useEffect(() => onUser((u) => { setUser(u); setUname((u && u.displayName) || '') }), [])
   // Yetki: yönetici sabit; diğerleri kullanicilar/{uid} kaydına bakar. Kayıt yoksa (sunucu doğruladıysa) başvuru açılır.
@@ -112,22 +113,6 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     catch (e) { setMsg('Kaydedilemedi: ' + e.message) }
   }
   const set = (p) => setDraft((d) => ({ ...d, ...p }))
-  // Tasarım seçimi: "Yayın Ekranı" uygun modülleri açar, diğerlerini kapatır; başka tasarıma geçince eski durum geri gelir
-  const SIDE_KEEP = { 12: ['weather', 'bell', 'duty', 'pray'], 13: ['duty', 'bell', 'pray', 'quote'], 14: ['duty', 'bell', 'pray', 'weather'] }
-  const chooseDesign = (i) => setDraft((d) => {
-    const cur = d.design || 0
-    if (i === cur) return d
-    const o = { ...d, design: i }
-    let ms = d.mods
-    if (SIDE_KEEP[cur] && d.dsgBak) { ms = ms.map((m) => (m.id in d.dsgBak ? { ...m, active: d.dsgBak[m.id] } : m)); o.dsgBak = null; o.mods = ms }
-    if (SIDE_KEEP[i]) {
-      const keep = SIDE_KEEP[i]
-      o.dsgBak = Object.fromEntries(ms.map((m) => [m.id, m.active !== false]))
-      o.mods = ms.map((m) => (m.type === 'slides' || m.type === 'clock' ? m : { ...m, active: keep.includes(m.type) }))
-      o.sideOrder = keep.map((t) => o.mods.find((m) => m.type === t)).filter(Boolean).map((m) => m.id)
-    }
-    return o
-  })
   const updMod = (i, p) => setDraft((d) => {
     const mods = d.mods.map((m, k) => (k === i ? { ...m, ...p } : { ...m }))
     if ('showTitle' in p) {  // başlık açılınca modül içeriğe yetecek kadar büyür
@@ -161,7 +146,6 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     const f = e.target.files[0]; if (!f) return
     f.text().then((t) => { try { setDraft(JSON.parse(t)); setMsg('Yedek yüklendi. Yayınlamayı unutmayın.') } catch { setMsg('Dosya okunamadı.') } })
   }
-  const pickTheme = (i) => { const t = THEMES[i]; set({ theme: i, bg: t[1], c1: t[2], c2: t[3], c3: t[4] }) }
 
   const dirty = !!draft && JSON.stringify(draft) !== saved
   const view = tab === 'set' ? sub : tab
@@ -300,30 +284,6 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           <span className="kp-sayfa-alt">Panoyu düzenliyorsunuz · <a href="#/" target="_blank" rel="noopener">panoyu yeni sekmede aç</a></span>
         </div>
       </div>
-      {pk && (
-        <div className="p-modal" onClick={() => setPk(null)}>
-          <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
-            <div className="p-h">{pk === 'pal' ? 'Renk paleti seçin' : 'Tasarım seçin'}</div>
-            {pk === 'pal' ? (
-              <div className="p-themes">{THEMES.map((t, i) => (
-                <button key={t[0]} className={(draft.theme || 0) === i ? 'p-on' : ''} onClick={() => { pickTheme(i); setPk(null) }}>
-                  <i style={{ background: t[1] }} /><i style={{ background: t[2] }} /><i style={{ background: t[3] }} />{t[0]}
-                </button>))}
-              </div>
-            ) : <>
-              {GROUPS.map((g) => {
-                const ids = DESIGNS.map((_, i) => i).filter((i) => DESIGN_META[i] && DESIGN_META[i][0] === g)
-                return ids.length ? <div key={g}><div className="p-h2">{g}</div>
-                  {ids.map((i) => (
-                    <button key={i} className={'p-dsg' + ((draft.design || 0) === i ? ' p-on' : '')} onClick={() => { chooseDesign(i); setPk(null) }}>
-                      <Mini i={i} /><span><b>{DESIGNS[i][0]}</b><small>{DESIGNS[i][1]}</small></span>
-                    </button>))}
-                </div> : null
-              })}
-            </>}
-            <button onClick={() => setPk(null)}>Kapat</button>
-          </div>
-        </div>)}
       {showPv && (
         <div className="p-modal p-big" onClick={() => setShowPv(false)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>
@@ -399,24 +359,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           )}
         </div>
       )}
-      {view === 'thm' && (
-        <div className="p-body"><div className="p-card p-pad">
-          <div className="p-h">Tema ve renkler</div>
-          <div className="p-fld"><label>Renk paleti</label>
-            <button className="p-pick" onClick={() => setPk('pal')}>
-              <span className="p-sw">{[1, 2, 3].map((n) => <i key={n} style={{ background: THEMES[draft.theme || 0][n] }} />)}</span>
-              <b>{THEMES[draft.theme || 0][0]}</b><em>Değiştir ›</em>
-            </button>
-          </div>
-          <div className="p-btns"><button onClick={() => { chooseDesign(0); set({ theme: 0 }) }}>Varsayılana dön (Klasik tasarım, Sade palet)</button></div>
-          <div className="p-fld"><label>Tasarım</label>
-            <button className="p-pick" onClick={() => setPk('dsg')}>
-              <span className="p-sw"><Ikon ad="resim" boy={20} /></span><b>{DESIGNS[draft.design || 0][0]}</b><em>Değiştir ›</em>
-            </button>
-            <small>Tasarım yalnızca görünümü değiştirir, bilgileriniz aynen kalır. İstediğiniz zaman eskisine dönebilirsiniz.</small>
-          </div>
-        </div></div>
-      )}
+      {view === 'thm' && <ThemeEditor draft={draft} set={set} setDraft={setDraft} />}
       {view === 'mods' && (
         <div className="p-body">
           {!openId && <><ModList pre={[{ i: 'duyuru', t: 'Duyurular', s: 'Kayan yazı', go: () => { setTab('duy'); window.scrollTo(0, 0) } }, { i: 'acil', t: 'Acil duyuru', s: 'Tam ekran uyarı', go: () => { setTab('al'); window.scrollTo(0, 0) } }, { i: 'manset', t: 'RSS', s: 'Kayan yazı haberleri', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
@@ -430,56 +373,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           </div>}
         </div>
       )}
-      {view === 'lay' && (
-        <div className="p-body">
-          {SIDE_DSG[draft.design] && (() => {
-            const hasStrip = SIDE_DSG[draft.design].strip
-            const stripM = !hasStrip || draft.stripId === 'none' ? null : draft.mods.find((m) => (draft.stripId ? m.id === draft.stripId : m.type === 'quote'))
-            const side = draft.mods.filter((m) => m.type !== 'slides' && m.type !== 'clock' && m !== stripM)
-            const ord = draft.sideOrder || []
-            const list = [...side].sort((a, b) => { const ia = ord.indexOf(a.id), ib = ord.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })
-            const ids = list.map((m) => m.id)
-            const mv = (i, d) => { const j = i + d; if (j < 0 || j >= ids.length) return; const a = [...ids]; [a[i], a[j]] = [a[j], a[i]]; set({ sideOrder: a }) }
-            const tg = (id, on) => set({ mods: draft.mods.map((m) => (m.id === id ? { ...m, active: on } : m)), sideOrder: ids })
-            const pickStrip = (id) => { if (id === 'none') set({ stripId: 'none' }); else set({ stripId: id, mods: draft.mods.map((m) => (m.id === id ? { ...m, active: true } : m)) }) }
-            return (
-              <div className="p-card p-pad">{hasStrip && <><div className="p-h">Manşet altı şeridi</div>
-                <small>Manşetin altındaki boşlukta görünecek modül:</small>
-                <select value={stripM ? stripM.id : 'none'} onChange={(e) => pickStrip(e.target.value)}>
-                  <option value="none">(Boş bırak)</option>
-                  {draft.mods.filter((m) => m.type !== 'slides' && m.type !== 'clock').map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-                </select></>}
-                <div className="p-h" style={{ marginTop: hasStrip ? 14 : 0 }}>Yan panel modülleri</div>
-                <small>İşaretlediğiniz modüller yan panelde yukarıdan aşağıya bu sırayla görünür. Çok modül seçerseniz birbirine sıkışır.</small>
-                {list.map((m, i) => (
-                  <div key={m.id} className="p-slr" style={{ padding: '6px 0' }}>
-                    <label className="p-chk" style={{ flex: 1 }}><input type="checkbox" checked={m.active !== false} onChange={(e) => tg(m.id, e.target.checked)} /> {m.title}</label>
-                    <button onClick={() => mv(i, -1)} disabled={i === 0}>▲</button><button onClick={() => mv(i, 1)} disabled={i === list.length - 1}>▼</button>
-                  </div>))}
-              </div>)
-          })()}
-          <div className="p-pvwrap">
-            <Stage preview cfg={draft}
-              edit={SIDE_DSG[draft.design] ? undefined : { sel, onSelect: setSel, onChange: (mods) => set({ mods }) }} />
-          </div>
-          {SIDE_DSG[draft.design] ? <p className="p-hint">Bu tasarımda yerleşim otomatiktir: yukarıdaki önizleme panoda göründüğü gibidir. Modülleri üstteki kutudan açıp kapatın ve ▲▼ ile sıralayın. Elle sürükleme için başka bir tasarım seçin (Klasik gibi).</p> : <>
-          <p className="p-hint">Modülü sürükleyip taşıyın, sağ alt köşedeki turuncu kareden boyutlandırın (boyutlandırdığınız modülün yüksekliği korunur). Bırakınca sütuna oturur{draft.autoFlow === false ? '' : ' ve boşluklar otomatik düzenlenir'}.</p>
-          <label className="p-chk"><input type="checkbox" checked={draft.autoFlow !== false} onChange={(e) => set({ autoFlow: e.target.checked })} /> Otomatik yerleşim</label>
-          <div className="p-btns">
-            <button onClick={() => { const mods = draft.mods.map((m) => { const c = { ...m }; delete c.fixH; return c }); reflow(mods, null, minHOf, wantH); set({ mods }) }}>Hepsini otomatik düzenle</button>
-            <button onClick={() => { const mods = draft.mods.map((m) => { const c = { ...m }; delete c.fixH; if (c.type !== 'slides' && c.type !== 'clock') c.showTitle = true; return c }); reflow(mods, null, minHOf, wantH); set({ mods }) }}>Tüm başlıkları göster</button>
-          </div>
-          {sel && draft.mods.find((m) => m.id === sel) && (
-            <div className="p-btns">
-              <b>{draft.mods.find((m) => m.id === sel).title}</b>
-              <button onClick={() => { const m = draft.mods.find((x) => x.id === sel); set({ mods: draft.mods.map((x) => (x.id === sel ? { ...x, active: !m.active } : x)) }) }}>
-                {draft.mods.find((m) => m.id === sel).active ? 'Gizle' : 'Göster'}
-              </button>
-            </div>
-          )}
-          </>}
-        </div>
-      )}
+      {view === 'lay' && <LayoutEditor draft={draft} set={set} sel={sel} setSel={setSel} />}
       {view === 'sd' && <SpecialEditor list={draft.sd} set={(sd) => set({ sd })} say={setMsg} cfg={draft} />}
       {view === 'al' && <AlertEditor draft={draft} al={draft.al} set={(al) => set({ al })} />}
       {view === 'usr' && admin && <UsersEditor list={users} schools={schools} cur={CFG_ID} say={setMsg} />}
