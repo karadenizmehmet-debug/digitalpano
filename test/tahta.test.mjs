@@ -112,7 +112,7 @@ test('acikAnahtar: gizli anahtardan açık anahtar çıkar', () => {
   assert.equal(acikAnahtar(k.gizli), k.acik)
 })
 
-import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap, JETON_BASLIK } from '../src/tahta/usb.js'
+import { jetonMetni, usbJetonYap, iptalBirlesik, manifestoYap, JETON_BASLIK, usbGorulmeIsle, usbSeriler } from '../src/tahta/usb.js'
 import { dogrula } from '../src/tahta/imza.js'
 test('USB jetonu tahtanın beklediği biçimde (başlık + satır JSON), panel imzalı', () => {
   const k = anahtarUret(), z = usbJetonYap({ okul: '*', seri: '', belgeNo: 7 }, k.gizli)
@@ -124,8 +124,8 @@ test('USB jetonu tahtanın beklediği biçimde (başlık + satır JSON), panel i
 test('iptalBirlesik: öğretmen ve USB iptalleri tek sürümde, ikisi de artınca sürüm artar', () => {
   assert.equal(iptalBirlesik({}, 'o'), null)
   const a = { iptal: { o: { surum: 2, nolar: [4] } }, usbIptalSurum: 1, usbler: { 3: { iptal: true }, 5: { iptal: false }, 9: { iptal: true } } }
-  assert.deepEqual(iptalBirlesik(a, 'o'), { surum: 3, nolar: [4], usbNolar: [3, 9] })
-  assert.deepEqual(iptalBirlesik(a, 'baska'), { surum: 1, nolar: [], usbNolar: [3, 9] })
+  assert.deepEqual(iptalBirlesik(a, 'o'), { surum: 3, nolar: [4], usbNolar: [3, 9], usbSeriler: {} })
+  assert.deepEqual(iptalBirlesik(a, 'baska'), { surum: 1, nolar: [], usbNolar: [3, 9], usbSeriler: {} })
   assert.deepEqual(esitlemeler({ iptalSurum: 2 }, { iptal: iptalBirlesik(a, 'o') }, {}), [['iptal-listesi', { surum: 3, nolar: [4], usbNolar: [3, 9] }]])
 })
 test('güncelleme manifestosu panelde imzalanır (sha256, boyut, sürüm)', async () => {
@@ -266,4 +266,36 @@ test('ekranIletim: tahtadaki sürüm geriyse gidiyor / bekliyor, yetişince tama
   assert.equal(ekranIletim(a, 4, true), 'gidiyor')
   assert.equal(ekranIletim(a, undefined, false), 'bekliyor')
   assert.equal(ekranIletim(a, 5, false), 'tamam')
+})
+
+// 1.0.19 / v2.13: tahtanın bildirdiği bellek görülmesi ve seriye bağlama
+test('usbGorulmeIsle: PC belleği ilk seriye bağlanır, sürüm artar; görülme güncellenir; değişiklik yoksa aynı nesne', () => {
+  const a = { usbIptalSurum: 2, usbler: { 3: { ad: 'Ayşe', okul: 'o', seri: '', yol: 'pc', zaman: 1, iptal: false }, 4: { ad: 'Eski', okul: 'o', seri: '', yol: 'pc', iptal: true } } }
+  const t = { id: 'o-6a', okul: 'o' }
+  const r = { no: 3, seri: 'SN1', dosya: true, gizli: true, sektor: true, zaman: 100 }
+  const b = usbGorulmeIsle(a, t, [r, { ...r, no: 4 }, { ...r, no: 77 }])
+  assert.equal(b.usbIptalSurum, 3)
+  assert.deepEqual(b.usbler[3].baglandi, { tahta: 'o-6a', zaman: 100 })
+  assert.equal(b.usbler[3].seri, 'SN1')
+  assert.deepEqual(b.usbler[3].gorulme, { tahta: 'o-6a', zaman: 100, dosya: true, gizli: true, sektor: true, seri: 'SN1' })
+  assert.equal(b.usbler[4].gorulme, undefined)          // iptal edilmiş belleğe dokunulmaz
+  assert.equal(usbGorulmeIsle(b, t, [r]), b)              // aynı bildirim ikinci kez yazılmaz
+  const c = usbGorulmeIsle(b, { id: 'o-7b', okul: 'o' }, [{ ...r, zaman: 200, sektor: null }])
+  assert.equal(c.usbIptalSurum, 3)                        // zaten bağlı: sürüm artmaz
+  assert.deepEqual([c.usbler[3].gorulme.tahta, c.usbler[3].gorulme.sektor, c.usbler[3].baglandi.tahta], ['o-7b', null, 'o-6a'])
+  assert.equal(usbGorulmeIsle(c, t, [{ ...r, zaman: 150 }]), c)   // eski bildirim yenisini ezmez
+  assert.equal(usbGorulmeIsle(c, t, [{ ...r, zaman: 300, seri: 'BASKA' }]), c)   // bağlı seriden farklı bildirim yok sayılır
+  assert.equal(usbGorulmeIsle(a, { id: 'x', okul: 'baska' }, [r]), a)   // başka okulun tahtası
+  const d = usbGorulmeIsle(a, t, [{ ...r, seri: '' }])     // serisiz bellek bağlanmaz ama görülür
+  assert.deepEqual([d.usbler[3].seri, d.usbler[3].baglandi, d.usbIptalSurum], ['', undefined, 2])
+  assert.equal(usbGorulmeIsle(a, t, null), a)
+})
+test('usbSeriler ve iptal listesi: yalnız tahtada bağlanan ve iptal edilmemiş bellekler', () => {
+  const u = { 3: { seri: 'SN1', baglandi: { tahta: 'x' } }, 4: { seri: 'SN2' }, 5: { seri: 'SN3', baglandi: {}, iptal: true } }
+  assert.deepEqual(usbSeriler(u), { 3: 'SN1' })
+  const ip = iptalBirlesik({ usbIptalSurum: 1, usbler: u }, 'o')
+  assert.deepEqual(ip, { surum: 1, nolar: [], usbNolar: [5], usbSeriler: { 3: 'SN1' } })
+  const l = esitlemeler({ iptalSurum: 0 }, { iptal: ip }, {})
+  assert.deepEqual(l, [['iptal-listesi', { surum: 1, nolar: [], usbNolar: [5], usbSeriler: { 3: 'SN1' } }]])
+  assert.equal('usbSeriler' in esitlemeler({ iptalSurum: 0 }, { iptal: { surum: 1, nolar: [], usbNolar: [], usbSeriler: {} } }, {})[0][1], false)
 })

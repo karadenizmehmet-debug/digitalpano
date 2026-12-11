@@ -77,7 +77,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
   const iletim = ekranIletim(ayar, d.ekranSurum, bagli(d))
   const kimAdi = (k) => {
     if (k && k.indexOf('no:') === 0) return adlar[t.okul + ':' + k.slice(3)] || 'Öğretmen ' + k.slice(3)
-    const u = k && k.indexOf('USB #') === 0 && ayar.usbler && ayar.usbler[k.slice(5)]
+    const m = k && /^USB #(\d+)/.exec(k), u = m && ayar.usbler && ayar.usbler[m[1]]   // 'USB #3' ya da 'USB #3 · iptal edilmiş'
     return u ? u.ad + ' (' + k + ')' : k || ''
   }
   const db = durumBilgi(d), acik = db.tur === 'acik', genelMod = (ayar.ekran && ayar.ekran.varsayilan) || 'pano'

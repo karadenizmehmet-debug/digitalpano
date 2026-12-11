@@ -19,7 +19,7 @@ export function iptalBirlesik(ayar, okul) {
   if (!surum) return null
   const usbler = (ayar && ayar.usbler) || {}
   const usbNolar = Object.keys(usbler).filter((n) => usbler[n] && usbler[n].iptal).map(Number).sort((a, b) => a - b)
-  return { surum, nolar: o.nolar || [], usbNolar }
+  return { surum, nolar: o.nolar || [], usbNolar, usbSeriler: usbSeriler(usbler) }
 }
 
 // Panelde seçilen .tar.gz için tahtanın paketUygula'sının beklediği imzalı manifesto.
@@ -47,4 +47,40 @@ export function acanYazi(acan, okul, adlar, usbler) {
   if (kim.indexOf('no:') === 0) kim = adlar[okul + ':' + kim.slice(3)] || 'Öğretmen ' + kim.slice(3)
   else if (kim.indexOf('USB #') === 0) { const u = usbler && usbler[kim.slice(5)]; if (u && u.ad) kim = u.ad }
   return kim + ' (' + (YOL_ADI[acan.yol] || acan.yol) + ')'
+}
+
+// 1.0.19: tahta, açan belleği durumunda bildirir ([{ no, seri, dosya, gizli, sektor, zaman }]). Panel bununla
+//  - her belleğin son görüldüğü tahtayı, zamanı ve üç kopyanın durumunu saklar,
+//  - PC'de tanıtılmış (seriye bağlı olmayan) belleği ilk görüldüğü serinin üzerine bağlar: numara aynı kalır, tahtalar
+//    usbSeriler listesiyle o numarayı yalnız o seride açar (dosyanın kopyası başka bellekte açmaz).
+// Değişiklik yoksa aynı ayar nesnesi döner (gereksiz yazım olmasın). Seri boş bildiren (serisiz) bellek bağlanmaz.
+const SERI = /^[\x21-\x7e]{1,64}$/
+export function usbGorulmeIsle(ayar, tahta, liste) {
+  if (!ayar || !tahta || !Array.isArray(liste) || !liste.length) return ayar
+  const usbler = ayar.usbler || {}
+  let yeniler = null, bagSay = 0
+  for (const r of liste) {
+    if (!r || !Number.isInteger(r.no) || !Number.isFinite(r.zaman)) continue
+    const u = (yeniler || usbler)[r.no]
+    if (!u || u.iptal || (u.okul !== '*' && u.okul !== tahta.okul)) continue
+    const seri = typeof r.seri === 'string' && SERI.test(r.seri) ? r.seri : ''
+    if (u.seri && seri && seri !== u.seri) continue   // tahtada tanıtılan bellek başka seride açamaz; tutarsız bildirim
+    const eski = u.gorulme || {}
+    const bagla = !u.seri && !!seri
+    if (!bagla && eski.zaman >= r.zaman && eski.tahta === tahta.id) continue
+    if (!bagla && eski.zaman > r.zaman) continue
+    const gorulme = { tahta: tahta.id, zaman: r.zaman, dosya: r.dosya === true, gizli: r.gizli === true, sektor: r.sektor === true ? true : r.sektor === false ? false : null, seri }
+    const y = { ...u, gorulme }
+    if (bagla) { y.seri = seri; y.baglandi = { tahta: tahta.id, zaman: r.zaman }; bagSay++ }
+    yeniler = { ...(yeniler || usbler), [r.no]: y }
+  }
+  if (!yeniler) return ayar
+  return { ...ayar, usbler: yeniler, ...(bagSay ? { usbIptalSurum: (ayar.usbIptalSurum || 0) + 1 } : {}) }
+}
+
+// PC'de tanıtılıp sonradan bir tahtada seriye bağlanan bellekler: { no: seri } (tahtadaki iptal listesiyle gider).
+export function usbSeriler(usbler) {
+  const o = {}
+  for (const [n, u] of Object.entries(usbler || {})) if (u && !u.iptal && u.baglandi && u.seri && SERI.test(u.seri)) o[n] = u.seri
+  return o
 }

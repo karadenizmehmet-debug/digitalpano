@@ -27,9 +27,11 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
 // saglik (Faz 3b): { etap, kisayol, onarim, yardimciKaynak } — ETAP güncellemesi sonrası sorunlar panelde görünsün.
 // ad: tahtada kayıtlı görünen ad; paneldekinden farklıysa panel 'ad-ayar' gönderir (eski tahta göndermez → null).
 // dersSurum: tahtadaki ders saatlerinin sürümü; bildirmeyen eski tahtaya (1.0.18 öncesi) 'ders-ayar' gönderilmez.
+// usb (1.0.19): son açan bellekler [{ no, seri, dosya, gizli, sektor, zaman }] — panel seriyi ve kopyaları gösterir,
+// PC'de tanıtılanı seriye bağlar. Bildirmeyen eski tahtada null.
 // kalan: açık kalma süresinden kalan saniye (süresizse null); acan: { yol, kim } (kilitliyse null).
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum }, tahtaGizli)
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

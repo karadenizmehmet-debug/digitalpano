@@ -12,7 +12,7 @@ export const kasaOku = () => { try { return localStorage.getItem(KASA) } catch (
 export const indir = (ad, metin) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'application/json' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 export const b64 = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)))
 export const rastgele = (n) => crypto.getRandomValues(new Uint8Array(n))
-export const YOL = { 'qr-internet': 'QR (internet)', 'qr-kod': 'QR kodu', yonetici: 'Yönetici şifresi', usb: 'USB', panel: 'Panel' }
+export const YOL = { 'qr-internet': 'QR (internet)', 'qr-kod': 'QR kodu', yonetici: 'Yönetici şifresi', usb: 'USB', 'usb-red': 'USB (açılmadı)', panel: 'Panel' }
 
 // USB bellek kayıtları (ayarlar.usbler): belge numarası panelde verilir, jetona imzalanır; tahtalara yalnız iptaller gider.
 export async function usbKaydiAc({ ad, okul, seri, yol }) {

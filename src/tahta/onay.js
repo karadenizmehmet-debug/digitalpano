@@ -41,6 +41,7 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders }, 
   if (iptal && (durum.iptalSurum || 0) < iptal.surum) {
     const v = { surum: iptal.surum, nolar: iptal.nolar }
     if (iptal.usbNolar) v.usbNolar = iptal.usbNolar
+    if (iptal.usbSeriler && Object.keys(iptal.usbSeriler).length) v.usbSeriler = iptal.usbSeriler   // 1.0.19; eski tahta yok sayar
     l.push(['iptal-listesi', v])
   }
   // Ad panelden değişmişse tahta bağlanınca öğrenir. Adını bildirmeyen eski tahta (1.0.13 öncesi) komutu tanımaz.

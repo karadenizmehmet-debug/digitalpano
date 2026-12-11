@@ -2,12 +2,12 @@
 // Kumanda PeerJS / yedek hat üzerinden gider; Firestore'da yalnızca tahta listesi, ayarlar ve öğretmen başvuruları durur.
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
-import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular } from '../lib/firebase.js'
+import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem } from '../lib/firebase.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
-import { iptalBirlesik, kalanYazi, acanYazi } from '../tahta/usb.js'
+import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle } from '../tahta/usb.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -37,10 +37,17 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     esitleniyor.current = false
     if (bekleyen.current) { bekleyen.current = false; esitle(sonDurum.current) }   // gönderim sürerken ayar yine değişti
   }
+  // Tahtanın bildirdiği bellekler (1.0.19): son görülme ve kopyalar kaydedilir, PC'de tanıtılan bellek seriye bağlanır.
+  // Yalnız değişiklik varsa yazılır; bağlanınca ayar değişir, yeni seri listesi iptal listesiyle tahtalara gider.
+  const usbIsle = async (liste) => {
+    const { ayar: a, t } = son.current
+    if (!Array.isArray(liste) || !liste.length || usbGorulmeIsle(a, t, liste) === a) return
+    try { await tahtaAyarIslem((g) => usbGorulmeIsle(g, t, liste)) } catch (e) {}
+  }
   useEffect(() => {
     // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
     const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
-      if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum) }
+      if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum); usbIsle(o.durum.usb) }
       if (o.tur === 'baglandi' || o.tur === 'hata') denendi(son.current.t, o.tur === 'baglandi')
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
@@ -402,7 +409,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}
-          {sekme === 'usb' && <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} />}
+          {sekme === 'usb' && <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} tahtalar={tumu} />}
           {sekme === 'ayar' && <Ayarlar ayar={ayar} kasa={kasa} kasaKaydet={kasaKaydet} schools={schools} okul={okul} dersSurumleri={buOkul.map((t) => dur(t.id).dersSurum)} say={say} kilitle={() => { hatirlaYaz(''); setKasaDurum(null) }} />}
         </main>
       </div>
