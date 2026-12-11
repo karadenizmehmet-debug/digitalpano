@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle']
 
 // Tahtanın görünen adı (sınıf adı her yıl değişebilir). Kimliği (tahtaId) kurulumdaki addan türer ve hiç değişmez.
 export function tahtaAdiTemiz(ad) {
@@ -13,6 +13,28 @@ export function tahtaAdiTemiz(ad) {
 
 // Sade ekranın ders saatleri: panodaki zil sayacının satırları ("08:30-09:10 1. Ders"). Boş metin saatleri kaldırır.
 export const dersSaatiGecerli = (s) => typeof s === 'string' && s.length <= 2000 && s.split('\n').length <= 30 && !/[^\P{C}\n]/u.test(s)
+
+// Tahta Ayar betiği (1.0.24). Panel yalnız bu adımları seçebilir; serbest komut yoktur.
+export const BETIK_ADIMLARI = ['chrome', 'firefox', 'varsayilan', 'klasor', 'temizlik', 'saat']
+export const AZAMI_YER_IMI = 30
+
+// Yer imi listesi: [{ ad, url }]. Betikteki denetimin aynısı (yalnız https, alan adında nokta, ayıraç ve tırnak yok).
+// Geçersizse null, geçerliyse temiz kopya.
+export function yerImleriTemiz(l) {
+  if (!Array.isArray(l) || l.length > AZAMI_YER_IMI) return null
+  const temiz = []
+  for (const x of l) {
+    if (!x || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).some((k) => k !== 'ad' && k !== 'url')) return null
+    const ad = typeof x.ad === 'string' ? x.ad.trim() : '', url = typeof x.url === 'string' ? x.url.trim() : ''
+    if (!ad || ad.length > 60 || /[\p{C}|]/u.test(ad)) return null
+    if (!url || url.length > 500 || /[\s|'"<>\\`]/.test(url)) return null
+    let u
+    try { u = new URL(url) } catch { return null }
+    if (u.protocol !== 'https:' || !u.hostname.includes('.')) return null
+    temiz.push({ ad, url })
+  }
+  return temiz
+}
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -30,8 +52,10 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
 // usb (1.0.19): son açan bellekler [{ no, seri, dosya, gizli, sektor, zaman }] — panel seriyi ve kopyaları gösterir,
 // PC'de tanıtılanı seriye bağlar. Bildirmeyen eski tahtada null.
 // kalan: açık kalma süresinden kalan saniye (süresizse null); acan: { yol, kim } (kilitliyse null).
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb }, tahtaGizli)
+// betik (1.0.24): Tahta Ayar betiği { surum, yol, son: { islem, sonuc, zaman }, bekleyen: [islem] }. Betik kurulu
+// değilse surum null; bildirmeyen eski tahtada betik null.
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null, betik = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb, betik }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

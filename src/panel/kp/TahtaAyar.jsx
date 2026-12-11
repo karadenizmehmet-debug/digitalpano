@@ -1,0 +1,188 @@
+// Kilit-Pano: Tahta Ayar betiği (ayrı depo) tahta ayrıntısında, v2.15. Mehmet Karadeniz, 2026-2027
+// Komutlar imzalı ve beyaz listeli: panel adım seçer, yer imi listesi gönderir; serbest komut yoktur.
+// Uygula / yer imleri / sıfırla tahtada kuyruğa girer, tahta kilitliyken ya da açılışta çalışır. Durum hemen yanıt verir.
+import { useRef, useState } from 'react'
+import { tahtaAyarIslem } from '../../lib/firebase.js'
+import { yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI } from '../../tahta/protokol.js'
+import { ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { bagli, tarih, useDiyalog } from './ortak.jsx'
+import { Ikon } from '../Ikon.jsx'
+
+function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
+  return (
+    <button type="button" className={'kp-satir' + (sinif ? ' ' + sinif : '')} onClick={f} aria-expanded={acik === undefined ? undefined : acik}>
+      <span className={'kp-kutu-ik ' + (renk || '')}><Ikon ad={ikon} boy={19} /></span>
+      <span className="kp-satir-ad"><b>{ad}</b>{alt && <small>{alt}</small>}</span>
+      {ok && <span className="kp-ok-ikon"><Ikon ad={ok} boy={18} /></span>}
+    </button>)
+}
+
+// Ortak komut: hazır değilse söyler, tahtanın hata kodunu Türkçe yazar.
+function useBetikKomut(t, d, b, say) {
+  return async (adi, veri) => {
+    if (!b || !bagli(d)) { say(t.ad + ': bağlı değil'); return null }
+    if (!betikDestekli(d.surum)) { say(t.ad + ': önce kilidi v' + BETIK_KILIT_SURUM + ' ya da sonrasına güncelleyin.'); return null }
+    try {
+      const r = await b.komut(adi, veri)
+      if (!r.ok) { say(t.ad + ': ' + hataYazi(r.veri)); return null }
+      return r.veri || {}
+    } catch (e) { say(t.ad + ': ' + e.message); return null }
+  }
+}
+
+
+function DurumTablo({ v }) {
+  if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Bakım bölümünden betik gönderin.</p>
+  const son = v.son && v.son.islem ? v.son : v.son_uygulama
+  const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}
+  const liste = (l) => (Array.isArray(l) && l.length ? l : null)
+  const satirlar = [
+    ['Betik', 'v' + (v.kurulu_surum || v.surum || '?')],
+    ['Mod', MOD_AD[v.mod] || v.mod || '—'],
+    ['Kurulum yolu', YOL_AD[v.kurulum_yolu] || v.kurulum_yolu || '—'],
+    ['Son işlem', son ? (ISLEM_AD[son.islem] || son.islem) + ' · ' + (SONUC_AD[son.sonuc] || son.sonuc) + (sz ? ' · ' + tarih(sz) : '') : 'yok'],
+    ['Bekleyen', liste(v.bekleyen) ? v.bekleyen.map((x) => ISLEM_AD[x] || x).join(', ') : 'yok'],
+    ['Otomatik giriş', a.otomatik_giris ? a.otomatik_giris + (a.otomatik_giris_kaynagi ? ' (' + (a.otomatik_giris_kaynagi === 'kilit' ? 'kilit' : 'betik') + ')' : '') : 'kapalı'],
+    ['Tarayıcılar', 'Chrome ' + (a.chrome ? 'ayarlı' : 'ayarsız') + ', Firefox ' + (a.firefox ? 'ayarlı' : 'ayarsız')],
+    ['Ana sayfa', v.ana_sayfa || '—'],
+    ['Yer imleri', liste(v.yer_imleri) ? v.yer_imleri.map((x) => x.ad).join(', ') : 'yok']
+  ]
+  return (
+    <>
+      <table className="kp-tablo sabit kp-betik-durum"><tbody>{satirlar.map(([k, d]) => <tr key={k}><th scope="row">{k}</th><td>{d}</td></tr>)}</tbody></table>
+      {son && liste(son.hatalar) && <p className="kp-uyari kirmizi">{son.hatalar.join(' · ')}</p>}
+      {son && liste(son.uyarilar) && <p className="kp-uyari">{son.uyarilar.join(' · ')}</p>}
+    </>)
+}
+
+// Tahta ayrıntısındaki "Tahta ayarları" bölümü.
+export function TahtaAyarBolum({ t, d, b, ayar, say }) {
+  const dlg = useDiyalog()
+  const kom = useBetikKomut(t, d, b, say)
+  const [durum, setDurum] = useState(null), [yerAcik, setYerAcik] = useState(null)
+  const oz = betikOzet(d.betik, d.surum)
+  const uygula = async () => {
+    const r = await dlg.form({ baslik: t.ad + ': ayarlar uygulansın mı?', tamam: 'Uygula',
+      metin: d.kilitli ? 'Tahta kilitli, hemen uygulanır.' : 'Tahta açık: ders bölünmesin diye kilitlenince uygulanır.',
+      alanlar: [{ ad: 'adimlar', tur: 'kutular', etiket: 'Adımlar', deger: ADIMLAR.map((x) => x[0]), zorunlu: true, secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) }] })
+    if (!r) return
+    const veri = r.adimlar.length === ADIMLAR.length ? {} : { adimlar: r.adimlar }
+    if (await kom('ayar-uygula', veri)) say(t.ad + ': ' + kuyrukYazi(d.kilitli))
+  }
+  const durumGetir = async () => {
+    if (durum) return setDurum(null)
+    const v = await kom('ayar-durum')
+    if (v) setDurum(v)
+  }
+  // Yer imi listesi okulun ayarında durur (her tahtaya aynı); yoksa tahtadaki liste açılır.
+  const yerImleri = async () => {
+    const kayitli = ayar.yerImleri && ayar.yerImleri[t.okul]
+    if (Array.isArray(kayitli)) return setYerAcik(kayitli)
+    const v = await kom('ayar-durum')
+    if (!v) return
+    if (!v.kurulu) return say(t.ad + ': ' + hataYazi({ hata: 'betik-yok' }))
+    setYerAcik(Array.isArray(v.yer_imleri) ? v.yer_imleri : [])
+  }
+  const yerGonder = async (l) => {
+    tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [t.okul]: l } })).catch(() => {})
+    if (await kom('ayar-yer-imleri', { liste: l })) { setYerAcik(null); say(t.ad + ': yer imleri ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr')) }
+  }
+  const sifirla = async () => {
+    if (!(await dlg.onay({ baslik: t.ad + ': betik ayarları geri alınsın mı?', tamam: 'Geri al',
+      metin: 'Betiğin yaptığı tarayıcı ve masaüstü ayarları geri alınır. Kilit, otomatik giriş ve öğretmen dosyaları değişmez. ' + (d.kilitli ? 'Tahta kilitli, hemen yapılır.' : 'Tahta kilitlenince yapılır.') }))) return
+    if (await kom('ayar-sifirla', { tur: 'betik' })) say(t.ad + ': sıfırlama ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
+  }
+  return (
+    <div className="kp-bolum"><h3>Tahta ayarları</h3>
+      <p className={'kp-betik-ozet ' + oz.tur} role="status">{oz.yazi}</p>
+      <div className="kp-satirlar">
+        <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
+        <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
+        <Satir ikon="goz" ad="Durum" alt="Betik sürümü, mod, son uygulama, bekleyen iş" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
+        {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
+        <Satir ikon="yenile" ad="Sıfırla (betik)" alt="Betiğin yaptığı ayarlar geri alınır" f={sifirla} ok="sag" />
+      </div>
+      {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
+    </div>)
+}
+
+// Yer imi düzenleyici: satır satır ad + adres; gönderirken tahtanın da kullandığı denetimden geçer.
+function YerImleriDuzen({ ad, ilk, gonder, kapat }) {
+  const [l, setL] = useState(() => (ilk.length ? ilk : [{ ad: '', url: '' }]).map((x) => ({ ad: x.ad || '', url: x.url || '' })))
+  const [hata, setHata] = useState(''), [gidiyor, setGidiyor] = useState(false)
+  const yaz = (i, k, v) => { setHata(''); setL((x) => x.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }
+  const tamam = async () => {
+    const s = yerImiSatirlari(l)
+    const bozuk = s.findIndex((x) => !yerImleriTemiz([x]))
+    if (bozuk >= 0) return setHata((bozuk + 1) + '. satır olmadı: ad 1-60 karakter, adres https:// ile başlamalı.')
+    const temiz = yerImleriTemiz(s)
+    if (!temiz) return setHata('En çok ' + AZAMI_YER_IMI + ' yer imi olabilir.')
+    setGidiyor(true); await gonder(temiz); setGidiyor(false)
+  }
+  return (
+    <div className="kp-ui kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) kapat() }}>
+      <div className="kp-dlg kp-dlg-genis" role="dialog" aria-modal="true" aria-labelledby="kp-yer-baslik" onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
+        <h2 id="kp-yer-baslik">{ad}: yer imleri</h2>
+        <p className="kp-dlg-metin">Chrome ve Firefox'taki sık kullanılanlar bu listeyle değişir. Liste okulun ayarına da kaydedilir; öteki tahtalarda aynısı açılır.</p>
+        <div className="kp-yer-liste">
+          {l.map((x, i) => (
+            <div key={i} className="kp-yer-satir">
+              <input type="text" value={x.ad} maxLength={60} placeholder="Ad (ör. EBA)" aria-label={(i + 1) + '. yer iminin adı'} onChange={(e) => yaz(i, 'ad', e.target.value)} />
+              <input type="url" value={x.url} maxLength={500} placeholder="https://…" aria-label={(i + 1) + '. yer iminin adresi'} className="kp-mono" onChange={(e) => yaz(i, 'url', e.target.value)} />
+              <button type="button" className="kp-ikonbtn" aria-label={(i + 1) + '. yer imini sil'} title="Sil" onClick={() => setL((y) => y.filter((_, j) => j !== i))}><Ikon ad="kapat" boy={18} /></button>
+            </div>))}
+        </div>
+        <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi" disabled={l.length >= AZAMI_YER_IMI} onClick={() => setL((y) => y.concat({ ad: '', url: '' }))}><Ikon ad="arti" boy={18} />Yer imi ekle</button>
+        {hata && <p className="kp-hata" role="alert">{hata}</p>}
+        <div className="kp-dlg-alt">
+          <button type="button" className="kp-btn" onClick={kapat}>Vazgeç</button>
+          <button type="button" className="kp-btn kp-btn-birincil" disabled={gidiyor} onClick={tamam}>{gidiyor ? 'Gönderiliyor…' : 'Tahtaya gönder'}</button>
+        </div>
+      </div>
+    </div>)
+}
+
+// Bakım: betik sürümü gönder. Dosya tahta-kurulum.sh; sürüm içinden okunur, panel imzalar.
+export function BetikPaket({ t, d, b, kasa, say, durumYaz }) {
+  const dlg = useDiyalog()
+  const [acik, setAcik] = useState(false), [dosyaAd, setDosyaAd] = useState(''), dosya = useRef(null)
+  const gonder = async () => {
+    const f = dosya.current
+    if (!f) return say('Önce betiği (tahta-kurulum.sh) seçin.')
+    if (!b || !bagli(d)) return say(t.ad + ': bağlı değil')
+    if (!betikDestekli(d.surum)) return say(t.ad + ': önce kilidi v' + BETIK_KILIT_SURUM + ' ya da sonrasına güncelleyin.')
+    if (!f.size || f.size > AZAMI_BETIK) return say('Bu dosya Tahta Ayar betiği değil (boyut).')
+    const buf = await f.arrayBuffer(), surum = betikSurumOku(new TextDecoder().decode(buf))
+    if (!surum) return say('Bu dosya Tahta Ayar betiği değil.')
+    const kurulu = d.betik && d.betik.surum
+    if (!(await dlg.onay({ baslik: t.ad + ' tahtasına betik v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
+      metin: (kurulu ? 'Tahtadaki betik v' + kurulu + '. ' : 'Tahtada betik yok, ilk kez kurulur. ') + 'Tahta betiği denetler, eskisini yedekler; yeni sürüm çalışmazsa eskisine döner. Yer imleri korunur. Kilit yeniden başlamaz.' }))) return
+    try {
+      const r = await b.guncellemeGonder(buf, await betikManifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })), 'ayar-guncelle')
+      const v = r.veri || {}
+      say(t.ad + ': ' + (!r.ok ? hataYazi(v) : v.sonuc === 'zaten-kurulu' ? 'betik zaten v' + v.surum + ' (aynı ya da yeni), kurulmadı.' : 'betik v' + v.surum + ' kuruldu ✓'))
+    } catch (e) { say(t.ad + ': betik gitmedi (' + e.message + ')') }
+    durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
+  }
+  return (
+    <>
+      <Satir ikon="yukle" ad="Betik sürümü gönder" alt={'tahta-kurulum.sh' + (d.betik && d.betik.surum ? ' · tahtada v' + d.betik.surum : '')} f={() => setAcik(!acik)} ok={acik ? 'asagi' : 'sag'} acik={acik} />
+      {acik && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>
+        <label className="kp-dosya"><input type="file" accept=".sh,text/x-shellscript,application/x-sh" onChange={(e) => { dosya.current = e.target.files[0] || null; setDosyaAd(dosya.current ? dosya.current.name : '') }} />
+          <span className="kp-btn">Betik seç</span><span>{dosyaAd || 'Seçilmedi'}</span></label>
+        <div className="kp-eylemler" style={{ marginTop: 10 }}><button type="button" className="kp-btn kp-btn-birincil" onClick={gonder}>Bu tahtaya gönder</button></div></div>}
+    </>)
+}
+
+// Tehlikeli: fabrika ayarları. Yalnız tek tahtaya, tahtanın adı yazılarak (tahta da adı denetler).
+export function useFabrika(t, d, b, say) {
+  const dlg = useDiyalog()
+  const kom = useBetikKomut(t, d, b, say)
+  return async () => {
+    const ad = await dlg.sor({ baslik: t.ad + ': fabrika ayarlarına dönülsün mü?', tamam: 'Fabrika ayarlarına dön', tehlike: true, etiket: 'Onay için tahtanın adını yazın: ' + t.ad, max: 40,
+      metin: 'Betiğin ayarları geri alınır; tahta yeniden başlayınca kullanıcıların masaüstü ve görev çubuğu ayarları ilk haline döner. Öğretmen dosyaları ve kilit kalır. Geri alınamaz.',
+      dogrula: (v) => (tahtaAdiTemiz(v.d) === t.ad ? '' : 'Ad tutmuyor. ' + t.ad + ' yazın.') })
+    if (ad === null) return
+    if (await kom('ayar-sifirla', { tur: 'fabrika', onay: tahtaAdiTemiz(ad) })) say(t.ad + ': fabrika ayarları ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
+  }
+}

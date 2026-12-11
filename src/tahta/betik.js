@@ -1,0 +1,76 @@
+// Tahta Ayar betiği (ayrı depo) için panel yardımcıları, v2.15. Mehmet Karadeniz, 2026-2027
+// Saf mantık: paket imzası, sürüm, durum yazıları. Komutlar tahta-kilit 1.0.24 ve sonrasında vardır.
+import { imzala } from './imza.js'
+import { surumKarsilastir } from './toplu.js'
+import { BETIK_ADIMLARI } from './protokol.js'
+
+export const BETIK_KILIT_SURUM = '1.0.24'
+export const AZAMI_BETIK = 2 * 1024 * 1024
+export const betikDestekli = (kilitSurum) => typeof kilitSurum === 'string' && /^\d+\.\d+\.\d+$/.test(kilitSurum) && surumKarsilastir(kilitSurum, BETIK_KILIT_SURUM) >= 0
+
+export const ADIM_AD = { chrome: 'Chrome ayarları', firefox: 'Firefox ayarları', varsayilan: 'Varsayılan tarayıcı', klasor: 'Masaüstü klasörleri', temizlik: 'Temizlik', saat: 'Saat eşitleme' }
+export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
+export const ISLEM_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
+export const YOL_AD = { usb: 'USB', panel: 'Panel' }
+export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }
+
+// Tahtanın 'ok:false' yanıtındaki hata kodları.
+export const HATA_AD = {
+  gecersiz: 'İstek geçersiz.',
+  'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bakım > Betik sürümü gönder.',
+  onay: 'Tahta adı tutmadı.',
+  mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',
+  imza: 'İmza tutmadı.',
+  surum: 'Sürüm geçersiz.',
+  manifesto: 'Paket bilgisi bozuk.',
+  dosya: 'Dosya tahtaya ulaşmadı.',
+  boyut: 'Dosya boyutu tutmadı.',
+  sha256: 'Dosya bozuk geldi (özet tutmadı).',
+  icerik: 'Bu dosya Tahta Ayar betiği değil.',
+  saglik: 'Betik tahtada sağlık denetimini geçemedi, kurulmadı.',
+  durum: 'Yeni betik tahtada çalışmadı, eskisine dönüldü.'
+}
+export const hataYazi = (veri) => (veri && HATA_AD[veri.hata]) || 'olmadı'
+
+// Dosyanın Tahta Ayar betiği olduğunu ve sürümünü okur (tahta da aynı denetimi yapar).
+export function betikSurumOku(metin) {
+  if (typeof metin !== 'string' || !metin.startsWith('#!/bin/bash\n')) return null
+  const m = /^SURUM="(\d+\.\d+\.\d+)"$/m.exec(metin.slice(0, 1024))
+  return m ? m[1] : null
+}
+
+// İmzalı paket bilgisi: tahta 'betik-paket' türünü ve sha256'yı denetler.
+export async function betikManifestoYap(veri, surum, gizli) {
+  if (!/^\d+\.\d+\.\d+$/.test(surum)) throw new Error('Sürüm X.Y.Z olmalı')
+  const u = veri instanceof Uint8Array ? veri : new Uint8Array(veri)
+  if (!u.length || u.length > AZAMI_BETIK) throw new Error('Betik boyutu 1 bayt ile 2 MB arasında olmalı')
+  const h = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', u))
+  const sha256 = Array.from(h, (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
+  return imzala({ t: 'betik-paket', surum, sha256, boyut: u.length }, gizli)
+}
+
+// Kuyruğa alınan işin yazısı.
+export const kuyrukYazi = (kilitli) => kilitli ? 'Tahta kilitli, hemen uygulanıyor.' : 'Kuyruğa alındı. Tahta kilitlenince uygulanır.'
+
+// İmzalı durumdaki kısa betik özeti: { surum, yol, son: { islem, sonuc, zaman }, bekleyen: [islem] } ya da null.
+export function betikOzet(b, kilitSurum) {
+  if (!betikDestekli(kilitSurum)) return { tur: 'eski', yazi: 'Kilit v' + BETIK_KILIT_SURUM + ' ya da sonrası gerekir' }
+  if (!b || !b.surum) return { tur: 'yok', yazi: 'Betik kurulu değil' }
+  const p = ['v' + b.surum]
+  if (b.yol) p.push(YOL_AD[b.yol] || b.yol)
+  if (b.son && b.son.islem) p.push((ISLEM_AD[b.son.islem] || b.son.islem) + ': ' + (SONUC_AD[b.son.sonuc] || b.son.sonuc))
+  if (Array.isArray(b.bekleyen) && b.bekleyen.length) p.push(b.bekleyen.length + ' iş bekliyor')
+  const tur = b.son && b.son.sonuc === 'hata' ? 'hata' : b.son && b.son.sonuc === 'uyari' ? 'uyari' : 'tamam'
+  return { tur, yazi: p.join(' · ') }
+}
+
+// Paneldeki yer imi satırları → tahtaya gidecek liste (boş satırlar atlanır). Denetimi yerImleriTemiz yapar.
+export const yerImiSatirlari = (l) => (Array.isArray(l) ? l : []).map((x) => ({ ad: String((x && x.ad) || '').trim(), url: String((x && x.url) || '').trim() })).filter((x) => x.ad || x.url)
+
+// Betiğin zamanı "2026-12-11T09:38:42+0000" biçiminde gelir; kilidinki ISO. İkisi de Date'e çevrilir.
+export function zamanCoz(z) {
+  if (typeof z !== 'string' || !z) return null
+  const t = Date.parse(z.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))
+  return Number.isFinite(t) ? t : null
+}

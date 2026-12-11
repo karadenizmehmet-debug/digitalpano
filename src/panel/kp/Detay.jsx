@@ -6,11 +6,13 @@ import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { ekranIletim } from '../../tahta/onay.js'
+import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
 export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, dene }) {
   const dlg = useDiyalog()
+  const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), [paketAd, setPaketAd] = useState(''), paket = useRef({})
   const kom = async (adi, veri, onay) => {
     if (onay && !(await dlg.onay(onay))) return
@@ -131,6 +133,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
           </div>
         </div>
 
+        <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} />
+
         <div className="kp-bolum"><h3>Bakım</h3>
           <div className="kp-satirlar">
             {satir('kalem', '', 'Adı değiştir', 'Kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle, 'sag')}
@@ -144,6 +148,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
               <label className="kp-dosya"><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0]; setPaketAd(e.target.files[0] ? e.target.files[0].name : '') }} />
                 <span className="kp-btn">Paket seç</span><span>{paketAd || 'Seçilmedi'}</span></label>
               <div className="kp-eylemler" style={{ marginTop: 10 }}><button type="button" className="kp-btn kp-btn-birincil" onClick={guncelle}>Bu tahtaya gönder</button></div></div>}
+            <BetikPaket t={t} d={d} b={b} kasa={kasa} say={say} durumYaz={durumYaz} />
             {satir('yenile', '', 'Yeniden başlat', 'Onay sorar', () => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' }))}
           </div>
         </div>
@@ -151,6 +156,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         <div className="kp-bolum tehlike"><h3>Tehlikeli</h3>
           <div className="kp-satirlar kp-tehlikeli">
             {satir('guc', 'kirmizi', 'Tahtayı kapat', 'Uzaktan yeniden açılamaz', () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. Uzaktan yeniden açılamaz; biri gidip açmalı.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
+            {satir('yenile', 'kirmizi', 'Fabrika ayarları', 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır', fabrika, null, 'kirmizi')}
             {satir('cop', 'kirmizi', 'Listeden sil', 'Yeniden eklemek için kurulum QR\'ı gerekir', async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }, null, 'kirmizi')}
           </div>
         </div>

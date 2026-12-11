@@ -308,3 +308,17 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 /* v2.14: toplu güncelleme durumu */
 .kp-app .kp-toplu-guncel{display:flex;flex-direction:column;gap:6px;margin:10px 0;padding:12px 14px;border:1px solid var(--cizgi2);border-radius:8px;background:var(--yuz)}
 .kp-app .kp-toplu-guncel .kp-eylemler{margin-top:2px}
+
+/* Tahta ayarları (v2.15): Tahta Ayar betiği özeti, durum tablosu, yer imi düzenleyici */
+.kp-app .kp-betik-ozet{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:13.5px;background:var(--yuz2);color:var(--yazi2)}
+.kp-app .kp-betik-ozet.tamam{background:var(--yesil-z);color:var(--yesil-y)}
+.kp-app .kp-betik-ozet.uyari,.kp-app .kp-betik-ozet.eski{background:var(--amber-z);color:var(--amber-y)}
+.kp-app .kp-betik-ozet.hata{background:var(--kirmizi-z);color:var(--kirmizi-y)}
+.kp-app .kp-betik-durum{margin:0 0 8px}
+.kp-app .kp-betik-durum th{font-weight:500;color:var(--soluk);width:38%;text-align:left;vertical-align:top}
+.kp-app .kp-betik-durum td{overflow-wrap:anywhere}
+.kp-ui .kp-dlg.kp-dlg-genis{max-width:640px}
+.kp-ui .kp-yer-liste{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;max-height:46vh;overflow:auto}
+.kp-ui .kp-yer-satir{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px;align-items:center}
+.kp-ui .kp-yer-satir input{min-width:0;padding:9px 10px;border:1px solid var(--cizgi);border-radius:8px;background:var(--yuz);color:var(--yazi);font-size:14px}
+@media (max-width:520px){.kp-ui .kp-yer-satir{grid-template-columns:minmax(0,1fr) auto}.kp-ui .kp-yer-satir input[type=url]{grid-column:1;grid-row:2}}
