@@ -9,6 +9,7 @@ import { adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetn
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { topluHal, topluSiradaki, topluOzet } from '../tahta/toplu.js'
+import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -245,7 +246,14 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const topluRef = useRef(null), durumlarRef = useRef({}), topluDosya = useRef(null)
   const [toplu, setToplu] = useState(null)
   durumlarRef.current = durumlar
-  const topluYaz = (f) => { topluRef.current = f(topluRef.current); setToplu(topluRef.current && { ...topluRef.current }) }
+  const topluYaz = (f) => {
+    const once = topluRef.current
+    topluRef.current = f(once); setToplu(topluRef.current && { ...topluRef.current })
+    // Gönderen değişimi kaydedilmez; sonuç, başlama ve bitiş kaydedilir (yenilense de sürer).
+    if (!topluRef.current || !once || topluRef.current.sonuc !== once.sonuc) topluKaydet(topluRef.current)
+  }
+  // Panel yenilenince ya da yeniden açılınca yarım kalan toplu güncelleme geri gelir.
+  useEffect(() => { topluOku().then((x) => { if (x && !topluRef.current) { topluRef.current = x; setToplu({ ...x }) } }) }, [])
   const topluIlerlet = async () => {
     const is = topluRef.current, id = topluSiradaki(is, durumlarRef.current), b = id && baglar.current[id]
     if (!b) return
@@ -264,7 +272,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => { if (topluRef.current && !topluRef.current.gonderen) topluIlerlet() }, [durumlar])
   useEffect(() => {
     if (!toplu) return
-    const uyar = (e) => { if (!topluOzet(topluRef.current, durumlarRef.current).bitti) { e.preventDefault(); e.returnValue = '' } }
+    const uyar = (e) => { if (topluRef.current && topluRef.current.gonderen) { e.preventDefault(); e.returnValue = '' } }   // yalnız gönderim sürerken
     addEventListener('beforeunload', uyar); return () => removeEventListener('beforeunload', uyar)
   }, [!!toplu])
   useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
@@ -332,10 +340,10 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const o = topluOzet(is0, durumlar)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
     if (!(await dlg.onay({ baslik: hedef.length + ' tahtaya v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
-      metin: parca.join(', ') + '. Tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Ders sürerken açık olan tahtaya dokunulmaz. Bitene kadar bu sayfayı açık tutun.' }))) return
+      metin: parca.join(', ') + '. Tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Ders sürerken açık olan tahtaya dokunulmaz. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' }))) return
     try {
       const buf = await tar.arrayBuffer(), manifesto = await manifestoYap(buf, surum, kasa.gizli)
-      topluYaz(() => ({ ...is0, buf, manifesto }))
+      topluYaz(() => ({ ...is0, buf, manifesto, okul }))
     } catch (e) { return say('Paket okunamadı: ' + e.message) }
     topluIlerlet()
   }
