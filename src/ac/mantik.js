@@ -90,3 +90,21 @@ export function betikAdresi(html) {
   const m = /<script[^>]*\ssrc="([^"]*\/assets\/ac-[^"]+\.js)"/.exec(String(html || ''))
   return m ? m[1] : null
 }
+
+// v2.8: telefon ortamı. iPhone'da ana ekrandan açılan uygulamanın verisi Safari'den ayrıdır; davet orada açılırsa
+// kayıt uygulamaya geçmez. Uygulama içi tarayıcılarda (Instagram, Facebook…) kayıt o uygulamada kalır.
+// 'ios-uygulama' | 'ios-tarayici' | 'gomulu' | 'android' | 'diger'
+export function ortamTuru(ua, ayri) {
+  ua = String(ua || '')
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|musical_ly|TikTok|GSA\//.test(ua)) return 'gomulu'
+  const ios = /iPhone|iPad|iPod/.test(ua)
+  if (ios) return ayri ? 'ios-uygulama' : 'ios-tarayici'
+  if (/Android/.test(ua)) return 'android'
+  return 'diger'
+}
+// Yapıştırılan davet: tam bağlantı (…/ac#d=KOD), "#d=KOD" ya da yalnız 22 karakterlik kod.
+export function davetMetniCoz(metin) {
+  const s = String(metin || '').trim()
+  const m = /(?:#d=|^)([A-Za-z0-9_-]{22})\s*$/.exec(s)
+  return m ? m[1] : null
+}

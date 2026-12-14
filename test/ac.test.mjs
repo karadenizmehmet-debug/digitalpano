@@ -71,3 +71,23 @@ test('acikCoz: saklanan açık tahtalardan bozuk ve süresi dolmuş olanlar atı
 test('tahtaAdi: okul öneki atılır, büyük harfle yazılır', () => {
   assert.equal(tahtaAdi('pano-6-a', 'pano'), '6-A'); assert.equal(tahtaAdi('baska', 'pano'), 'BASKA')
 })
+
+import { ortamTuru, davetMetniCoz } from '../src/ac/mantik.js'
+test('ortamTuru: iPhone Safari / ana ekran, uygulama içi tarayıcı, Android', () => {
+  const ip = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+  assert.equal(ortamTuru(ip, false), 'ios-tarayici')
+  assert.equal(ortamTuru(ip, true), 'ios-uygulama')
+  assert.equal(ortamTuru(ip.replace('Safari/604.1', 'Instagram 300.0.0'), false), 'gomulu')
+  assert.equal(ortamTuru('Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', false), 'android')
+  assert.equal(ortamTuru('Mozilla/5.0 (Linux; Android 14) [FB_IAB/FB4A;FBAV/440.0]', false), 'gomulu')
+  assert.equal(ortamTuru('Mozilla/5.0 (Windows NT 10.0) Chrome/120', false), 'diger')
+})
+test('davetMetniCoz: bağlantı, #d= ve çıplak kod', () => {
+  const k = 'AbCdEfGhIjKlMnOpQrSt_-'
+  assert.equal(davetMetniCoz('https://digitalpano-84947.web.app/ac#d=' + k), k)
+  assert.equal(davetMetniCoz('  #d=' + k + '\n'), k)
+  assert.equal(davetMetniCoz(k), k)
+  assert.equal(davetMetniCoz('Merhaba ' + k), null)
+  assert.equal(davetMetniCoz('https://x/ac#d=kisa'), null)
+  assert.equal(davetMetniCoz(''), null)
+})
