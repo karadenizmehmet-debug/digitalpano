@@ -1,0 +1,50 @@
+// Kilitsiz (yalnız betikli) okul paketi, v2.19. Mehmet Karadeniz, 2026-2027
+// Tahtadaki betik imzayı openssl ile denetler; uçtan uca sınama tahta-ayar-betik/testler/uzak-cek.sh'dedir.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { anahtarUret, dogrula } from '../src/tahta/imza.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum } from '../src/tahta/betikOkul.js'
+import { acikAnahtar } from '../src/tahta/onay.js'
+
+const k = anahtarUret()
+const betik = (s) => '#!/bin/bash\n# x\nSURUM="' + s + '"\n# >>> UZAK >>>\nUZAK_OKUL=\'\'\nUZAK_ANAHTAR=\'\'\n# <<< UZAK <<<\necho\n'
+
+test('paket imzalı, gövde tahtanın beklediği biçimde', async () => {
+  const p = await betikPaketYap({ okul: 'nimetullah', surum: 3, adimlar: ['chrome', 'saat'], yerImleri: [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }], sistem: true, zaman: 5 }, k.gizli)
+  const g = dogrula(JSON.parse(p.zarf), k.acik)
+  assert.deepEqual(g, { t: 'betik-okul', okul: 'nimetullah', surum: 3, zaman: 5, adimlar: ['chrome', 'saat'], yerImleri: [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }], sistem: true, betik: null })
+  assert.equal(p.dosya, undefined)
+})
+
+test('betik dosyası pakete sha256 ve boyutla girer', async () => {
+  const d = new TextEncoder().encode(betik('2.5.1'))
+  const p = await betikPaketYap({ okul: 'o', surum: 1, dosya: d }, k.gizli)
+  const g = JSON.parse(p.zarf).govde
+  assert.equal(g.betik.surum, '2.5.1'); assert.equal(g.betik.boyut, d.length); assert.match(g.betik.sha256, /^[0-9a-f]{64}$/)
+  assert.equal(atob(p.dosya), betik('2.5.1'))
+})
+
+test('geçersiz paket reddedilir', async () => {
+  await assert.rejects(betikPaketYap({ okul: 'O K', surum: 1, sistem: true }, k.gizli))
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 0, sistem: true }, k.gizli))
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1, adimlar: ['oto'] }, k.gizli))
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1, yerImleri: [{ ad: 'x', url: 'http://a.b' }] }, k.gizli))
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1 }, k.gizli), /iş yok/)
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1, dosya: new TextEncoder().encode('merhaba') }, k.gizli))
+})
+
+test('kurulum dosyası: UZAK bölümüne okul ve açık anahtar yazılır; eski betik reddedilir', () => {
+  const acik = acikAnahtar(k.gizli)
+  const m = kurulumBetigiYap(betik('2.5.0'), 'nimetullah', acik)
+  assert.match(m, /^UZAK_OKUL='nimetullah'$/m)
+  assert.ok(m.includes("UZAK_ANAHTAR='" + acik + "'"))
+  assert.equal(betikDosyaSurum(m), '2.5.0')
+  assert.throws(() => kurulumBetigiYap(betik('2.4.0'), 'nimetullah', acik), /2\.5\.0/)
+  assert.throws(() => kurulumBetigiYap(betik('2.5.0'), "a'b", acik))
+})
+
+test('durumCoz: tahtanın yazdığı belge', () => {
+  const d = durumCoz({ okul: 'o', tahta: 'etap-ab12cd', ad: '6-A', betik: '2.5.0', paket: 2, sonuc: 'tamam', ozet: 'x', paketSayisi: -1, yenidenBaslat: false, zaman: 9, sureSn: 3 })
+  assert.equal(d.paketSayisi, null); assert.equal(d.ad, '6-A'); assert.equal(d.sonuc, 'tamam')
+  assert.equal(durumCoz({ tahta: 't', sonuc: 'bilmem' }), null)
+})

@@ -18,6 +18,7 @@ import { TahtaDetay } from './kp/Detay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
 import { Ayarlar } from './kp/Ayarlar.jsx'
+import { BetikliOkul } from './kp/Betikli.jsx'
 import { useYayilim, YayilimKart } from './kp/TopluAyar.jsx'
 import { Ikon } from './Ikon.jsx'
 import './kilitpano.css'
@@ -249,7 +250,7 @@ function QrOkuyucu({ bulundu, kapat }) {
     </div>)
 }
 
-const SEKMELER = [['tahta', 'tahta', 'Tahtalar'], ['ogretmen', 'kisiler', 'Öğretmenler'], ['usb', 'usb', 'USB'], ['ayar', 'ayar', 'Ayarlar']]
+const SEKMELER = [['tahta', 'tahta', 'Tahtalar'], ['ogretmen', 'kisiler', 'Öğretmenler'], ['usb', 'usb', 'USB'], ['betik', 'ayarlar', 'Betikli'], ['ayar', 'ayar', 'Ayarlar']]
 const FILTRELER = [['tumu', 'Tümü', 'tahta'], ['acik', 'Açık', 'kilitAcik'], ['kilitli', 'Kilitli', 'kilit'], ['yok', 'Bağlantısız', 'baglantiYok']]
 const filtreUyar = (f, tur) => f === 'tumu' || (f === 'acik' ? tur === 'acik' : f === 'kilitli' ? (tur === 'kilitli' || tur === 'bekliyor') : (tur === 'yok' || tur === 'baglaniyor'))
 
@@ -506,6 +507,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}
           {sekme === 'usb' && <UsbBellekler gizli={kasa.gizli} okul={okul} schools={schools} ayar={ayar} say={say} tahtalar={tumu} />}
+          {sekme === 'betik' && <BetikliOkul okul={okul} okulAdi={okulAdi} kasa={kasa} ayar={ayar} say={say} />}
           {sekme === 'ayar' && <Ayarlar ayar={ayar} kasa={kasa} kasaKaydet={kasaKaydet} schools={schools} okul={okul} dersSurumleri={buOkul.map((t) => dur(t.id).dersSurum)} say={say} kilitle={() => { hatirlaYaz(''); setKasaDurum(null) }} />}
         </main>
       </div>

@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { cfgIdOf, imageRefs, okulFromPath, replaceRefs } from './okul.js'
 import { yankiKutusu } from './yanki.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
 // Web yapılandırması gizli değildir (güvenlik Firestore kurallarındadır).
@@ -157,3 +157,9 @@ export const davetYaz = (id, belge) => setDoc(doc(db, 'davetler', id), belge)
 export const davetSil = (id) => deleteDoc(doc(db, 'davetler', id))
 export const listenDavetler = (cb, onErr) => onSnapshot(query(collection(db, 'davetler'), limit(300)),
   (s) => cb(new Set(s.docs.map((d) => d.id))), (e) => onErr && onErr(e.code || e.message))
+
+// Kilitsiz (yalnız betikli) okul, v2.19: imzalı okul paketi ve tahtaların yazdığı sonuçlar.
+// Tahta paketi açılışta bir kez okur; sonucu yalnız paketi uyguladığında yazar.
+export const betikPaketOku = async (okul) => { const s = await getDocFromServer(doc(db, 'betikPaket', okul)); return s.exists() ? s.data() : null }
+export const betikPaketYaz = (okul, alanlar) => setDoc(doc(db, 'betikPaket', okul), alanlar)
+export const betikDurumlari = async (okul) => (await getDocs(query(collection(db, 'betikDurum'), where('okul', '==', okul), limit(200)))).docs.map((d) => d.data())

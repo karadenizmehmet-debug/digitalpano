@@ -16,12 +16,14 @@
 .kp-app .kp-nav [data-sekme=ogretmen] .kp-nav-ik{color:var(--gok)}
 .kp-app .kp-nav [data-sekme=usb] .kp-nav-ik{color:var(--mor)}
 .kp-app .kp-nav [data-sekme=ayar] .kp-nav-ik{color:var(--arduvaz)}
+.kp-app .kp-nav [data-sekme=betik] .kp-nav-ik{color:var(--yesil-y)}
 .kp-app .kp-nav button[aria-selected=true]{color:var(--yazi);font-weight:600}
 .kp-app .kp-nav button[aria-selected=true] .kp-nav-ik{color:#fff}
 .kp-app .kp-nav [data-sekme=tahta][aria-selected=true] .kp-nav-ik{background:var(--civit)}
 .kp-app .kp-nav [data-sekme=ogretmen][aria-selected=true] .kp-nav-ik{background:var(--gok)}
 .kp-app .kp-nav [data-sekme=usb][aria-selected=true] .kp-nav-ik{background:var(--mor)}
 .kp-app .kp-nav [data-sekme=ayar][aria-selected=true] .kp-nav-ik{background:var(--arduvaz)}
+.kp-app .kp-nav [data-sekme=betik][aria-selected=true] .kp-nav-ik{background:var(--yesil-y)}
 .kp-app .kp-rozet{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--kirmizi);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
 .kp-app .kp-nav-sayi{display:none}
 .kp-app .kp-nav-bilgi{display:none}

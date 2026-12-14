@@ -43,6 +43,30 @@ service cloud.firestore {
         && request.resource.data.kutuAcik is string && request.resource.data.kutuAcik.size() == 44
         && request.resource.data.zaman is int);
     }
+    // Kilitsiz (yalnız betikli) okul, v2.19: panelin imzalı okul paketi. Tahtadaki betik açılışta okur (imzayı kendisi denetler).
+    match /betikPaket/{okul} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+    // Tahtanın paket sonucu: tahta yalnız paketi uyguladığında yazar (giriş yok). Kimlik okul--tahta; alanlar ve boylar sınırlı.
+    match /betikDurum/{id} {
+      allow read, delete: if admin();
+      allow create, update: if id.size() <= 110
+        && exists(/databases/$(database)/documents/betikPaket/$(request.resource.data.okul))
+        && id == request.resource.data.okul + '--' + request.resource.data.tahta
+        && request.resource.data.keys().hasOnly(['okul', 'tahta', 'ad', 'betik', 'paket', 'sonuc', 'ozet', 'paketSayisi', 'yenidenBaslat', 'zaman', 'sureSn'])
+        && request.resource.data.okul is string && request.resource.data.okul.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.tahta is string && request.resource.data.tahta.matches('^[a-z0-9-]{3,60}$')
+        && request.resource.data.ad is string && request.resource.data.ad.size() <= 60
+        && request.resource.data.betik is string && request.resource.data.betik.size() <= 20
+        && request.resource.data.paket is int
+        && request.resource.data.sonuc in ['tamam', 'uyari', 'hata']
+        && request.resource.data.ozet is string && request.resource.data.ozet.size() <= 300
+        && request.resource.data.paketSayisi is int
+        && request.resource.data.yenidenBaslat is bool
+        && request.resource.data.zaman is int
+        && request.resource.data.sureSn is int;
+    }
     // Okul listesi: herkes okur, yalnızca yönetici ekler/siler.
     match /okullar/{id} {
       allow read: if true;
