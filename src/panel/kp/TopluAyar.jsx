@@ -9,7 +9,7 @@ import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
 import { useDiyalog } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 
-const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü' }
+const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü', sistem: 'Sistem güncellemesi' }
 const DENEME_ANAHTAR = 'kp-deneme:'
 
 export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef }) {
@@ -78,7 +78,8 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       secenekler: [
         { deger: 'uygula', ad: 'Ayarları uygula', alt: 'Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat' },
         { deger: 'yer-imleri', ad: 'Yer imleri', alt: 'Okulun yer imi listesi' },
-        { deger: 'paket', ad: 'Betik sürümü gönder', alt: 'tahta-kurulum.sh' }] })
+        { deger: 'paket', ad: 'Betik sürümü gönder', alt: 'tahta-kurulum.sh' },
+        { deger: 'sistem', ad: 'Sistemi güncelle', alt: 'Pardus/ETAP güncellemeleri; gerekirse tahta kilitliyken yeniden başlar' }] })
     if (!tur) return
     let veri = null, surum = null, buf = null, manifesto = null, ne
     if (tur === 'uygula') {
@@ -94,6 +95,9 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [okul]: l } })).catch(() => {})
       veri = { liste: l }
       ne = l.length + ' yer imi'
+    } else if (tur === 'sistem') {
+      veri = {}
+      ne = 'Sistem güncellemesi'
     } else {
       const f = await dosyaSec()
       if (!f) return
@@ -104,7 +108,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       ne = 'Betik v' + surum
     }
     const adaylar = hedef.filter((t) => denemeAdayi(tur, durumRef.current[t.id], surum))
-    if (!adaylar.length) return say(tur === 'paket' ? 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği v' + surum + ' öncesi (ya da betiksiz) bir tahta gerekli.' : 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği kurulu bir tahta gerekli.')
+    if (!adaylar.length) return say(tur === 'sistem' ? 'Deneme için bağlı, kilidi v1.0.29 ya da sonrası ve betiği v2.4.0 ya da sonrası bir tahta gerekli.' : tur === 'paket' ? 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği v' + surum + ' öncesi (ya da betiksiz) bir tahta gerekli.' : 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği kurulu bir tahta gerekli.')
     const onceki = localStorage.getItem(DENEME_ANAHTAR + okul)
     const deneme = await dlg.sec({ baslik: 'Önce hangi tahtada denensin?', tamam: 'Denemeye gönder', etiket: 'Deneme tahtası',
       metin: ne + ' yalnız bu tahtaya gider; tahta açıksa kilitlenince. Sorunsuz biterse öteki ' + (hedef.length - 1) + ' tahtaya gönderebilirsiniz.',

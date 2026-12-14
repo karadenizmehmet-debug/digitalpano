@@ -76,3 +76,16 @@ test('zamanCoz: betiğin +0000 biçimi ve ISO', () => {
   assert.equal(zamanCoz('bozuk'), null)
   assert.equal(zamanCoz(null), null)
 })
+
+test('sistemEngel: kilit 1.0.29 ve betik 2.4.0 gerekir (v2.18)', async () => {
+  const { sistemEngel, betikOzet, hataYazi } = await import('../src/tahta/betik.js')
+  assert.equal(sistemEngel('1.0.29', '2.4.0'), null)
+  assert.equal(sistemEngel('1.0.30', '2.5.1'), null)
+  assert.match(sistemEngel('1.0.28', '2.4.0'), /Kilit v1\.0\.29/)
+  assert.match(sistemEngel('1.0.29', null), /betiği yok/)
+  assert.match(sistemEngel('1.0.29', '2.3.0'), /v2\.4\.0/)
+  const oz = betikOzet({ surum: '2.4.0', yol: 'panel', son: { islem: 'sistem-guncelle', sonuc: 'tamam', zaman: 'z', paket: 12, yenidenBaslat: true }, bekleyen: [] }, '1.0.29')
+  assert.match(oz.yazi, /Sistem güncellemesi: tamam \(12 paket\)/)
+  assert.match(oz.yazi, /yeniden başlatma bekliyor/)
+  assert.match(hataYazi({ hata: 'betik-eski' }), /v2\.4\.0/)
+})

@@ -2,14 +2,17 @@
 // Önce tek deneme tahtası. Orada sorunsuz biterse "Hepsine gönder" açılır. Tahtalar sırayla, birer birer alır;
 // herhangi bir hata yayılımı durdurur (kalanlara gitmez). Yalnız kilitli tahtaya gönderilir: ders bölünmez, iş
 // tahtada hemen çalışır, sonucu imzalı durumdan (15–30 sn'de bir) okunur. Panelde yeni zamanlayıcı yok, tahtada da.
-import { betikDestekli, hataYazi } from './betik.js'
+import { betikDestekli, hataYazi, sistemEngel } from './betik.js'
 import { surumKarsilastir } from './toplu.js'
 
-export const YAYILIM_TURLERI = ['uygula', 'yer-imleri', 'paket']
-export const YAYILIM_KOMUT = { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle' }
-const ISLEM = { uygula: 'uygula', 'yer-imleri': 'yer-imleri', paket: 'guncelle' }
+export const YAYILIM_TURLERI = ['uygula', 'yer-imleri', 'paket', 'sistem']
+export const YAYILIM_KOMUT = { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle', sistem: 'ayar-sistem-guncelle' }
+const ISLEM = { uygula: 'uygula', 'yer-imleri': 'yer-imleri', paket: 'guncelle', sistem: 'sistem-guncelle' }
 // Betik işi en çok 10 dk çalışır (kilit IS_SURESI_MS). Sonuç bundan da geç gelmezse hata sayılır.
 export const SONUC_BEKLEME_MS = 12 * 60000
+// Sistem güncellemesi (v2.18) tahtada en çok 90 dk çalışır.
+export const SISTEM_BEKLEME_MS = 95 * 60000
+const beklemeMs = (tur) => (tur === 'sistem' ? SISTEM_BEKLEME_MS : SONUC_BEKLEME_MS)
 
 export const yeniYayilim = ({ tur, veri = null, surum = null, buf = null, manifesto = null, okul, deneme, ids }) => {
   if (!YAYILIM_TURLERI.includes(tur)) throw new Error('Yayılım türü geçersiz')
@@ -27,6 +30,7 @@ export function yayilimHal(id, d, is) {
   if (!d || d.durum !== 'bağlı') return 'bagli-degil'
   if (!betikDestekli(d.surum)) return 'eski-kilit'
   const b = d.betik && d.betik.surum
+  if (is.tur === 'sistem' && sistemEngel(d.surum, b)) return 'sistem-yok'
   if (is.tur !== 'paket' && !b) return 'betik-yok'
   // Deneme tahtası atlanmaz: gönderilir, "zaten kurulu" yanıtı gelirse güncel sayılır (deneme adayı zaten eski sürümlüdür).
   if (is.tur === 'paket' && id !== is.deneme && b && surumKarsilastir(b, is.surum) >= 0) return 'guncel'
@@ -34,7 +38,7 @@ export function yayilimHal(id, d, is) {
   return 'sirada'
 }
 
-const BITMIS = ['tamam', 'uyari', 'guncel', 'hata', 'eski-kilit', 'betik-yok']
+const BITMIS = ['tamam', 'uyari', 'guncel', 'hata', 'eski-kilit', 'betik-yok', 'sistem-yok']
 const basarili = (h) => h === 'tamam' || h === 'uyari' || h === 'guncel'
 
 // Sıradaki tahta: aynı anda tek iş. Deneme aşamasında yalnız deneme tahtası, sonra ötekiler sırayla.
@@ -84,7 +88,7 @@ export function yayilimDurum(is, durumlar, simdi) {
     const yeni = son && son.islem === b.islem && son.islem + '|' + son.zaman !== b.once
     if (yeni && !kuyrukta && son.sonuc !== 'calisiyor') {
       y = son.sonuc === 'tamam' ? sonucYaz(y, id, 'tamam') : son.sonuc === 'uyari' ? sonucYaz(y, id, 'uyari', 'Uyarıyla bitti') : sonucYaz(y, id, 'hata', 'Betik hatayla bitti')
-    } else if (simdi - b.gitti > SONUC_BEKLEME_MS) y = sonucYaz(y, id, 'hata', 'Sonuç ' + Math.round(SONUC_BEKLEME_MS / 60000) + ' dakikada gelmedi')
+    } else if (simdi - b.gitti > beklemeMs(is.tur)) y = sonucYaz(y, id, 'hata', 'Sonuç ' + Math.round(beklemeMs(is.tur) / 60000) + ' dakikada gelmedi')
   }
   return y
 }
@@ -100,7 +104,7 @@ export function yayilimOzet(is, durumlar) {
   for (const id of is.ids) {
     const h = yayilimHal(id, durumlar[id], is)
     if (h === 'tamam') o.tamam++; else if (h === 'uyari') o.uyari++; else if (h === 'guncel') o.guncel++; else if (h === 'hata') o.hata++
-    else if (h === 'eski-kilit' || h === 'betik-yok') o.atlanan++
+    else if (h === 'eski-kilit' || h === 'betik-yok' || h === 'sistem-yok') o.atlanan++
     else if (h === 'acik' || h === 'bagli-degil') o.bekleyen++
     else o.sirada++
     if (!BITMIS.includes(h)) o.gonderilmedi++
@@ -114,9 +118,10 @@ export function yayilimOzet(is, durumlar) {
 export function denemeAdayi(tur, d, surum) {
   if (!d || d.durum !== 'bağlı' || !betikDestekli(d.surum)) return false
   const b = d.betik && d.betik.surum
+  if (tur === 'sistem') return !sistemEngel(d.surum, b)
   return tur === 'paket' ? !b || surumKarsilastir(b, surum) < 0 : !!b
 }
 
 export const HAL_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', guncel: 'zaten güncel', hata: 'olmadı', gonderiliyor: 'gönderiliyor', bekleniyor: 'tahtada çalışıyor',
-  sirada: 'sırada', acik: 'açık, kilitlenince alır', 'bagli-degil': 'bağlı değil, bağlanınca alır', 'eski-kilit': 'kilit v1.0.24 öncesi, atlandı', 'betik-yok': 'betik kurulu değil, atlandı' }
+  sirada: 'sırada', acik: 'açık, kilitlenince alır', 'bagli-degil': 'bağlı değil, bağlanınca alır', 'eski-kilit': 'kilit v1.0.24 öncesi, atlandı', 'betik-yok': 'betik kurulu değil, atlandı', 'sistem-yok': 'kilit v1.0.29 / betik v2.4.0 öncesi, atlandı' }
 export { basarili as yayilimBasarili }

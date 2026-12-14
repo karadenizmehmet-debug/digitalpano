@@ -7,10 +7,21 @@ import { BETIK_ADIMLARI } from './protokol.js'
 export const BETIK_KILIT_SURUM = '1.0.24'
 export const AZAMI_BETIK = 2 * 1024 * 1024
 export const betikDestekli = (kilitSurum) => typeof kilitSurum === 'string' && /^\d+\.\d+\.\d+$/.test(kilitSurum) && surumKarsilastir(kilitSurum, BETIK_KILIT_SURUM) >= 0
+// Pardus/ETAP sistem güncellemesi (v2.18): kilit 1.0.29 ve betik 2.4.0 ister.
+export const SISTEM_KILIT_SURUM = '1.0.29'
+export const SISTEM_BETIK_SURUM = '2.4.0'
+const surumMu = (s) => typeof s === 'string' && /^\d+\.\d+\.\d+$/.test(s)
+// Sistem güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
+export function sistemEngel(kilitSurum, betikSurum) {
+  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Kilit v' + SISTEM_KILIT_SURUM + ' ya da sonrası gerekir.'
+  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar betiği yok. Önce Bakım > Betik sürümü gönder (v' + SISTEM_BETIK_SURUM + '+).'
+  if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Betik v' + SISTEM_BETIK_SURUM + ' ya da sonrası gerekir (tahtada v' + betikSurum + '). Önce Bakım > Betik sürümü gönder.'
+  return null
+}
 
 export const ADIM_AD = { chrome: 'Chrome ayarları', firefox: 'Firefox ayarları', varsayilan: 'Varsayılan tarayıcı', klasor: 'Masaüstü klasörleri', temizlik: 'Temizlik', saat: 'Saat eşitleme' }
 export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
-export const ISLEM_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const ISLEM_AD = { 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
 export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
 export const YOL_AD = { usb: 'USB', panel: 'Panel' }
 export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }
@@ -19,6 +30,7 @@ export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'T
 export const HATA_AD = {
   gecersiz: 'İstek geçersiz.',
   'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bakım > Betik sürümü gönder.',
+  'betik-eski': 'Sistem güncellemesi için tahtada betik v2.4.0 ya da sonrası gerekir. Önce Bakım > Betik sürümü gönder.',
   onay: 'Tahta adı tutmadı.',
   mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',
   imza: 'İmza tutmadı.',
@@ -59,7 +71,8 @@ export function betikOzet(b, kilitSurum) {
   if (!b || !b.surum) return { tur: 'yok', yazi: 'Betik kurulu değil' }
   const p = ['v' + b.surum]
   if (b.yol) p.push(YOL_AD[b.yol] || b.yol)
-  if (b.son && b.son.islem) p.push((ISLEM_AD[b.son.islem] || b.son.islem) + ': ' + (SONUC_AD[b.son.sonuc] || b.son.sonuc))
+  if (b.son && b.son.islem) p.push((ISLEM_AD[b.son.islem] || b.son.islem) + ': ' + (SONUC_AD[b.son.sonuc] || b.son.sonuc) + (b.son.islem === 'sistem-guncelle' && Number.isInteger(b.son.paket) ? ' (' + b.son.paket + ' paket)' : ''))
+  if (b.son && b.son.yenidenBaslat) p.push('yeniden başlatma bekliyor (kilitlenince)')
   if (Array.isArray(b.bekleyen) && b.bekleyen.length) p.push(b.bekleyen.length + ' iş bekliyor')
   const tur = b.son && b.son.sonuc === 'hata' ? 'hata' : b.son && b.son.sonuc === 'uyari' ? 'uyari' : 'tamam'
   return { tur, yazi: p.join(' · ') }

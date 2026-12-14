@@ -1,7 +1,7 @@
 // Tahta ayarları yayılımı: deneme tahtası kapısı, sırayla gönderim, ilk hatada durma (v2.16). Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { yeniYayilim, yayilimHal, yayilimSiradaki, yayilimGonderiyor, yayilimYanit, yayilimKoptu, yayilimDurum, yayilimOzet, hepsineGonder, kalanlarlaSurdur, denemeAdayi, SONUC_BEKLEME_MS, YAYILIM_KOMUT } from '../src/tahta/yayilim.js'
+import { SISTEM_BEKLEME_MS, yeniYayilim, yayilimHal, yayilimSiradaki, yayilimGonderiyor, yayilimYanit, yayilimKoptu, yayilimDurum, yayilimOzet, hepsineGonder, kalanlarlaSurdur, denemeAdayi, SONUC_BEKLEME_MS, YAYILIM_KOMUT } from '../src/tahta/yayilim.js'
 
 const tahta = (o = {}) => ({ durum: 'bağlı', surum: '1.0.24', kilitli: true, betik: { surum: '2.2.0', yol: 'panel', son: { islem: 'uygula', sonuc: 'tamam', zaman: '2026-12-10T08:00:00+0000' }, bekleyen: [] }, ...o })
 const ids = ['a', 'b', 'c', 'd']
@@ -14,7 +14,7 @@ test('deneme tahtası başa alınır, listede olmayan deneme reddedilir', () => 
   assert.equal(is.asama, 'deneme')
   assert.throws(() => yeniYayilim({ tur: 'uygula', okul: 'o', deneme: 'x', ids }))
   assert.throws(() => yeniYayilim({ tur: 'sifirla', okul: 'o', deneme: 'a', ids }))
-  assert.deepEqual(YAYILIM_KOMUT, { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle' })
+  assert.deepEqual(YAYILIM_KOMUT, { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle', sistem: 'ayar-sistem-guncelle' })
 })
 
 test('deneme bitmeden öteki tahtalara gitmez; kuyruğa alınan iş durumdan sonuçlanır', () => {
@@ -132,4 +132,26 @@ test('deneme adayı: bağlı, kilit 1.0.24+, paket dışında betik kurulu', () 
   assert.equal(denemeAdayi('paket', tahta({ surum: '1.0.23' }), '2.3.0'), false)
   assert.equal(denemeAdayi('paket', { durum: 'ulaşılamıyor', surum: '1.0.24' }, '2.3.0'), false)
   assert.equal(denemeAdayi('paket', tahta({ kilitli: false }), '2.3.0'), true, 'açık tahta seçilebilir, kilitlenince alır')
+})
+
+// v2.18: Pardus/ETAP sistem güncellemesi
+test('sistem: kilit 1.0.29 ve betik 2.4.0 öncesi tahtalar atlanır, deneme adayı olmaz', () => {
+  const D = { a: tahta({ surum: '1.0.29', betik: { surum: '2.4.0', bekleyen: [] } }), b: tahta({ surum: '1.0.28', betik: { surum: '2.4.0', bekleyen: [] } }), c: tahta({ surum: '1.0.29', betik: { surum: '2.3.0', bekleyen: [] } }), d: tahta({ surum: '1.0.29', betik: null }) }
+  const is = yeniYayilim({ tur: 'sistem', veri: {}, okul: 'o', deneme: 'a', ids })
+  assert.equal(yayilimHal('a', D.a, is), 'sirada')
+  for (const x of ['b', 'c', 'd']) assert.equal(yayilimHal(x, D[x], is), 'sistem-yok', x)
+  assert.equal(denemeAdayi('sistem', D.a), true)
+  assert.equal(denemeAdayi('sistem', D.b), false); assert.equal(denemeAdayi('sistem', D.c), false)
+  assert.equal(yayilimOzet(is, D).atlanan, 3)
+})
+
+test('sistem: sonuç sistem-guncelle işinden okunur, 95 dk beklenir', () => {
+  const d0 = tahta({ surum: '1.0.29', betik: { surum: '2.4.0', son: { islem: 'uygula', sonuc: 'tamam', zaman: 'z0' }, bekleyen: [] } })
+  let is = yeniYayilim({ tur: 'sistem', veri: {}, okul: 'o', deneme: 'a', ids: ['a'] })
+  is = yayilimYanit(yayilimGonderiyor(is, 'a'), 'a', { ok: true, veri: { sonuc: 'bekliyor', bekleyen: ['sistem-guncelle'] } }, d0, 0)
+  assert.equal(is.bekleyen.a.islem, 'sistem-guncelle')
+  assert.equal(yayilimDurum(is, { a: d0 }, SONUC_BEKLEME_MS + 1).sonuc.a, undefined, '12 dk sonra hâlâ beklenir')
+  assert.equal(yayilimDurum(is, { a: d0 }, SISTEM_BEKLEME_MS + 1).sonuc.a, 'hata')
+  const bitti = bitir(d0, 'sistem-guncelle', 'tamam', 'z1')
+  assert.equal(yayilimDurum(is, { a: bitti }, 1000).sonuc.a, 'tamam')
 })

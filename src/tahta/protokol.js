@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle', 'ayar-sistem-guncelle']
 
 // Tahtanın görünen adı (sınıf adı her yıl değişebilir). Kimliği (tahtaId) kurulumdaki addan türer ve hiç değişmez.
 export function tahtaAdiTemiz(ad) {

@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI } from '../../tahta/protokol.js'
-import { ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
 import { bagli, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -87,6 +87,14 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [t.okul]: l } })).catch(() => {})
     if (await kom('ayar-yer-imleri', { liste: l })) { setYerAcik(null); say(t.ad + ': yer imleri ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr')) }
   }
+  // Pardus/ETAP sistem güncellemesi (v2.18): tahta kilitliyken çalışır; yeniden başlatma gerekirse kilitliyse kendisi başlar.
+  const sistem = async () => {
+    const engel = sistemEngel(d.surum, d.betik && d.betik.surum)
+    if (engel) return say(t.ad + ': ' + engel)
+    if (!(await dlg.onay({ baslik: t.ad + ': Pardus/ETAP güncellensin mi?', tamam: 'Güncelle',
+      metin: (d.kilitli ? 'Tahta kilitli, hemen başlar.' : 'Tahta açık: ders bölünmesin diye kilitlenince başlar.') + ' Birkaç dakika ile bir saat sürebilir; kilit ekranının altında görünür. Önemli bir paket kaldırılacaksa tam güncelleme yapılmaz. Yeniden başlatma gerekirse tahta kilitliyse kendisi yeniden başlar.' }))) return
+    if (await kom('ayar-sistem-guncelle', {})) say(t.ad + ': sistem güncellemesi ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
+  }
   const sifirla = async () => {
     if (!(await dlg.onay({ baslik: t.ad + ': betik ayarları geri alınsın mı?', tamam: 'Geri al',
       metin: 'Betiğin yaptığı tarayıcı ve masaüstü ayarları geri alınır. Kilit, otomatik giriş ve öğretmen dosyaları değişmez. ' + (d.kilitli ? 'Tahta kilitli, hemen yapılır.' : 'Tahta kilitlenince yapılır.') }))) return
@@ -100,6 +108,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
         <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
         <Satir ikon="goz" ad="Durum" alt="Betik sürümü, mod, son uygulama, bekleyen iş" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
+        <Satir ikon="yukle" renk="yesil" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri (kilit v1.0.29, betik v2.4.0)" f={sistem} ok="sag" />
         <Satir ikon="yenile" ad="Sıfırla (betik)" alt="Betiğin yaptığı ayarlar geri alınır" f={sifirla} ok="sag" />
       </div>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
