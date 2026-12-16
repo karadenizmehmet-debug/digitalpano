@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -47,4 +47,25 @@ test('durumCoz: tahtanın yazdığı belge', () => {
   const d = durumCoz({ okul: 'o', tahta: 'etap-ab12cd', ad: '6-A', betik: '2.5.0', paket: 2, sonuc: 'tamam', ozet: 'x', paketSayisi: -1, yenidenBaslat: false, zaman: 9, sureSn: 3 })
   assert.equal(d.paketSayisi, null); assert.equal(d.ad, '6-A'); assert.equal(d.sonuc, 'tamam')
   assert.equal(durumCoz({ tahta: 't', sonuc: 'bilmem' }), null)
+})
+
+test('tahta paketi (v2.20): tür betik-tahta, imzalı gövdede tahta; ayrı belge kimliği', async () => {
+  const p = await betikPaketYap({ okul: 'nimetullah', tahta: 'etap-6a-ab12cd', surum: 1, adimlar: ['saat'], zaman: 7 }, k.gizli)
+  assert.deepEqual(dogrula(JSON.parse(p.zarf), k.acik), { t: 'betik-tahta', okul: 'nimetullah', tahta: 'etap-6a-ab12cd', surum: 1, zaman: 7, adimlar: ['saat'], yerImleri: null, sistem: false, betik: null })
+  await assert.rejects(betikPaketYap({ okul: 'o', tahta: 'A B', surum: 1, sistem: true }, k.gizli), /Tahta/)
+  await assert.rejects(betikPaketYap({ okul: 'o', tahta: 'ab', surum: 1, sistem: true }, k.gizli), /Tahta/)
+  assert.equal(paketKimligi('nimetullah'), 'nimetullah')
+  assert.equal(paketKimligi('nimetullah', 'etap-6a-ab12cd'), 'nimetullah--etap-6a-ab12cd')
+})
+
+test('tahtaPaketDestekli: betik 2.6.0 ve sonrası', () => {
+  assert.equal(tahtaPaketDestekli('2.6.0'), true); assert.equal(tahtaPaketDestekli('2.10.0'), true); assert.equal(tahtaPaketDestekli('3.0.0'), true)
+  assert.equal(tahtaPaketDestekli('2.5.1'), false); assert.equal(tahtaPaketDestekli('?'), false); assert.equal(tahtaPaketDestekli(undefined), false)
+})
+
+test('durumCoz: tahtaPaket alanı (yoksa null)', () => {
+  const ana = { okul: 'o', tahta: 'etap-ab12cd', ad: '6-A', betik: '2.6.0', paket: 2, sonuc: 'tamam', ozet: 'x', paketSayisi: -1, yenidenBaslat: false, zaman: 9, sureSn: 3 }
+  assert.equal(durumCoz(ana).tahtaPaket, null)
+  assert.equal(durumCoz({ ...ana, tahtaPaket: 3 }).tahtaPaket, 3)
+  assert.equal(durumCoz({ ...ana, tahtaPaket: '3' }).tahtaPaket, null)
 })

@@ -6,6 +6,13 @@ import { imzala } from './imza.js'
 import { BETIK_ADIMLARI, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
+// Tahtaya özel paketi okuyan ilk betik (v2.20).
+export const TAHTA_PAKET_BETIK = '2.6.0'
+export const tahtaKimligi = (t) => typeof t === 'string' && /^[a-z0-9-]{3,60}$/.test(t)
+// Firestore belge kimliği: okul paketi betikPaket/<okul>, tahta paketi betikPaket/<okul>--<tahta>.
+export const paketKimligi = (okul, tahta = null) => tahta ? okul + '--' + tahta : okul
+// Tahtadaki betik tahta paketini okur mu? Sürüm bilinmiyorsa hayır.
+export const tahtaPaketDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, TAHTA_PAKET_BETIK) >= 0
 export const AZAMI_PAKET_BETIK = 600 * 1024   // Firestore belgesi 1 MB; base64 ile ~800 KB
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s) }
 const hex = (u) => Array.from(u, (x) => (x < 16 ? '0' : '') + x.toString(16)).join('')
@@ -20,13 +27,17 @@ export function betikDosyaSurum(metin) {
 
 // Okul paketi. adimlar: beyaz listeden; yerImleri: null (değişmez) ya da liste; sistem: Pardus/ETAP güncellemesi.
 // dosya: yeni betik (Uint8Array/ArrayBuffer) ya da null. Dönen nesnenin alanları Firestore'a metin olarak yazılır.
-export async function betikPaketYap({ okul, surum, adimlar = [], yerImleri = null, sistem = false, dosya = null, zaman = Date.now() }, gizli) {
+// tahta (v2.20, betik 2.6.0+): verilirse paket yalnız o tahtanındır (t: 'betik-tahta'), betikPaket/<okul>--<tahta>'ya yazılır.
+export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, dosya = null, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,40}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
+  if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
   if (!Array.isArray(adimlar) || !adimlar.every((a) => BETIK_ADIMLARI.includes(a)) || new Set(adimlar).size !== adimlar.length) throw new Error('Adımlar geçersiz')
   let imler = null
   if (yerImleri !== null) { imler = yerImleriTemiz(yerImleri); if (!imler) throw new Error('Yer imleri geçersiz') }
-  const govde = { t: 'betik-okul', okul, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
+  const govde = tahta === null
+    ? { t: 'betik-okul', okul, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
+    : { t: 'betik-tahta', okul, tahta, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -66,6 +77,7 @@ export function durumCoz(d) {
     tahta: String(d.tahta).slice(0, 60), ad: String(d.ad || d.tahta).slice(0, 60), betik: surumMu(d.betik) ? d.betik : '?',
     paket: Number.isInteger(d.paket) ? d.paket : null, sonuc, ozet: String(d.ozet || '').slice(0, 300),
     paketSayisi: Number.isInteger(d.paketSayisi) && d.paketSayisi >= 0 ? d.paketSayisi : null,
-    yenidenBaslat: d.yenidenBaslat === true, zaman: Number.isFinite(d.zaman) ? d.zaman : null, sureSn: Number.isInteger(d.sureSn) ? d.sureSn : null
+    yenidenBaslat: d.yenidenBaslat === true, zaman: Number.isFinite(d.zaman) ? d.zaman : null, sureSn: Number.isInteger(d.sureSn) ? d.sureSn : null,
+    tahtaPaket: Number.isInteger(d.tahtaPaket) && d.tahtaPaket >= 0 ? d.tahtaPaket : null
   }
 }
