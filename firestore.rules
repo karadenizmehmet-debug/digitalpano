@@ -48,13 +48,13 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if admin();
     }
-    // Tahtanın paket sonucu: tahta yalnız paketi uyguladığında yazar (giriş yok). Kimlik okul--tahta; alanlar ve boylar sınırlı.
+    // Tahtanın paket sonucu: tahta yalnız paketi uyguladığında yazar (giriş yok). tahtaPaket (v2.20): tahtaya özel paket sürümü. Kimlik okul--tahta; alanlar ve boylar sınırlı.
     match /betikDurum/{id} {
       allow read, delete: if admin();
       allow create, update: if id.size() <= 110
         && exists(/databases/$(database)/documents/betikPaket/$(request.resource.data.okul))
         && id == request.resource.data.okul + '--' + request.resource.data.tahta
-        && request.resource.data.keys().hasOnly(['okul', 'tahta', 'ad', 'betik', 'paket', 'sonuc', 'ozet', 'paketSayisi', 'yenidenBaslat', 'zaman', 'sureSn'])
+        && request.resource.data.keys().hasOnly(['okul', 'tahta', 'ad', 'betik', 'paket', 'sonuc', 'ozet', 'paketSayisi', 'yenidenBaslat', 'zaman', 'sureSn', 'tahtaPaket'])
         && request.resource.data.okul is string && request.resource.data.okul.matches('^[a-z0-9-]{1,40}$')
         && request.resource.data.tahta is string && request.resource.data.tahta.matches('^[a-z0-9-]{3,60}$')
         && request.resource.data.ad is string && request.resource.data.ad.size() <= 60
@@ -65,7 +65,8 @@ service cloud.firestore {
         && request.resource.data.paketSayisi is int
         && request.resource.data.yenidenBaslat is bool
         && request.resource.data.zaman is int
-        && request.resource.data.sureSn is int;
+        && request.resource.data.sureSn is int
+        && (!('tahtaPaket' in request.resource.data) || request.resource.data.tahtaPaket is int);
     }
     // Okul listesi: herkes okur, yalnızca yönetici ekler/siler.
     match /okullar/{id} {
