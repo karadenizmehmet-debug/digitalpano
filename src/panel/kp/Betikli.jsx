@@ -82,7 +82,23 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
       } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
     }
-  return { gonder, surer }
+  // Güncelleme dosyası (v2.25): Tahtalar'daki "Hepsini güncelle…" ile seçilen tahta-kilit tar.gz ya da .sh, okul paketiyle
+  // kilitsiz tahtalara gider (yalnız betik; adım yok). Onay çağıranda alınır. Dönen: { anlik, toplam } ya da null.
+  const dosyaGonder = async (f) => {
+    let dosya
+    try { dosya = await betikDosyasiAyikla(new Uint8Array(await f.arrayBuffer())) } catch (e) { say(e.message); return null }
+    if (!dosya.length || dosya.length > AZAMI_PAKET_BETIK || !betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024)))) { say('Dosyada Tahta Ayar betiği yok.'); return null }
+    setSurer(true)
+    try {
+      const once = await betikPaketOku(okul), onceki = once && paketOzet(once.zarf)
+      await betikPaketYaz(okul, await betikPaketYap({ okul, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: [], dosya }, kasa.gizli))
+      const hedefler = (tahtalar || []).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
+      const z = hedefler.length ? await zilCal(okul, hedefler) : {}
+      await yukle()
+      return { anlik: Object.values(z).filter(Boolean).length, toplam: (tahtalar || []).length }
+    } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
+  }
+  return { gonder, dosyaGonder, surer }
 }
 
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
