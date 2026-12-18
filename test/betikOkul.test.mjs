@@ -113,6 +113,7 @@ test('güncelleme dosyası (v2.22): tahta-kilit tar.gz içinden betik çıkar; .
 test('kilitsiz satır (v2.22): ad paneldekinden, tür selam sonucundan; selam gövdesi', async () => {
   assert.equal(betikAdi({ betikAdlari: { 'o--t-1': '6-A' } }, 'o', { tahta: 't-1', ad: 'pardus' }), '6-A')
   assert.equal(betikAdi({}, 'o', { tahta: 't-1', ad: 'pardus' }), 'pardus')
+  assert.equal(betikAdi({}, 'o', { tahta: 'pano-x-ab12cd', ad: 'pardus' }, { 'pano-x-ab12cd': '7-B' }), '7-B')
   assert.equal(betikTur(true), 'acik'); assert.equal(betikTur(false), 'yok'); assert.equal(betikTur(undefined), 'baglaniyor')
   let govde = null
   await zilCal('o', ['t-1'], { getir: (a, o) => { govde = o.body; return Promise.resolve({ ok: true, text: () => Promise.resolve('') }) }, govde: 'selam' })

@@ -132,5 +132,6 @@ export function durumCoz(d) {
 
 // Tahtalar listesindeki kilitsiz satır (v2.22). Ad: panelde verilen (ayar.betikAdlari['<okul>--<tahta>']), yoksa tahtanın bildirdiği.
 // acik: true (selama yanıt verdi) | false (vermedi) | undefined (soruluyor). Süzgeç türü kilitli tahtalarınkiyle aynı ad kümesinden.
-export const betikAdi = (ayar, okul, x) => ((ayar && ayar.betikAdlari && ayar.betikAdlari[paketKimligi(okul, x.tahta)]) || x.ad)
+// kilitAdlari (v2.24): kilidi kaldırılıp betiğe geçen tahta kilidin kimliğini taşır; panelde kilitteki adı kullanılır.
+export const betikAdi = (ayar, okul, x, kilitAdlari = {}) => ((ayar && ayar.betikAdlari && ayar.betikAdlari[paketKimligi(okul, x.tahta)]) || kilitAdlari[x.tahta] || x.ad)
 export const betikTur = (acik) => (acik === true ? 'acik' : acik === false ? 'yok' : 'baglaniyor')
