@@ -23,7 +23,7 @@ jobs:
         if: env.SA != ''
       - uses: actions/setup-node@v4
         if: env.SA != ''
-        with: { node-version: 20, cache: npm }
+        with: { node-version: 22, cache: npm }
       - run: npm ci
         if: env.SA != ''
       # GITHUB_PAGES verilmediği için base '/' olur (Firebase kök dizinden açılır)
