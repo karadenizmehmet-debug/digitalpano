@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -108,4 +108,13 @@ test('güncelleme dosyası (v2.22): tahta-kilit tar.gz içinden betik çıkar; .
   assert.equal(await betikDosyasiAyikla(govde), govde)
   const bos = new Uint8Array(gzipSync(new Uint8Array(1024)))
   await assert.rejects(betikDosyasiAyikla(bos), /betiği yok/)
+})
+
+test('kilitsiz satır (v2.22): ad paneldekinden, tür selam sonucundan; selam gövdesi', async () => {
+  assert.equal(betikAdi({ betikAdlari: { 'o--t-1': '6-A' } }, 'o', { tahta: 't-1', ad: 'pardus' }), '6-A')
+  assert.equal(betikAdi({}, 'o', { tahta: 't-1', ad: 'pardus' }), 'pardus')
+  assert.equal(betikTur(true), 'acik'); assert.equal(betikTur(false), 'yok'); assert.equal(betikTur(undefined), 'baglaniyor')
+  let govde = null
+  await zilCal('o', ['t-1'], { getir: (a, o) => { govde = o.body; return Promise.resolve({ ok: true, text: () => Promise.resolve('') }) }, govde: 'selam' })
+  assert.equal(govde, 'selam')
 })

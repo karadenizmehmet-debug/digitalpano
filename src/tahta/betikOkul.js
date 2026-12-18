@@ -80,12 +80,13 @@ export const ZIL_KOK = 'https://ppng.io/'
 export const ZIL_BETIK = '2.7.0'
 export const zilDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ZIL_BETIK) >= 0
 export const zilAdresi = (okul, tahta, kok = ZIL_KOK) => kok + 'tahta-ayar/' + paketKimligi(okul, tahta)
-export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK } = {}) {
+// govde 'selam' (v2.22): tahta yalnız teslim alır, iş yapmaz; teslim edildiyse tahta açık ve dinliyor demektir.
+export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek' } = {}) {
   const sonuc = {}, kuyruk = tahtalar.filter(tahtaKimligi)
   const bir = async (t) => {
     const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
     try {
-      const r = await getir(zilAdresi(okul, t, kok), { method: 'POST', body: 'cek', signal: ac.signal })
+      const r = await getir(zilAdresi(okul, t, kok), { method: 'POST', body: govde, signal: ac.signal })
       if (!r.ok) { sonuc[t] = false; return }
       await r.text(); sonuc[t] = true
     } catch (e) { sonuc[t] = false } finally { clearTimeout(z) }
@@ -128,3 +129,8 @@ export function durumCoz(d) {
     tahtaPaket: Number.isInteger(d.tahtaPaket) && d.tahtaPaket >= 0 ? d.tahtaPaket : null
   }
 }
+
+// Tahtalar listesindeki kilitsiz satır (v2.22). Ad: panelde verilen (ayar.betikAdlari['<okul>--<tahta>']), yoksa tahtanın bildirdiği.
+// acik: true (selama yanıt verdi) | false (vermedi) | undefined (soruluyor). Süzgeç türü kilitli tahtalarınkiyle aynı ad kümesinden.
+export const betikAdi = (ayar, okul, x) => ((ayar && ayar.betikAdlari && ayar.betikAdlari[paketKimligi(okul, x.tahta)]) || x.ad)
+export const betikTur = (acik) => (acik === true ? 'acik' : acik === false ? 'yok' : 'baglaniyor')

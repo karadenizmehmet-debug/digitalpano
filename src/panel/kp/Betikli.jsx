@@ -30,9 +30,64 @@ function paketOzet(z) {
   } catch (e) { return null }
 }
 
+// Paket gönderme akışı (v2.22): Betikli sekmesi ve Tahtalar listesindeki kilitsiz satırlar aynısını kullanır.
+// tahtalar: zil gidecek tahtalar (betikDurum'dan), yukle: gönderimden sonra listeyi yenileyen işlev.
+export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle, dosyaRef = null }) {
+  const dlg = useDiyalog()
+  const [surer, setSurer] = useState(false)
+    // hedef: null = okul paketi; { tahta, ad, betik } = yalnız o tahta.
+    const gonder = async (hedef = null) => {
+      const kimlik = paketKimligi(okul, hedef && hedef.tahta)
+      const kendi = hedef && ayar.yerImleri && ayar.yerImleri[kimlik]
+      const imler = kendi || (ayar.yerImleri && ayar.yerImleri[okul]) || null
+      const f = dosyaRef && dosyaRef.current
+      let dosya = null, dosyaSurum = null
+      if (f) {
+        try { dosya = await betikDosyasiAyikla(new Uint8Array(await f.arrayBuffer())) } catch (e) { return say(e.message) }
+        if (!dosya.length || dosya.length > AZAMI_PAKET_BETIK) return say('Betik 600 KB\'tan büyük olamaz.')
+        dosyaSurum = betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024)))
+        if (!dosyaSurum) return say('Seçilen dosya Tahta Ayar betiği değil.')
+      }
+      const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
+      if (imler) ekler.unshift({ deger: 'imler', ad: 'Yer imleri (' + imler.length + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') + ')' })
+      const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
+      const metin = hedef
+        ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
+          + (eskiBetik ? ' Dikkat: tahtada betik v' + hedef.betik + ' var, tahta paketini v' + TAHTA_PAKET_BETIK + ' ve sonrası okur. Önce okul paketiyle yeni betiği gönderin.' : '')
+        : 'Açık tahtalar paketi hemen (betik v' + ZIL_BETIK + '+), kapalılar açılışta bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette betik v' + dosyaSurum + ' var; daha eski betikli tahtalar önce onu kurar.' : '')
+      const r = await dlg.form({ baslik: hedef ? hedef.ad + ': tahta paketi gönderilsin mi?' : okulAdi + ': okul paketi gönderilsin mi?', tamam: 'Gönder', metin,
+        alanlar: [
+          { ad: 'adimlar', tur: 'kutular', etiket: 'Ayar adımları', deger: [], secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) },
+          { ad: 'ekler', tur: 'kutular', etiket: 'Ayrıca', deger: [], secenekler: ekler },
+          { ad: 'sistemZaman', tur: 'radyo', etiket: 'Sistem güncellemesi seçiliyse ne zaman yapılsın?', deger: 'acilista', secenekler: [
+            { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
+            { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
+      if (!r) return
+      setSurer(true)
+      try {
+        const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
+        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: r.ekler.includes('imler') ? imler : null, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
+        await betikPaketYaz(kimlik, alanlar)
+        // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
+        const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
+        say('Paket kaydedildi, tahtalara haber veriliyor…')
+        const z = hedefler.length ? await zilCal(okul, hedefler) : {}
+        const anlik = Object.values(z).filter(Boolean).length
+        const toplam = hedef ? 1 : (tahtalar || []).length
+        say(hedef
+          ? (anlik ? 'Paket gönderildi ✓ ' + hedef.ad + ' şimdi uyguluyor.' : 'Paket gönderildi ✓ ' + hedef.ad + ' kapalı ya da v' + ZIL_BETIK + ' öncesi: açılışta uygular.')
+          : 'Paket gönderildi ✓ ' + anlik + ' tahta şimdi uyguluyor' + (toplam - anlik > 0 ? ', ' + (toplam - anlik) + ' tahta açılışta uygular.' : '.'))
+        await yukle()
+        // Sonuçlar birkaç saniyede gelir: bir kez daha bakılır (Firestore: tahta başına 1 okuma).
+        if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
+      } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
+    }
+  return { gonder, surer }
+}
+
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   const dlg = useDiyalog()
-  const [paket, setPaket] = useState(undefined), [tahtalar, setTahtalar] = useState(null), [surer, setSurer] = useState(false)
+  const [paket, setPaket] = useState(undefined), [tahtalar, setTahtalar] = useState(null)
   const [yer, setYer] = useState(null), [tPaket, setTPaket] = useState({})
   const paketDosya = useRef(null)
   const [paketAd, setPaketAd] = useState('')
@@ -48,53 +103,7 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   }
   useEffect(() => { setPaket(undefined); setTahtalar(null); setTPaket({}); yukle() }, [okul])
 
-  // hedef: null = okul paketi; { tahta, ad, betik } = yalnız o tahta.
-  const gonder = async (hedef = null) => {
-    const kimlik = paketKimligi(okul, hedef && hedef.tahta)
-    const kendi = hedef && ayar.yerImleri && ayar.yerImleri[kimlik]
-    const imler = kendi || (ayar.yerImleri && ayar.yerImleri[okul]) || null
-    const f = paketDosya.current
-    let dosya = null, dosyaSurum = null
-    if (f) {
-      try { dosya = await betikDosyasiAyikla(new Uint8Array(await f.arrayBuffer())) } catch (e) { return say(e.message) }
-      if (!dosya.length || dosya.length > AZAMI_PAKET_BETIK) return say('Betik 600 KB\'tan büyük olamaz.')
-      dosyaSurum = betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024)))
-      if (!dosyaSurum) return say('Seçilen dosya Tahta Ayar betiği değil.')
-    }
-    const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
-    if (imler) ekler.unshift({ deger: 'imler', ad: 'Yer imleri (' + imler.length + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') + ')' })
-    const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
-    const metin = hedef
-      ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
-        + (eskiBetik ? ' Dikkat: tahtada betik v' + hedef.betik + ' var, tahta paketini v' + TAHTA_PAKET_BETIK + ' ve sonrası okur. Önce okul paketiyle yeni betiği gönderin.' : '')
-      : 'Açık tahtalar paketi hemen (betik v' + ZIL_BETIK + '+), kapalılar açılışta bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette betik v' + dosyaSurum + ' var; daha eski betikli tahtalar önce onu kurar.' : '')
-    const r = await dlg.form({ baslik: hedef ? hedef.ad + ': tahta paketi gönderilsin mi?' : okulAdi + ': okul paketi gönderilsin mi?', tamam: 'Gönder', metin,
-      alanlar: [
-        { ad: 'adimlar', tur: 'kutular', etiket: 'Ayar adımları', deger: [], secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) },
-        { ad: 'ekler', tur: 'kutular', etiket: 'Ayrıca', deger: [], secenekler: ekler },
-        { ad: 'sistemZaman', tur: 'radyo', etiket: 'Sistem güncellemesi seçiliyse ne zaman yapılsın?', deger: 'acilista', secenekler: [
-          { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
-          { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
-    if (!r) return
-    setSurer(true)
-    try {
-      const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-      const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: r.ekler.includes('imler') ? imler : null, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
-      await betikPaketYaz(kimlik, alanlar)
-      // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
-      const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
-      say('Paket kaydedildi, tahtalara haber veriliyor…')
-      const z = hedefler.length ? await zilCal(okul, hedefler) : {}
-      const anlik = Object.values(z).filter(Boolean).length
-      const toplam = hedef ? 1 : (tahtalar || []).length
-      say(hedef
-        ? (anlik ? 'Paket gönderildi ✓ ' + hedef.ad + ' şimdi uyguluyor.' : 'Paket gönderildi ✓ ' + hedef.ad + ' kapalı ya da v' + ZIL_BETIK + ' öncesi: açılışta uygular.')
-        : 'Paket gönderildi ✓ ' + anlik + ' tahta şimdi uyguluyor' + (toplam - anlik > 0 ? ', ' + (toplam - anlik) + ' tahta açılışta uygular.' : '.'))
-      await yukle()
-      // Sonuçlar birkaç saniyede gelir: bir kez daha bakılır (Firestore: tahta başına 1 okuma).
-      if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
-    } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
-  }
+  const { gonder, surer } = useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle, dosyaRef: paketDosya })
   // yer: { kimlik, ad, ilk } — kimlik okul ya da '<okul>--<tahta>'.
   const yerKaydet = async (l) => {
     try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [yer.kimlik]: l } })); setYer(null); say('Yer imi listesi kaydedildi. Pakete eklemek için Gönder\'de seçin.') }
