@@ -330,3 +330,11 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app .kp-yayilim.tamam{border-left-color:var(--yesil-y)}
 .kp-app .kp-yayilim.durdu{border-left-color:var(--kirmizi-y)}
 .kp-app .kp-yayilim .kp-uyari{margin:2px 0}
+
+/* Kilitsiz (betik) satırı (v2.25.1): eylemler sabit genişliğe sığdırılmaz; telefonda simge + "diğer" */
+.kp-app .kp-eylem-kutu.kp-betik-eylem{width:auto;gap:4px;align-items:center}
+.kp-app .kp-eylem-kutu.kp-betik-eylem>.kp-btn{width:auto;white-space:nowrap}
+.kp-app .kp-betik-ikonlar{display:inline-flex;gap:2px}
+.kp-app .kp-betik-ad{overflow-wrap:anywhere}
+.kp-app .kp-diger span{font-size:22px;line-height:1;font-weight:700}
+@media (max-width:899px){.kp-app .kp-eylem-kutu.kp-betik-eylem>.kp-btn{min-width:44px;padding:0 10px}}

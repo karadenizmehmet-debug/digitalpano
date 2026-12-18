@@ -111,25 +111,30 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, den
 
 // Kilitsiz (yalnız betik) tahta satırı (v2.22): kilitli tahtalarla aynı listede. Durum yedek hattan "selam"la ölçülür;
 // kilit işleri yok, satırda paket gönderme ve ad değiştirme var.
-function BetikSatir({ x, ad, acik, gonder, adDegistir, sil, yerImleri, surer }) {
+function BetikSatir({ x, ad, acik, gonder, adDegistir, sil, yerImleri, diger, surer }) {
   const eski = !zilDestekli(x.betik)
   const tur = eski ? 'yok' : betikTur(acik), durumAd = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const son = x.zaman ? onceYazi(x.zaman) + ' · ' + (x.sonuc === 'hata' ? 'hata' : x.sonuc === 'uyari' ? 'uyarı' : 'tamam') : '—'
+  // Telefonda: ad ve altında "Betik · durum"; sağda yalnız gönder simgesi ve "diğer" (yer imleri, ad, sil). Geniş ekranda hepsi açık.
   return (
     <tr className="kp-betik-satir">
       <td className="kp-c-sec"><label><input type="checkbox" disabled aria-label={ad + ': kilitsiz tahta, toplu kilit işi yok'} /></label></td>
       <td><div className="kp-ad-hucre"><span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={18} /></span>
-        <span><span className="kp-ad-btn" style={{ cursor: 'default' }}>{ad} <span className="kp-etiket civit">Betik</span></span><small className={'kp-mob ' + tur}>{durumAd + (eski ? ' · betik v2.7.0 ile görünür' : ' · kilitsiz')}</small></span></div></td>
+        <span><span className="kp-ad-btn kp-betik-ad">{ad}<span className="kp-etiket kp-yalniz-genis" style={{ marginLeft: 8 }}>Betik</span></span>
+          <small className={'kp-mob ' + tur}>{'Betik · ' + durumAd + (eski ? ' · v2.7.0 gerekir' : '')}</small></span></div></td>
       <td className="kp-k"><span className={'kp-durum kp-d-' + tur}>{durumAd}</span></td>
       <td className="kp-k kp-soluk">—</td>
       <td className="kp-k kp-k-ek kp-soluk">kilitsiz</td>
       <td className="kp-k kp-k-ek kp-soluk" title={x.ozet}>{son}</td>
       <td className="kp-k kp-mono kp-soluk">{x.betik !== '?' ? 'betik v' + x.betik : '—'}</td>
-      <td className="kp-c-eylem sag"><span className="kp-eylem-kutu">
-        <button type="button" className="kp-btn" disabled={surer} onClick={() => gonder({ ...x, ad })}><Ikon ad="yukle" boy={17} />Ayar gönder…</button>
-        <button type="button" className="kp-ikonbtn" aria-label={ad + ' yer imleri'} title="Yer imleri" onClick={() => yerImleri(x, ad)}><Ikon ad="liste" boy={18} /></button>
-        <button type="button" className="kp-ikonbtn" aria-label={ad + ' adını değiştir'} title="Adı değiştir" onClick={() => adDegistir(x, ad)}><Ikon ad="kalem" boy={18} /></button>
-        <button type="button" className="kp-ikonbtn" aria-label={ad + ' listeden sil'} title="Listeden sil" onClick={() => sil(x, ad)}><Ikon ad="cop" boy={18} /></button>
+      <td className="kp-c-eylem sag"><span className="kp-eylem-kutu kp-betik-eylem">
+        <button type="button" className="kp-btn" disabled={surer} aria-label={ad + ': ayar gönder'} onClick={() => gonder({ ...x, ad })}><Ikon ad="yukle" boy={17} /><span className="kp-yalniz-genis">Ayar gönder…</span></button>
+        <span className="kp-yalniz-genis kp-betik-ikonlar">
+          <button type="button" className="kp-ikonbtn" aria-label={ad + ' yer imleri'} title="Yer imleri" onClick={() => yerImleri(x, ad)}><Ikon ad="liste" boy={18} /></button>
+          <button type="button" className="kp-ikonbtn" aria-label={ad + ' adını değiştir'} title="Adı değiştir" onClick={() => adDegistir(x, ad)}><Ikon ad="kalem" boy={18} /></button>
+          <button type="button" className="kp-ikonbtn" aria-label={ad + ' listeden sil'} title="Listeden sil" onClick={() => sil(x, ad)}><Ikon ad="cop" boy={18} /></button>
+        </span>
+        <button type="button" className="kp-ikonbtn kp-yalniz-mobil kp-diger" aria-label={ad + ': diğer işler'} title="Diğer" onClick={() => diger(x, ad)}><span aria-hidden="true">⋯</span></button>
       </span></td>
     </tr>)
 }
@@ -475,6 +480,13 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [betikYer.kimlik]: l } })); setBetikYer(null); say('Yer imi listesi kaydedildi. Göndermek için Ayar gönder penceresinde Yer imleri kutusunu işaretleyin.') }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
+  // Telefonda satırın "diğer" düğmesi: yer imleri, ad, sil tek pencerede.
+  const betikDiger = async (x, ad) => {
+    const s = await dlg.sec({ baslik: ad, tamam: 'Devam', secenekler: [{ deger: 'yer', ad: 'Yer imleri' }, { deger: 'ad', ad: 'Adı değiştir' }, { deger: 'sil', ad: 'Listeden sil' }] })
+    if (s === 'yer') betikYerAc(paketKimligi(okul, x.tahta), ad)
+    else if (s === 'ad') betikAdDegistir(x, ad)
+    else if (s === 'sil') betikSil(x, ad)
+  }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.
   const betikSil = async (x, ad) => {
     if (!(await dlg.onay({ baslik: ad + ' listeden silinsin mi?', tamam: 'Sil', tehlike: true,
@@ -574,7 +586,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                     </tr></thead>
                     <tbody>
                       {gorunen.map((t) => <TahtaSatir key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
-                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} adDegistir={betikAdDegistir} sil={betikSil} yerImleri={(x, ad) => betikYerAc(paketKimligi(okul, x.tahta), ad)} surer={bg.surer} />)}
+                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} adDegistir={betikAdDegistir} sil={betikSil} yerImleri={(x, ad) => betikYerAc(paketKimligi(okul, x.tahta), ad)} diger={betikDiger} surer={bg.surer} />)}
                       {!gorunen.length && !betikGorunen.length && <tr><td colSpan={8} className="kp-soluk" style={{ padding: 20 }}>{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</td></tr>}
                     </tbody>
                   </table>
