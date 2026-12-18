@@ -614,6 +614,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
           {sekme === 'ayar' && <Ayarlar ayar={ayar} kasa={kasa} kasaKaydet={kasaKaydet} schools={schools} okul={okul} dersSurumleri={buOkul.map((t) => dur(t.id).dersSurum)} say={say} kilitle={() => { hatirlaYaz(''); setKasaDurum(null) }} />}
         </main>
       </div>
+      {bg.el}
       {betikYer && <YerImleriDuzen ad={betikYer.ad} ilk={betikYer.ilk} gonder={betikYerKaydet} kapat={() => setBetikYer(null)} tamamYazi="Kaydet"
         metin={betikYer.kimlik === okul ? 'Kilitsiz tahtaların okul listesi. Göndermek için Kilitsiz tahtalara ayar penceresinde Yer imleri kutusunu işaretleyin.' : 'Yalnız bu tahtanın listesi. Göndermek için satırdaki Ayar gönder penceresinde Yer imleri kutusunu işaretleyin.'} />}
       {ekle && <TahtaEkle okul={okul} okulAdi={okulAdi} liste={tumu} kaydet={kaydet} say={say} hedef={ekle === true ? null : ekle} kapat={() => setEkle(false)} />}

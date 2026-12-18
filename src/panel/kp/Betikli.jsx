@@ -35,6 +35,11 @@ function paketOzet(z) {
 export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle, dosyaRef = null }) {
   const dlg = useDiyalog()
   const [surer, setSurer] = useState(false)
+  // Yer imi listesi (v2.26): Ayar gönder penceresinde "Yer imleri" seçilince liste düzenleyici açılır; kaydedilen liste pakete girer.
+  const [yd, setYd] = useState(null)
+  const listeSor = (ad, ilk, metin) => new Promise((coz) => setYd({ ad, ilk, metin, coz }))
+  const el = yd && <YerImleriDuzen ad={yd.ad} ilk={yd.ilk} metin={yd.metin} tamamYazi="Kaydet ve gönder"
+    gonder={(l) => { yd.coz(l); setYd(null) }} kapat={() => { yd.coz(null); setYd(null) }} />
     // hedef: null = okul paketi; { tahta, ad, betik } = yalnız o tahta.
     const gonder = async (hedef = null) => {
       const kimlik = paketKimligi(okul, hedef && hedef.tahta)
@@ -49,7 +54,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         if (!dosyaSurum) return say('Seçilen dosya Tahta Ayar betiği değil.')
       }
       const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
-      if (imler) ekler.unshift({ deger: 'imler', ad: 'Yer imleri (' + imler.length + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') + ')' })
+      ekler.unshift({ deger: 'imler', ad: 'Yer imleri (sık kullanılanlar)', alt: (imler ? imler.length + ' site' + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') : 'Liste boş') + '. Gönder\'e basınca liste açılır: site ekleyip çıkarabilirsiniz.' })
       const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
       const metin = hedef
         ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
@@ -63,10 +68,16 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
             { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
             { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
       if (!r) return
+      let gidenImler = null
+      if (r.ekler.includes('imler')) {
+        gidenImler = await listeSor(hedef ? hedef.ad : okulAdi, imler || [], hedef ? 'Yalnız bu tahtanın sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.' : 'Okuldaki kilitsiz tahtaların sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.')
+        if (!gidenImler) return
+        try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [kimlik]: gidenImler } })) } catch (e) { return say('Liste kaydedilemedi: ' + (e.code || e.message)) }
+      }
       setSurer(true)
       try {
         const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: r.ekler.includes('imler') ? imler : null, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
+        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
         await betikPaketYaz(kimlik, alanlar)
         // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
         const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
@@ -98,7 +109,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       return { anlik: Object.values(z).filter(Boolean).length, toplam: (tahtalar || []).length }
     } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
   }
-  return { gonder, dosyaGonder, surer }
+  return { gonder, dosyaGonder, surer, el }
 }
 
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
