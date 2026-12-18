@@ -28,16 +28,20 @@ export function betikDosyaSurum(metin) {
 // Okul paketi. adimlar: beyaz listeden; yerImleri: null (değişmez) ya da liste; sistem: Pardus/ETAP güncellemesi.
 // dosya: yeni betik (Uint8Array/ArrayBuffer) ya da null. Dönen nesnenin alanları Firestore'a metin olarak yazılır.
 // tahta (v2.20, betik 2.6.0+): verilirse paket yalnız o tahtanındır (t: 'betik-tahta'), betikPaket/<okul>--<tahta>'ya yazılır.
-export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, dosya = null, zaman = Date.now() }, gizli) {
+// sistemZaman (v2.21, betik 2.7.0+): 'hemen' = zil gelince hemen; 'acilista' = zil gelince ertelenir, tahta açılırken yapılır.
+export const SISTEM_ZAMANLARI = ['hemen', 'acilista']
+export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', dosya = null, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,40}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
   if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
+  if (!SISTEM_ZAMANLARI.includes(sistemZaman)) throw new Error('Sistem güncellemesi zamanı geçersiz')
   if (!Array.isArray(adimlar) || !adimlar.every((a) => BETIK_ADIMLARI.includes(a)) || new Set(adimlar).size !== adimlar.length) throw new Error('Adımlar geçersiz')
   let imler = null
   if (yerImleri !== null) { imler = yerImleriTemiz(yerImleri); if (!imler) throw new Error('Yer imleri geçersiz') }
   const govde = tahta === null
     ? { t: 'betik-okul', okul, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
     : { t: 'betik-tahta', okul, tahta, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
+  if (govde.sistem) govde.sistemZaman = sistemZaman
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -66,6 +70,29 @@ function surumKarsilastirBasit(a, b) {
   const x = a.split('.').map(Number), y = b.split('.').map(Number)
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1
   return 0
+}
+
+// Zil (v2.21, betik 2.7.0+): paket Firestore'a yazılınca tahtaların yedek hat kutusuna "cek" gönderilir.
+// Tahtadaki dinleyici (tahta-ayar-dinle.service) zili alınca paketi hemen okur. Zil yalnız tetikler; içerik imzalı paketten gelir.
+// Sunucu 200'ü alıcı gelmeden döner; teslim, yanıt gövdesi bitince olmuştur. sureMs içinde teslim edilmezse tahta kapalı
+// ya da dinleyicisi yok sayılır: paketi bir sonraki açılışta uygular. Dönen: { [tahta]: true|false }.
+export const ZIL_KOK = 'https://ppng.io/'
+export const ZIL_BETIK = '2.7.0'
+export const zilDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ZIL_BETIK) >= 0
+export const zilAdresi = (okul, tahta, kok = ZIL_KOK) => kok + 'tahta-ayar/' + paketKimligi(okul, tahta)
+export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK } = {}) {
+  const sonuc = {}, kuyruk = tahtalar.filter(tahtaKimligi)
+  const bir = async (t) => {
+    const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
+    try {
+      const r = await getir(zilAdresi(okul, t, kok), { method: 'POST', body: 'cek', signal: ac.signal })
+      if (!r.ok) { sonuc[t] = false; return }
+      await r.text(); sonuc[t] = true
+    } catch (e) { sonuc[t] = false } finally { clearTimeout(z) }
+  }
+  const isci = async () => { while (kuyruk.length) await bir(kuyruk.shift()) }
+  await Promise.all(Array.from({ length: Math.min(ayni, kuyruk.length) }, isci))
+  return sonuc
 }
 
 // Firestore REST'ten gelen betikDurum belgesi (tahta yazar) → düz nesne. Bozuksa null.

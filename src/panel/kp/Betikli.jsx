@@ -5,11 +5,13 @@
 // 3) Tahtalar: paketi uygulayan tahtaların yazdığı sonuç (yalnız iş yapınca yazılır; Firestore yükü küçük).
 // 4) Tahta paketi (v2.20, betik 2.6.0+): listedeki bir tahtaya ayrı paket, betikPaket/<okul>--<tahta>. Tahta önce okul
 //    paketini, sonra kendininkini uygular. Tahtanın kendi yer imi listesi ayar.yerImleri['<okul>--<tahta>']'da durur.
+// 5) Zil (v2.21, betik 2.7.0+): paket yazılınca tahtalara yedek hattan zil gider; açık tahta hemen uygular (kilitteki gibi),
+//    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
 import { acikAnahtar } from '../../tahta/onay.js'
 import { ADIMLAR, SONUC_AD } from '../../tahta/betik.js'
-import { BETIKLI_SURUM, AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, betikDosyaSurum, betikPaketYap, durumCoz, kurulumBetigiYap, paketKimligi, tahtaPaketDestekli } from '../../tahta/betikOkul.js'
+import { BETIKLI_SURUM, AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikPaketYap, durumCoz, kurulumBetigiYap, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
 import { useDiyalog, tarih } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { Ikon } from '../Ikon.jsx'
@@ -23,7 +25,7 @@ function paketOzet(z) {
     if (g.betik) p.push('betik v' + g.betik.surum)
     if (Array.isArray(g.yerImleri)) p.push(g.yerImleri.length + ' yer imi')
     if (g.adimlar && g.adimlar.length) p.push(g.adimlar.map((a) => ADIM_AD[a] || a).join(', '))
-    if (g.sistem) p.push('sistem güncellemesi')
+    if (g.sistem) p.push('sistem güncellemesi' + (g.sistemZaman === 'hemen' ? ' (hemen)' : g.sistemZaman === 'acilista' ? ' (açılışta)' : ''))
     return { surum: g.surum, zaman: g.zaman, yazi: p.join(' · ') }
   } catch (e) { return null }
 }
@@ -72,21 +74,34 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
     if (imler) ekler.unshift({ deger: 'imler', ad: 'Yer imleri (' + imler.length + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') + ')' })
     const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
     const metin = hedef
-      ? 'Yalnız bu tahta bir sonraki açılışta, okul paketinden sonra bir kez uygular. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
+      ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
         + (eskiBetik ? ' Dikkat: tahtada betik v' + hedef.betik + ' var, tahta paketini v' + TAHTA_PAKET_BETIK + ' ve sonrası okur. Önce okul paketiyle yeni betiği gönderin.' : '')
-      : 'Tahtalar bir sonraki açılışta paketi bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette betik v' + dosyaSurum + ' var; daha eski betikli tahtalar önce onu kurar.' : '')
+      : 'Açık tahtalar paketi hemen (betik v' + ZIL_BETIK + '+), kapalılar açılışta bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette betik v' + dosyaSurum + ' var; daha eski betikli tahtalar önce onu kurar.' : '')
     const r = await dlg.form({ baslik: hedef ? hedef.ad + ': tahta paketi gönderilsin mi?' : okulAdi + ': okul paketi gönderilsin mi?', tamam: 'Gönder', metin,
       alanlar: [
         { ad: 'adimlar', tur: 'kutular', etiket: 'Ayar adımları', deger: [], secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) },
-        { ad: 'ekler', tur: 'kutular', etiket: 'Ayrıca', deger: [], secenekler: ekler }] })
+        { ad: 'ekler', tur: 'kutular', etiket: 'Ayrıca', deger: [], secenekler: ekler },
+        { ad: 'sistemZaman', tur: 'radyo', etiket: 'Sistem güncellemesi seçiliyse ne zaman yapılsın?', deger: 'acilista', secenekler: [
+          { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
+          { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
     if (!r) return
     setSurer(true)
     try {
       const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-      const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: r.ekler.includes('imler') ? imler : null, sistem: r.ekler.includes('sistem'), dosya }, kasa.gizli)
+      const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: r.ekler.includes('imler') ? imler : null, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
       await betikPaketYaz(kimlik, alanlar)
-      say(hedef ? 'Paket gönderildi ✓ ' + hedef.ad + ' bir sonraki açılışta uygular.' : 'Paket gönderildi ✓ Tahtalar bir sonraki açılışta uygular.')
+      // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
+      const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
+      say('Paket kaydedildi, tahtalara haber veriliyor…')
+      const z = hedefler.length ? await zilCal(okul, hedefler) : {}
+      const anlik = Object.values(z).filter(Boolean).length
+      const toplam = hedef ? 1 : (tahtalar || []).length
+      say(hedef
+        ? (anlik ? 'Paket gönderildi ✓ ' + hedef.ad + ' şimdi uyguluyor.' : 'Paket gönderildi ✓ ' + hedef.ad + ' kapalı ya da v' + ZIL_BETIK + ' öncesi: açılışta uygular.')
+        : 'Paket gönderildi ✓ ' + anlik + ' tahta şimdi uyguluyor' + (toplam - anlik > 0 ? ', ' + (toplam - anlik) + ' tahta açılışta uygular.' : '.'))
       await yukle()
+      // Sonuçlar birkaç saniyede gelir: bir kez daha bakılır (Firestore: tahta başına 1 okuma).
+      if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
     } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
   }
   // yer: { kimlik, ad, ilk } — kimlik okul ya da '<okul>--<tahta>'.
@@ -109,7 +124,7 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
       </div></section>
 
       <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="yukle" boy={16} /></span>Okul paketi</h2><div className="kp-yuzey ic">
-        <p className="kp-ipucu" style={{ marginBottom: 12 }}>Seçtikleriniz imzalanıp tek pakette gider. Tahtalar bir sonraki açılışta bir kez uygular; siz yeniden gönderene kadar bir daha uygulamaz.</p>
+        <p className="kp-ipucu" style={{ marginBottom: 12 }}>Seçtikleriniz imzalanıp tek pakette gider. Açık tahtalar hemen, kapalılar açılışta bir kez uygular; siz yeniden gönderene kadar bir daha uygulamaz. Hemen alma Tahta Ayar v{ZIL_BETIK} ister: eski tahtalara önce "Yeni betik" ile v{ZIL_BETIK} gönderin (iki açılış sonra zil çalışır).</p>
         <p role="status" style={{ margin: '0 0 12px' }}>{paket === undefined ? 'Okunuyor…' : oz ? <><b>Son paket {oz.surum}</b> · {tarih(oz.zaman)}{oz.yazi ? ' · ' + oz.yazi : ''}</> : 'Henüz paket gönderilmedi.'}</p>
         <div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="kp-btn" onClick={() => setYer({ kimlik: okul, ad: okulAdi, ilk: (ayar.yerImleri && ayar.yerImleri[okul]) || [] })}><Ikon ad="liste" boy={18} />Yer imleri ({imSayi})</button>
@@ -138,7 +153,8 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
                 <td><div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 6 }}>
                   <button type="button" className="kp-btn" disabled={surer} onClick={() => gonder(t)}><Ikon ad="yukle" boy={16} />Bu tahtaya gönder…</button>
                   <button type="button" className="kp-btn kp-btn-sade" onClick={() => tahtaYer(t)}><Ikon ad="liste" boy={16} />Yer imleri{kendiIm ? ' (' + kendiIm.length + ')' : ''}</button>
-                  {!tahtaPaketDestekli(t.betik) && <small className="kp-soluk">Betik v{TAHTA_PAKET_BETIK}+ gerekir</small>}
+                  {!tahtaPaketDestekli(t.betik) ? <small className="kp-soluk">Betik v{TAHTA_PAKET_BETIK}+ gerekir</small>
+                    : !zilDestekli(t.betik) && <small className="kp-soluk">Açılışta alır (hemen alma v{ZIL_BETIK}+)</small>}
                 </div></td>
               </tr>) })}
           </tbody></table></div>)}

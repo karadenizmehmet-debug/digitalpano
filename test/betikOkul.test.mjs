@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -12,7 +12,7 @@ const betik = (s) => '#!/bin/bash\n# x\nSURUM="' + s + '"\n# >>> UZAK >>>\nUZAK_
 test('paket imzalı, gövde tahtanın beklediği biçimde', async () => {
   const p = await betikPaketYap({ okul: 'nimetullah', surum: 3, adimlar: ['chrome', 'saat'], yerImleri: [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }], sistem: true, zaman: 5 }, k.gizli)
   const g = dogrula(JSON.parse(p.zarf), k.acik)
-  assert.deepEqual(g, { t: 'betik-okul', okul: 'nimetullah', surum: 3, zaman: 5, adimlar: ['chrome', 'saat'], yerImleri: [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }], sistem: true, betik: null })
+  assert.deepEqual(g, { t: 'betik-okul', okul: 'nimetullah', surum: 3, zaman: 5, adimlar: ['chrome', 'saat'], yerImleri: [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }], sistem: true, betik: null, sistemZaman: 'acilista' })
   assert.equal(p.dosya, undefined)
 })
 
@@ -68,4 +68,29 @@ test('durumCoz: tahtaPaket alanı (yoksa null)', () => {
   assert.equal(durumCoz(ana).tahtaPaket, null)
   assert.equal(durumCoz({ ...ana, tahtaPaket: 3 }).tahtaPaket, 3)
   assert.equal(durumCoz({ ...ana, tahtaPaket: '3' }).tahtaPaket, null)
+})
+
+test('sistem güncellemesi zamanı (v2.21): yalnız sistem varsa, hemen/acilista', async () => {
+  let g = JSON.parse((await betikPaketYap({ okul: 'o', surum: 1, sistem: true, sistemZaman: 'hemen' }, k.gizli)).zarf).govde
+  assert.equal(g.sistemZaman, 'hemen')
+  g = JSON.parse((await betikPaketYap({ okul: 'o', surum: 1, adimlar: ['saat'] }, k.gizli)).zarf).govde
+  assert.equal('sistemZaman' in g, false)
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1, sistem: true, sistemZaman: 'gece' }, k.gizli))
+})
+
+test('zil: teslim edilen tahta true, zaman aşımı ve hata false', async () => {
+  const gelen = []
+  const getir = (adres, o) => {
+    gelen.push([adres, o.method, o.body])
+    if (adres.endsWith('--a-111111')) return Promise.resolve({ ok: true, text: () => Promise.resolve('ok') })
+    if (adres.endsWith('--b-222222')) return Promise.resolve({ ok: false, text: () => Promise.resolve('') })
+    // teslim edilmeyen: gövde hiç bitmez, abort ile kesilir
+    return Promise.resolve({ ok: true, text: () => new Promise((_, red) => o.signal.addEventListener('abort', () => red(new Error('abort')))) })
+  }
+  const s = await zilCal('nimetullah', ['a-111111', 'b-222222', 'c-333333', 'KÖTÜ AD'], { getir, sureMs: 30, ayni: 2 })
+  assert.deepEqual(s, { 'a-111111': true, 'b-222222': false, 'c-333333': false })
+  assert.equal(gelen.length, 3)
+  assert.deepEqual(gelen[0], ['https://ppng.io/tahta-ayar/nimetullah--a-111111', 'POST', 'cek'])
+  assert.equal(zilAdresi('o', 't-1'), 'https://ppng.io/tahta-ayar/o--t-1')
+  assert.equal(zilDestekli('2.7.0'), true); assert.equal(zilDestekli('2.6.0'), false); assert.equal(zilDestekli('?'), false)
 })
