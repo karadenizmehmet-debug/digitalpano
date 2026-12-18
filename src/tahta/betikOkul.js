@@ -95,6 +95,26 @@ export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs 
   return sonuc
 }
 
+// Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.
+// Böylece kilitli tahtalara giden dosya Betikli sekmesinde de seçilebilir. .sh verilirse olduğu gibi döner.
+export async function betikDosyasiAyikla(u8) {
+  const u = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8)
+  if (!(u[0] === 0x1f && u[1] === 0x8b)) return u
+  const ac = new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')))
+  const t = new Uint8Array(await ac.arrayBuffer())
+  const dek = new TextDecoder()
+  const metin = (b, s, n) => { const x = b.subarray(s, s + n); const i = x.indexOf(0); return dek.decode(i < 0 ? x : x.subarray(0, i)) }
+  for (let o = 0; o + 512 <= t.length;) {
+    const ad = metin(t, o, 100)
+    if (!ad) break
+    const onek = dek.decode(t.subarray(o + 257, o + 263)).startsWith('ustar') ? metin(t, o + 345, 155) : ''
+    const yol = (onek ? onek + '/' : '') + ad, boy = parseInt(metin(t, o + 124, 12).trim() || '0', 8)
+    if (/(^|\/)kurulum\/betik\/tahta-kurulum\.sh$/.test(yol)) return t.slice(o + 512, o + 512 + boy)
+    o += 512 + Math.ceil(boy / 512) * 512
+  }
+  throw new Error('Bu pakette Tahta Ayar betiği yok (tahta-kilit 1.0.32 ve sonrası gerekir)')
+}
+
 // Firestore REST'ten gelen betikDurum belgesi (tahta yazar) → düz nesne. Bozuksa null.
 export function durumCoz(d) {
   if (!d || typeof d !== 'object') return null

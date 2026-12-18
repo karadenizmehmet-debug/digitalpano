@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -93,4 +93,19 @@ test('zil: teslim edilen tahta true, zaman aşımı ve hata false', async () => 
   assert.deepEqual(gelen[0], ['https://ppng.io/tahta-ayar/nimetullah--a-111111', 'POST', 'cek'])
   assert.equal(zilAdresi('o', 't-1'), 'https://ppng.io/tahta-ayar/o--t-1')
   assert.equal(zilDestekli('2.7.0'), true); assert.equal(zilDestekli('2.6.0'), false); assert.equal(zilDestekli('?'), false)
+})
+
+test('güncelleme dosyası (v2.22): tahta-kilit tar.gz içinden betik çıkar; .sh olduğu gibi', async () => {
+  const { gzipSync } = await import('node:zlib')
+  const kafa = (ad, boy) => { const h = new Uint8Array(512); const y = (s, o) => h.set(new TextEncoder().encode(s), o)
+    y(ad, 0); y('0000644\0', 100); y(boy.toString(8).padStart(11, '0') + '\0', 124); y('ustar\0', 257); return h }
+  const govde = new TextEncoder().encode(betik('2.7.0'))
+  const dolgu = (n) => new Uint8Array(Math.ceil(n / 512) * 512 - n)
+  const parcalar = [kafa('./package.json', 2), new TextEncoder().encode('{}'), dolgu(2), kafa('./kurulum/betik/tahta-kurulum.sh', govde.length), govde, dolgu(govde.length), new Uint8Array(1024)]
+  const tarb = new Uint8Array(parcalar.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parcalar) { tarb.set(p, o); o += p.length }
+  const cik = await betikDosyasiAyikla(new Uint8Array(gzipSync(tarb)))
+  assert.equal(new TextDecoder().decode(cik), betik('2.7.0'))
+  assert.equal(await betikDosyasiAyikla(govde), govde)
+  const bos = new Uint8Array(gzipSync(new Uint8Array(1024)))
+  await assert.rejects(betikDosyasiAyikla(bos), /betiği yok/)
 })

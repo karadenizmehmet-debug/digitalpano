@@ -1,6 +1,8 @@
 // Kilit-Pano: kilitsiz (yalnız betikli) okul, v2.19. Mehmet Karadeniz, 2026-2027
 // Bu okulda kilit yok; Tahta Ayar betiği (2.5.0+) açılışta panelin imzalı okul paketini bir kez okur ve uygular.
-// 1) Kurulum dosyası: seçilen betiğe okul ve panelin açık anahtarı gömülür, USB'den kurulur.
+// 1) Kurulum: Kilit-Pano USB belleğinden ("Yalnız betik, panelden yönetilir"); v2.22'den beri panelden dosya inmez.
+//    Kilitli tahtada kilit kaldırılınca betik bu okula kendiliğinden geçer (tahta-kilit 1.0.32).
+//    Paketteki "güncelleme dosyası" .sh ya da kilitli tahtalara giden tahta-kilit-X.Y.Z.tar.gz olabilir (içinden betik çıkar).
 // 2) Okul paketi: adımlar, yer imleri, sistem güncellemesi, isteğe bağlı yeni betik. "Gönder" sürümü bir artırır.
 // 3) Tahtalar: paketi uygulayan tahtaların yazdığı sonuç (yalnız iş yapınca yazılır; Firestore yükü küçük).
 // 4) Tahta paketi (v2.20, betik 2.6.0+): listedeki bir tahtaya ayrı paket, betikPaket/<okul>--<tahta>. Tahta önce okul
@@ -9,14 +11,12 @@
 //    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
-import { acikAnahtar } from '../../tahta/onay.js'
 import { ADIMLAR, SONUC_AD } from '../../tahta/betik.js'
-import { BETIKLI_SURUM, AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikPaketYap, durumCoz, kurulumBetigiYap, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
+import { AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
 import { useDiyalog, tarih } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { Ikon } from '../Ikon.jsx'
 
-const metinIndir = (ad, metin) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'text/x-shellscript' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 const ADIM_AD = Object.fromEntries(ADIMLAR)
 
 function paketOzet(z) {
@@ -34,8 +34,8 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   const dlg = useDiyalog()
   const [paket, setPaket] = useState(undefined), [tahtalar, setTahtalar] = useState(null), [surer, setSurer] = useState(false)
   const [yer, setYer] = useState(null), [tPaket, setTPaket] = useState({})
-  const kurDosya = useRef(null), paketDosya = useRef(null)
-  const [kurAd, setKurAd] = useState(''), [paketAd, setPaketAd] = useState('')
+  const paketDosya = useRef(null)
+  const [paketAd, setPaketAd] = useState('')
   const okulKimligi = /^[a-z0-9-]{1,40}$/.test(okul)
 
   const yukle = async () => {
@@ -48,16 +48,6 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   }
   useEffect(() => { setPaket(undefined); setTahtalar(null); setTPaket({}); yukle() }, [okul])
 
-  const kurulumIndir = async () => {
-    const f = kurDosya.current
-    if (!f) return say('Önce Tahta Ayar betiğini (tahta-kurulum.sh, v' + BETIKLI_SURUM + '+) seçin.')
-    try {
-      const metin = await f.text()
-      metinIndir('tahta-kurulum.sh', kurulumBetigiYap(metin, okul, acikAnahtar(kasa.gizli)))
-      say('Kurulum dosyası indi: ' + okulAdi + ' için. USB\'den "Aracı tahtaya kur" seçili kurun.')
-    } catch (e) { say(e.message) }
-  }
-
   // hedef: null = okul paketi; { tahta, ad, betik } = yalnız o tahta.
   const gonder = async (hedef = null) => {
     const kimlik = paketKimligi(okul, hedef && hedef.tahta)
@@ -66,8 +56,9 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
     const f = paketDosya.current
     let dosya = null, dosyaSurum = null
     if (f) {
-      if (!f.size || f.size > AZAMI_PAKET_BETIK) return say('Betik 600 KB\'tan büyük olamaz.')
-      dosya = new Uint8Array(await f.arrayBuffer()); dosyaSurum = betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024)))
+      try { dosya = await betikDosyasiAyikla(new Uint8Array(await f.arrayBuffer())) } catch (e) { return say(e.message) }
+      if (!dosya.length || dosya.length > AZAMI_PAKET_BETIK) return say('Betik 600 KB\'tan büyük olamaz.')
+      dosyaSurum = betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024)))
       if (!dosyaSurum) return say('Seçilen dosya Tahta Ayar betiği değil.')
     }
     const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
@@ -117,10 +108,7 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   return (
     <>
       <section className="kp-bolum"><h2><span className="kp-kutu-ik civit"><Ikon ad="indir" boy={16} /></span>Kurulum</h2><div className="kp-yuzey ic">
-        <p className="kp-ipucu" style={{ marginBottom: 12 }}>{okulAdi} okulunda kilit kurulmaz. Tahta Ayar betiğini (v{BETIKLI_SURUM} ya da sonrası) seçin; okul bilgisi ve panelin açık anahtarı eklenmiş kurulum dosyası iner. Tahtada USB'den "Aracı tahtaya kur" seçili <b>Kur</b>. Tahta adı yazarsanız aşağıdaki listede o ad görünür.</p>
-        <label className="kp-dosya"><input type="file" accept=".sh,text/x-shellscript,application/x-sh" onChange={(e) => { kurDosya.current = e.target.files[0] || null; setKurAd(kurDosya.current ? kurDosya.current.name : '') }} />
-          <span className="kp-btn">Betik seç</span><span>{kurAd || 'Seçilmedi'}</span></label>
-        <div className="kp-eylemler" style={{ marginTop: 10 }}><button type="button" className="kp-btn kp-btn-birincil" onClick={kurulumIndir}><Ikon ad="indir" boy={18} />Kurulum dosyasını indir</button></div>
+        <p className="kp-ipucu">{okulAdi} tahtaları Kilit-Pano USB belleğinden kurulur: <b>Yalnız betik, panelden yönetilir</b> seçilip bu okul işaretlenir. Kilitli bir tahtada Kilit-Pano kaldırılırsa betik kendiliğinden bu sekmeye geçer.</p>
       </div></section>
 
       <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="yukle" boy={16} /></span>Okul paketi</h2><div className="kp-yuzey ic">
@@ -128,8 +116,8 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
         <p role="status" style={{ margin: '0 0 12px' }}>{paket === undefined ? 'Okunuyor…' : oz ? <><b>Son paket {oz.surum}</b> · {tarih(oz.zaman)}{oz.yazi ? ' · ' + oz.yazi : ''}</> : 'Henüz paket gönderilmedi.'}</p>
         <div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="kp-btn" onClick={() => setYer({ kimlik: okul, ad: okulAdi, ilk: (ayar.yerImleri && ayar.yerImleri[okul]) || [] })}><Ikon ad="liste" boy={18} />Yer imleri ({imSayi})</button>
-          <label className="kp-dosya" style={{ margin: 0 }}><input type="file" accept=".sh,text/x-shellscript,application/x-sh" onChange={(e) => { paketDosya.current = e.target.files[0] || null; setPaketAd(paketDosya.current ? paketDosya.current.name : '') }} />
-            <span className="kp-btn">Yeni betik (isteğe bağlı)</span><span>{paketAd || 'Seçilmedi'}</span></label>
+          <label className="kp-dosya" style={{ margin: 0 }}><input type="file" accept=".sh,.gz,text/x-shellscript,application/x-sh,application/gzip" onChange={(e) => { paketDosya.current = e.target.files[0] || null; setPaketAd(paketDosya.current ? paketDosya.current.name : '') }} />
+            <span className="kp-btn">Güncelleme dosyası (isteğe bağlı)</span><span>{paketAd || 'Seçilmedi'}</span></label>
           {paketAd && <button type="button" className="kp-btn kp-btn-sade" onClick={() => { paketDosya.current = null; setPaketAd('') }}>Betiği çıkar</button>}
           <button type="button" className="kp-btn kp-btn-birincil" disabled={surer} onClick={() => gonder()}>{surer ? 'Gönderiliyor…' : 'Gönder…'}</button>
         </div>
