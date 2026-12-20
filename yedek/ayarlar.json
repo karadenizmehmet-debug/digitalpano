@@ -1,20 +1,101 @@
 {
   "name": "projects/digitalpano-84947/databases/(default)/documents/config/pano",
   "fields": {
-    "ticker": {
-      "stringValue": "Okulumuza hoş geldiniz\nDuyurular panelden düzenlenebilir"
-    },
-    "c3": {
-      "stringValue": "#dcb43c"
+    "al": {
+      "mapValue": {
+        "fields": {
+          "pend": {
+            "integerValue": "0"
+          },
+          "on": {
+            "booleanValue": false
+          },
+          "title": {
+            "stringValue": "Duyuru"
+          },
+          "at": {
+            "integerValue": "1794555284552"
+          },
+          "fs": {
+            "integerValue": "200"
+          },
+          "tone": {
+            "stringValue": "o"
+          },
+          "ic": {
+            "stringValue": "🚨"
+          },
+          "is": {
+            "integerValue": "50"
+          },
+          "text": {
+            "stringValue": "Deprem Tatbikatı"
+          }
+        }
+      }
     },
     "anns": {
       "arrayValue": {}
     },
+    "rssOn": {
+      "arrayValue": {
+        "values": [
+          {
+            "stringValue": "ntv"
+          }
+        ]
+      }
+    },
+    "offered": {
+      "arrayValue": {
+        "values": [
+          {
+            "stringValue": "word"
+          },
+          {
+            "stringValue": "task"
+          },
+          {
+            "stringValue": "history"
+          }
+        ]
+      }
+    },
+    "logoId": {
+      "stringValue": "logomwen75ox"
+    },
     "theme": {
       "integerValue": "0"
     },
-    "name": {
-      "stringValue": "Şehit Coşkun Karabulut \nİmam Hatip Ortaokulu"
+    "fsa": {
+      "mapValue": {
+        "fields": {
+          "items": {
+            "arrayValue": {}
+          },
+          "every": {
+            "integerValue": "15"
+          },
+          "on": {
+            "booleanValue": true
+          },
+          "sec": {
+            "integerValue": "20"
+          },
+          "now": {
+            "booleanValue": false
+          },
+          "trans": {
+            "stringValue": "mix"
+          }
+        }
+      }
+    },
+    "c2": {
+      "stringValue": "#1b2a5c"
+    },
+    "nmMode": {
+      "stringValue": "auto"
     },
     "rssList": {
       "arrayValue": {
@@ -25,17 +106,17 @@
                 "name": {
                   "stringValue": "Konya MEM Duyuruları"
                 },
-                "tag": {
-                  "stringValue": "KONYA MEM"
+                "id": {
+                  "stringValue": "konya"
                 },
                 "on": {
                   "booleanValue": false
                 },
-                "id": {
-                  "stringValue": "konya"
-                },
                 "url": {
                   "stringValue": "https://konya.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                },
+                "tag": {
+                  "stringValue": "KONYA MEM"
                 }
               }
             }
@@ -43,20 +124,20 @@
           {
             "mapValue": {
               "fields": {
+                "name": {
+                  "stringValue": "MEB Personel Genel Müdürlüğü Duyuruları"
+                },
                 "on": {
                   "booleanValue": false
                 },
-                "url": {
-                  "stringValue": "https://personel.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                "tag": {
+                  "stringValue": "MEB PERSONEL"
                 },
                 "id": {
                   "stringValue": "personel"
                 },
-                "name": {
-                  "stringValue": "MEB Personel Genel Müdürlüğü Duyuruları"
-                },
-                "tag": {
-                  "stringValue": "MEB PERSONEL"
+                "url": {
+                  "stringValue": "https://personel.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
                 }
               }
             }
@@ -70,14 +151,14 @@
                 "name": {
                   "stringValue": "MEB Basın Müşavirliği Duyuruları"
                 },
-                "url": {
-                  "stringValue": "https://basinmus.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
+                "tag": {
+                  "stringValue": "MEB BASIN"
                 },
                 "id": {
                   "stringValue": "basin"
                 },
-                "tag": {
-                  "stringValue": "MEB BASIN"
+                "url": {
+                  "stringValue": "https://basinmus.meb.gov.tr/meb_iys_dosyalar/xml/rss_duyurular.xml"
                 }
               }
             }
@@ -85,20 +166,20 @@
           {
             "mapValue": {
               "fields": {
-                "name": {
-                  "stringValue": "NTV Eğitim Haberleri"
-                },
-                "tag": {
-                  "stringValue": "EĞİTİM"
+                "id": {
+                  "stringValue": "ntv"
                 },
                 "on": {
                   "booleanValue": false
+                },
+                "name": {
+                  "stringValue": "NTV Eğitim Haberleri"
                 },
                 "url": {
                   "stringValue": "https://www.ntv.com.tr/egitim.rss"
                 },
-                "id": {
-                  "stringValue": "ntv"
+                "tag": {
+                  "stringValue": "EĞİTİM"
                 }
               }
             }
@@ -106,20 +187,20 @@
           {
             "mapValue": {
               "fields": {
-                "on": {
-                  "booleanValue": false
-                },
                 "name": {
                   "stringValue": "Hürriyet Eğitim Haberleri"
                 },
                 "tag": {
                   "stringValue": "EĞİTİM"
                 },
-                "id": {
-                  "stringValue": "hurriyet"
-                },
                 "url": {
                   "stringValue": "https://www.hurriyet.com.tr/rss/egitim"
+                },
+                "on": {
+                  "booleanValue": false
+                },
+                "id": {
+                  "stringValue": "hurriyet"
                 }
               }
             }
@@ -127,50 +208,92 @@
         ]
       }
     },
-    "design": {
-      "integerValue": "0"
+    "stripId": {
+      "stringValue": "m10"
     },
-    "mods": {
+    "newsUrl": {
+      "stringValue": "https://personel.meb.gov.tr/meb _iys_dosyalar/xml/rss_duyurular.xml"
+    },
+    "city": {
+      "stringValue": "Konya / Akşehir"
+    },
+    "nmPre": {
+      "integerValue": "30"
+    },
+    "bg": {
+      "stringValue": "#eef1f6"
+    },
+    "tkNews": {
+      "booleanValue": true
+    },
+    "sd": {
       "arrayValue": {
         "values": [
           {
             "mapValue": {
               "fields": {
-                "id": {
-                  "stringValue": "m1"
+                "title": {
+                  "stringValue": "Cumhuriyet Bayramımız\n Kutlu Olsun!"
                 },
-                "w": {
-                  "integerValue": "400"
-                },
-                "y": {
-                  "integerValue": "12"
-                },
-                "data": {
-                  "mapValue": {}
-                },
-                "x": {
-                  "integerValue": "1180"
-                },
-                "h": {
-                  "integerValue": "92"
-                },
-                "active": {
+                "ht": {
                   "booleanValue": true
                 },
-                "fs": {
-                  "integerValue": "100"
+                "iv": {
+                  "doubleValue": 0.1
                 },
-                "color": {
-                  "stringValue": "#e6b34a"
+                "id": {
+                  "stringValue": "s0"
                 },
-                "type": {
-                  "stringValue": "clock"
-                },
-                "showTitle": {
+                "sn": {
                   "booleanValue": false
                 },
-                "title": {
-                  "stringValue": "Tarih ve Saat"
+                "img": {
+                  "stringValue": ""
+                },
+                "bgfx": {
+                  "stringValue": "pulse"
+                },
+                "ds": {
+                  "integerValue": "20"
+                },
+                "pt": {
+                  "booleanValue": true
+                },
+                "st": {
+                  "booleanValue": false
+                },
+                "fr": {
+                  "booleanValue": true
+                },
+                "bl": {
+                  "booleanValue": false
+                },
+                "sub": {
+                  "stringValue": "Deneme"
+                },
+                "fw": {
+                  "booleanValue": false
+                },
+                "now": {
+                  "booleanValue": false
+                },
+                "conf": {
+                  "booleanValue": false
+                },
+                "fs": {
+                  "integerValue": "200"
+                },
+                "bg": {
+                  "stringValue": "#6b46c1"
+                },
+                "on": {
+                  "booleanValue": true
+                },
+                "fl": {
+                  "booleanValue": false
+                },
+                "date": {
+                  "stringValue": "29.10"
                 }
               }
             }
@@ -178,33 +301,222 @@
           {
             "mapValue": {
               "fields": {
-                "title": {
-                  "stringValue": "Hava Durumu"
+                "sub": {
+                  "stringValue": "10 Kasım"
                 },
+                "title": {
+                  "stringValue": "Ulu Önder Atatürk'ü \nSaygı ve Özlemle Anıyoruz"
+                },
+                "date": {
+                  "stringValue": "10.11"
+                },
+                "on": {
+                  "booleanValue": true
+                },
+                "img": {
+                  "stringValue": ""
+                },
+                "now": {
+                  "booleanValue": false
+                },
+                "id": {
+                  "stringValue": "s1"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "on": {
+                  "booleanValue": false
+                },
+                "sub": {
+                  "stringValue": ""
+                },
+                "id": {
+                  "stringValue": "s2"
+                },
+                "conf": {
+                  "booleanValue": true
+                },
+                "now": {
+                  "booleanValue": false
+                },
+                "date": {
+                  "stringValue": "24.11"
+                },
+                "title": {
+                  "stringValue": "Öğretmenler Günümüz Kutlu Olsun!"
+                },
+                "img": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "img": {
+                  "stringValue": ""
+                },
+                "date": {
+                  "stringValue": "23.04"
+                },
+                "now": {
+                  "booleanValue": false
+                },
+                "on": {
+                  "booleanValue": true
+                },
+                "sub": {
+                  "stringValue": ""
+                },
+                "conf": {
+                  "booleanValue": true
+                },
+                "title": {
+                  "stringValue": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı Kutlu Olsun!"
+                },
+                "id": {
+                  "stringValue": "s3"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "now": {
+                  "booleanValue": false
+                },
+                "title": {
+                  "stringValue": "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı Kutlu Olsun!"
+                },
+                "id": {
+                  "stringValue": "s4"
+                },
+                "img": {
+                  "stringValue": ""
+                },
+                "on": {
+                  "booleanValue": true
+                },
+                "date": {
+                  "stringValue": "19.05"
+                },
+                "conf": {
+                  "booleanValue": true
+                },
+                "sub": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "id": {
+                  "stringValue": "s5"
+                },
+                "now": {
+                  "booleanValue": false
+                },
+                "title": {
+                  "stringValue": "Zafer Bayramımız Kutlu Olsun!"
+                },
+                "img": {
+                  "stringValue": ""
+                },
+                "date": {
+                  "stringValue": "30.08"
+                },
+                "on": {
+                  "booleanValue": true
+                },
+                "conf": {
+                  "booleanValue": true
+                },
+                "sub": {
+                  "stringValue": ""
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "logo": {
+      "stringValue": ""
+    },
+    "nmWe": {
+      "booleanValue": true
+    },
+    "slogan": {
+      "stringValue": ""
+    },
+    "mods": {
+      "arrayValue": {
+        "values": [
+          {
+            "mapValue": {
+              "fields": {
                 "type": {
-                  "stringValue": "weather"
+                  "stringValue": "clock"
+                },
+                "y": {
+                  "integerValue": "12"
+                },
+                "showTitle": {
+                  "booleanValue": false
+                },
+                "title": {
+                  "stringValue": "Tarih ve Saat"
+                },
+                "color": {
+                  "stringValue": "#e6b34a"
+                },
+                "h": {
+                  "integerValue": "92"
+                },
+                "x": {
+                  "integerValue": "1180"
+                },
+                "id": {
+                  "stringValue": "m1"
+                },
+                "data": {
+                  "mapValue": {}
                 },
                 "fs": {
                   "integerValue": "100"
                 },
-                "color": {
-                  "stringValue": "#2bb3a3"
+                "w": {
+                  "integerValue": "400"
                 },
                 "active": {
                   "booleanValue": true
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "w": {
+                  "integerValue": "348"
                 },
-                "h": {
-                  "integerValue": "150"
+                "title": {
+                  "stringValue": "Hava Durumu"
                 },
-                "x": {
-                  "integerValue": "20"
+                "color": {
+                  "stringValue": "#2bb3a3"
                 },
                 "data": {
                   "mapValue": {
                     "fields": {
-                      "t": {
-                        "integerValue": "16"
-                      },
                       "cond": {
                         "stringValue": "cloud"
                       },
@@ -214,23 +526,38 @@
                       "live": {
                         "booleanValue": true
                       },
+                      "t": {
+                        "integerValue": "16"
+                      },
                       "lo": {
                         "integerValue": "9"
                       }
                     }
                   }
                 },
-                "w": {
-                  "integerValue": "348"
-                },
-                "y": {
-                  "integerValue": "124"
+                "type": {
+                  "stringValue": "weather"
                 },
                 "showTitle": {
                   "booleanValue": true
                 },
+                "h": {
+                  "integerValue": "150"
+                },
+                "x": {
+                  "integerValue": "20"
+                },
+                "active": {
+                  "booleanValue": true
+                },
                 "id": {
                   "stringValue": "m2"
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "y": {
+                  "integerValue": "124"
                 }
               }
             }
@@ -238,59 +565,59 @@
           {
             "mapValue": {
               "fields": {
-                "color": {
-                  "stringValue": "#4aa3e8"
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "title": {
-                  "stringValue": "Manşet Haber"
+                "y": {
+                  "integerValue": "124"
                 },
                 "type": {
                   "stringValue": "slides"
                 },
-                "showTitle": {
-                  "booleanValue": false
-                },
                 "x": {
                   "integerValue": "380"
-                },
-                "y": {
-                  "integerValue": "124"
-                },
-                "fixH": {
-                  "booleanValue": true
                 },
                 "h": {
                   "integerValue": "460"
                 },
+                "fixH": {
+                  "booleanValue": true
+                },
+                "id": {
+                  "stringValue": "m3"
+                },
+                "color": {
+                  "stringValue": "#4aa3e8"
+                },
                 "active": {
                   "booleanValue": true
+                },
+                "showTitle": {
+                  "booleanValue": false
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "w": {
+                  "integerValue": "840"
                 },
                 "data": {
                   "mapValue": {
                     "fields": {
-                      "sec": {
-                        "integerValue": "15"
-                      },
                       "imgs": {
                         "arrayValue": {
                           "values": [
                             {
                               "mapValue": {
                                 "fields": {
-                                  "d": {
-                                    "integerValue": "3"
+                                  "name": {
+                                    "stringValue": "3 Aralık engelliler günü"
                                   },
                                   "on": {
                                     "stringValue": "2026-12-02"
                                   },
+                                  "d": {
+                                    "integerValue": "3"
+                                  },
                                   "img": {
                                     "stringValue": "imx5w35d6"
-                                  },
-                                  "name": {
-                                    "stringValue": "3 Aralık engelliler günü"
                                   }
                                 }
                               }
@@ -301,17 +628,17 @@
                                   "on": {
                                     "stringValue": "2026-12-04"
                                   },
+                                  "full": {
+                                    "booleanValue": true
+                                  },
                                   "img": {
                                     "stringValue": "imwymubmu"
-                                  },
-                                  "name": {
-                                    "stringValue": "Hayırlı cumalar"
                                   },
                                   "d": {
                                     "integerValue": "1"
                                   },
-                                  "full": {
-                                    "booleanValue": true
+                                  "name": {
+                                    "stringValue": "Hayırlı cumalar"
                                   }
                                 }
                               }
@@ -319,17 +646,17 @@
                             {
                               "mapValue": {
                                 "fields": {
-                                  "on": {
-                                    "stringValue": "2026-11-24"
-                                  },
-                                  "d": {
-                                    "integerValue": "3"
-                                  },
                                   "name": {
                                     "stringValue": "Öğretmenler günü"
                                   },
                                   "img": {
                                     "stringValue": "imwtrif92"
+                                  },
+                                  "d": {
+                                    "integerValue": "3"
+                                  },
+                                  "on": {
+                                    "stringValue": "2026-11-24"
                                   }
                                 }
                               }
@@ -337,18 +664,18 @@
                             {
                               "mapValue": {
                                 "fields": {
-                                  "name": {
-                                    "stringValue": "Eba şifresi nasıl alınır"
-                                  },
-                                  "on": {
-                                    "stringValue": "2026-12-02"
-                                  },
                                   "full": {
                                     "booleanValue": false
+                                  },
+                                  "name": {
+                                    "stringValue": "Eba şifresi nasıl alınır"
                                   },
                                   "img": {
                                     "stringValue": "imvvaud9a"
                                   },
+                                  "on": {
+                                    "stringValue": "2026-12-02"
+                                  },
                                   "d": {
                                     "integerValue": "30"
                                   }
@@ -358,20 +685,20 @@
                             {
                               "mapValue": {
                                 "fields": {
-                                  "name": {
-                                    "stringValue": "Eba yenilendi"
+                                  "full": {
+                                    "booleanValue": false
                                   },
                                   "on": {
                                     "stringValue": "2026-12-02"
                                   },
-                                  "full": {
-                                    "booleanValue": false
+                                  "d": {
+                                    "integerValue": "30"
+                                  },
+                                  "name": {
+                                    "stringValue": "Eba yenilendi"
                                   },
                                   "img": {
                                     "stringValue": "imvuv8ii6"
-                                  },
-                                  "d": {
-                                    "integerValue": "30"
                                   }
                                 }
                               }
@@ -382,17 +709,17 @@
                                   "img": {
                                     "stringValue": "imvu01zdd"
                                   },
-                                  "d": {
-                                    "integerValue": "0"
-                                  },
-                                  "name": {
-                                    "stringValue": "Hoşgeldiniz"
-                                  },
                                   "full": {
                                     "booleanValue": false
                                   },
                                   "on": {
                                     "stringValue": "2026-10-29"
+                                  },
+                                  "d": {
+                                    "integerValue": "0"
+                                  },
+                                  "name": {
+                                    "stringValue": "Hoşgeldiniz"
                                   }
                                 }
                               }
@@ -400,20 +727,20 @@
                           ]
                         }
                       },
-                      "fill": {
-                        "booleanValue": true
+                      "sec": {
+                        "integerValue": "15"
                       },
                       "trans": {
                         "stringValue": "sl"
+                      },
+                      "fill": {
+                        "booleanValue": true
                       }
                     }
                   }
                 },
-                "w": {
-                  "integerValue": "840"
-                },
-                "id": {
-                  "stringValue": "m3"
+                "title": {
+                  "stringValue": "Manşet Haber"
                 }
               }
             }
@@ -421,42 +748,39 @@
           {
             "mapValue": {
               "fields": {
-                "h": {
-                  "integerValue": "186"
+                "showTitle": {
+                  "booleanValue": true
+                },
+                "y": {
+                  "integerValue": "344"
                 },
                 "active": {
                   "booleanValue": true
                 },
+                "x": {
+                  "integerValue": "1232"
+                },
+                "type": {
+                  "stringValue": "duty"
+                },
+                "h": {
+                  "integerValue": "186"
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
                 "id": {
                   "stringValue": "m5"
+                },
+                "w": {
+                  "integerValue": "348"
                 },
                 "data": {
                   "mapValue": {
                     "fields": {
-                      "places": {
-                        "stringValue": "Bahçe\nBina"
-                      },
-                      "header": {
-                        "booleanValue": false
-                      },
-                      "rot": {
-                        "stringValue": "2026-11-16"
-                      },
                       "g": {
                         "mapValue": {
                           "fields": {
-                            "1": {
-                              "mapValue": {
-                                "fields": {
-                                  "1": {
-                                    "stringValue": "Mesut KARAKAŞ"
-                                  },
-                                  "0": {
-                                    "stringValue": "Nilgün ŞAHİN"
-                                  }
-                                }
-                              }
-                            },
                             "0": {
                               "mapValue": {
                                 "fields": {
@@ -484,11 +808,11 @@
                             "2": {
                               "mapValue": {
                                 "fields": {
-                                  "0": {
-                                    "stringValue": "Uğur GÜNGÖR"
-                                  },
                                   "1": {
                                     "stringValue": "Hakan ÖZDEMİR"
+                                  },
+                                  "0": {
+                                    "stringValue": "Uğur GÜNGÖR"
                                   }
                                 }
                               }
@@ -496,11 +820,23 @@
                             "4": {
                               "mapValue": {
                                 "fields": {
-                                  "0": {
-                                    "stringValue": "Şengül ALTUNBAY"
-                                  },
                                   "1": {
                                     "stringValue": "Büşra ONAY"
+                                  },
+                                  "0": {
+                                    "stringValue": "Şengül ALTUNBAY"
+                                  }
+                                }
+                              }
+                            },
+                            "1": {
+                              "mapValue": {
+                                "fields": {
+                                  "1": {
+                                    "stringValue": "Mesut KARAKAŞ"
+                                  },
+                                  "0": {
+                                    "stringValue": "Nilgün ŞAHİN"
                                   }
                                 }
                               }
@@ -508,32 +844,23 @@
                           }
                         }
                       },
+                      "header": {
+                        "booleanValue": false
+                      },
+                      "rot": {
+                        "stringValue": "2026-11-16"
+                      },
+                      "places": {
+                        "stringValue": "Bahçe\nBina"
+                      },
                       "speed": {
                         "integerValue": "0"
                       }
                     }
                   }
                 },
-                "showTitle": {
-                  "booleanValue": true
-                },
-                "w": {
-                  "integerValue": "348"
-                },
-                "y": {
-                  "integerValue": "344"
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "type": {
-                  "stringValue": "duty"
-                },
                 "title": {
                   "stringValue": "Nöbetçi Öğretmenler"
-                },
-                "x": {
-                  "integerValue": "1232"
                 },
                 "color": {
                   "stringValue": "#4aa3e8"
@@ -544,23 +871,20 @@
           {
             "mapValue": {
               "fields": {
-                "x": {
-                  "integerValue": "20"
-                },
-                "id": {
-                  "stringValue": "m6"
-                },
-                "showTitle": {
-                  "booleanValue": true
-                },
                 "y": {
                   "integerValue": "286"
                 },
-                "title": {
-                  "stringValue": "Belirli Gün ve Haftalar"
+                "type": {
+                  "stringValue": "days"
                 },
-                "w": {
-                  "integerValue": "348"
+                "active": {
+                  "booleanValue": true
+                },
+                "h": {
+                  "integerValue": "170"
+                },
+                "x": {
+                  "integerValue": "20"
                 },
                 "data": {
                   "mapValue": {
@@ -571,20 +895,23 @@
                     }
                   }
                 },
-                "color": {
-                  "stringValue": "#2bb3a3"
-                },
-                "type": {
-                  "stringValue": "days"
-                },
-                "active": {
-                  "booleanValue": true
-                },
                 "fs": {
                   "integerValue": "100"
                 },
-                "h": {
-                  "integerValue": "170"
+                "id": {
+                  "stringValue": "m6"
+                },
+                "title": {
+                  "stringValue": "Belirli Gün ve Haftalar"
+                },
+                "color": {
+                  "stringValue": "#2bb3a3"
+                },
+                "showTitle": {
+                  "booleanValue": true
+                },
+                "w": {
+                  "integerValue": "348"
                 }
               }
             }
@@ -592,20 +919,29 @@
           {
             "mapValue": {
               "fields": {
-                "fs": {
-                  "integerValue": "100"
+                "y": {
+                  "integerValue": "722"
                 },
                 "h": {
                   "integerValue": "110"
                 },
-                "showTitle": {
-                  "booleanValue": true
+                "x": {
+                  "integerValue": "20"
                 },
                 "type": {
                   "stringValue": "bday"
                 },
-                "color": {
-                  "stringValue": "#9a86f2"
+                "showTitle": {
+                  "booleanValue": true
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "active": {
+                  "booleanValue": false
+                },
+                "id": {
+                  "stringValue": "m7"
                 },
                 "data": {
                   "mapValue": {
@@ -616,23 +952,14 @@
                     }
                   }
                 },
-                "active": {
-                  "booleanValue": false
-                },
-                "w": {
-                  "integerValue": "360"
-                },
-                "y": {
-                  "integerValue": "722"
+                "color": {
+                  "stringValue": "#9a86f2"
                 },
                 "title": {
                   "stringValue": "Doğum Günün Kutlu Olsun"
                 },
-                "id": {
-                  "stringValue": "m7"
-                },
-                "x": {
-                  "integerValue": "20"
+                "w": {
+                  "integerValue": "360"
                 }
               }
             }
@@ -640,11 +967,23 @@
           {
             "mapValue": {
               "fields": {
+                "w": {
+                  "integerValue": "360"
+                },
+                "title": {
+                  "stringValue": "Lgs"
+                },
+                "color": {
+                  "stringValue": "#e6b34a"
+                },
                 "id": {
                   "stringValue": "m9"
                 },
-                "y": {
-                  "integerValue": "658"
+                "fs": {
+                  "integerValue": "100"
+                },
+                "active": {
+                  "booleanValue": false
                 },
                 "data": {
                   "mapValue": {
@@ -658,12 +997,6 @@
                     }
                   }
                 },
-                "w": {
-                  "integerValue": "360"
-                },
-                "active": {
-                  "booleanValue": false
-                },
                 "x": {
                   "integerValue": "20"
                 },
@@ -673,17 +1006,11 @@
                 "h": {
                   "integerValue": "174"
                 },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "color": {
-                  "stringValue": "#e6b34a"
-                },
-                "title": {
-                  "stringValue": "Lgs"
-                },
                 "type": {
                   "stringValue": "cnt"
+                },
+                "y": {
+                  "integerValue": "658"
                 }
               }
             }
@@ -691,8 +1018,8 @@
           {
             "mapValue": {
               "fields": {
-                "type": {
-                  "stringValue": "cd"
+                "w": {
+                  "integerValue": "360"
                 },
                 "title": {
                   "stringValue": "Geri Sayım"
@@ -700,20 +1027,8 @@
                 "color": {
                   "stringValue": "#e6b34a"
                 },
-                "fs": {
-                  "integerValue": "80"
-                },
                 "showTitle": {
                   "booleanValue": true
-                },
-                "h": {
-                  "integerValue": "160"
-                },
-                "x": {
-                  "integerValue": "20"
-                },
-                "y": {
-                  "integerValue": "486"
                 },
                 "data": {
                   "mapValue": {
@@ -724,14 +1039,26 @@
                     }
                   }
                 },
-                "active": {
-                  "booleanValue": false
+                "h": {
+                  "integerValue": "160"
                 },
-                "w": {
-                  "integerValue": "360"
+                "x": {
+                  "integerValue": "20"
+                },
+                "type": {
+                  "stringValue": "cd"
                 },
                 "id": {
                   "stringValue": "m10"
+                },
+                "fs": {
+                  "integerValue": "80"
+                },
+                "active": {
+                  "booleanValue": false
+                },
+                "y": {
+                  "integerValue": "486"
                 }
               }
             }
@@ -739,38 +1066,8 @@
           {
             "mapValue": {
               "fields": {
-                "id": {
-                  "stringValue": "m8"
-                },
-                "y": {
-                  "integerValue": "542"
-                },
                 "w": {
                   "integerValue": "348"
-                },
-                "showTitle": {
-                  "booleanValue": true
-                },
-                "type": {
-                  "stringValue": "bell"
-                },
-                "x": {
-                  "integerValue": "1232"
-                },
-                "title": {
-                  "stringValue": "Zile Ne Kadar Kaldı?"
-                },
-                "active": {
-                  "booleanValue": true
-                },
-                "color": {
-                  "stringValue": "#ef6f61"
-                },
-                "h": {
-                  "integerValue": "150"
-                },
-                "fs": {
-                  "integerValue": "100"
                 },
                 "data": {
                   "mapValue": {
@@ -780,6 +1077,36 @@
                       }
                     }
                   }
+                },
+                "showTitle": {
+                  "booleanValue": true
+                },
+                "type": {
+                  "stringValue": "bell"
+                },
+                "h": {
+                  "integerValue": "150"
+                },
+                "active": {
+                  "booleanValue": true
+                },
+                "x": {
+                  "integerValue": "1232"
+                },
+                "title": {
+                  "stringValue": "Zile Ne Kadar Kaldı?"
+                },
+                "color": {
+                  "stringValue": "#ef6f61"
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "y": {
+                  "integerValue": "542"
+                },
+                "id": {
+                  "stringValue": "m8"
                 }
               }
             }
@@ -787,53 +1114,53 @@
           {
             "mapValue": {
               "fields": {
+                "type": {
+                  "stringValue": "pray"
+                },
+                "title": {
+                  "stringValue": "Namaz Vakitleri"
+                },
+                "color": {
+                  "stringValue": "#2bb3a3"
+                },
+                "w": {
+                  "integerValue": "348"
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "showTitle": {
+                  "booleanValue": true
+                },
+                "active": {
+                  "booleanValue": true
+                },
+                "id": {
+                  "stringValue": "m11"
+                },
+                "y": {
+                  "integerValue": "704"
+                },
+                "x": {
+                  "integerValue": "1232"
+                },
+                "h": {
+                  "integerValue": "138"
+                },
                 "data": {
                   "mapValue": {
                     "fields": {
                       "lon": {
                         "stringValue": "31.416"
                       },
-                      "adj": {
-                        "stringValue": "0,0,5,4,7,0"
-                      },
                       "lat": {
                         "stringValue": "38.356"
+                      },
+                      "adj": {
+                        "stringValue": "0,0,5,4,7,0"
                       }
                     }
                   }
-                },
-                "h": {
-                  "integerValue": "138"
-                },
-                "id": {
-                  "stringValue": "m11"
-                },
-                "color": {
-                  "stringValue": "#2bb3a3"
-                },
-                "title": {
-                  "stringValue": "Namaz Vakitleri"
-                },
-                "active": {
-                  "booleanValue": true
-                },
-                "y": {
-                  "integerValue": "704"
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "w": {
-                  "integerValue": "348"
-                },
-                "showTitle": {
-                  "booleanValue": true
-                },
-                "x": {
-                  "integerValue": "1232"
-                },
-                "type": {
-                  "stringValue": "pray"
                 }
               }
             }
@@ -841,36 +1168,6 @@
           {
             "mapValue": {
               "fields": {
-                "title": {
-                  "stringValue": "Günün Sözü"
-                },
-                "h": {
-                  "integerValue": "208"
-                },
-                "color": {
-                  "stringValue": "#9a86f2"
-                },
-                "type": {
-                  "stringValue": "quote"
-                },
-                "id": {
-                  "stringValue": "m12"
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "w": {
-                  "integerValue": "348"
-                },
-                "y": {
-                  "integerValue": "124"
-                },
-                "active": {
-                  "booleanValue": true
-                },
-                "x": {
-                  "integerValue": "1232"
-                },
                 "data": {
                   "mapValue": {
                     "fields": {
@@ -886,14 +1183,14 @@
                           }
                         }
                       },
-                      "mode": {
-                        "stringValue": "ayet"
-                      },
                       "rows": {
                         "stringValue": "Dünyada her şey için, maddiyat için, maneviyat için, muvaffakiyet için en hakiki mürşit ilimdir, fendir.|M. Kemal Atatürk\nÖğretmenler! Yeni nesil sizin eseriniz olacaktır.|M. Kemal Atatürk\nEğitimdir ki bir milleti ya özgür, bağımsız, şanlı, yüksek bir toplum halinde yaşatır; ya da milleti esarete ve sefalete terk eder.|M. Kemal Atatürk\nBilim ve fen nerede ise oradan alacağız ve her millet ferdinin kafasına koyacağız.|M. Kemal Atatürk\nÖğrenip de zamanı geldikçe uygulamak ne büyük mutluluktur!|Konfüçyüs\nİlim ilim bilmektir, ilim kendin bilmektir.|Yunus Emre\nHiç bilenlerle bilmeyenler bir olur mu?|Zümer Suresi, 9\nRabbim, ilmimi artır.|Tâhâ Suresi, 114\nYaratan Rabbinin adıyla oku!|Alak Suresi, 1\nSizin en hayırlınız, Kur'an'ı öğrenen ve öğretendir.|Hz. Muhammed (s.a.v.)\nKim ilim öğrenmek için bir yola girerse, Allah ona cennetin yolunu kolaylaştırır.|Hz. Muhammed (s.a.v.)\nEğitim, dünyayı değiştirmek için kullanabileceğiniz en güçlü silahtır.|Nelson Mandela\nBir çocuk, bir öğretmen, bir kitap ve bir kalem dünyayı değiştirebilir.|Malala Yousafzai\nÖnemli olan sorgulamayı bırakmamaktır.|Albert Einstein\nBir bahçen ve bir kütüphanen varsa, ihtiyacın olan her şeye sahipsin.|Cicero\nBin millik yolculuk tek bir adımla başlar.|Lao Tzu\nBilgi güçtür.|Francis Bacon\nDahi, yüzde bir ilham, yüzde doksan dokuz terdir.|Thomas Edison\nDamlaya damlaya göl olur.|Atasözü\nAğaç yaşken eğilir.|Atasözü\nBugünün işini yarına bırakma.|Atasözü\nHer kitap yeni bir dünyaya açılan kapıdır.\nHata yapmak öğrenmenin bir parçasıdır; önemli olan yeniden denemektir.\nBaşarı, her gün tekrarlanan küçük çabaların toplamıdır.\nMerak et, sor, araştır; öğrenmenin anahtarı sorudur.\nBugün öğrendiğin her yeni bilgi, yarının cesaretidir.\nHayalin kadar çalış, çalıştığın kadar ulaşırsın.\nVazgeçmeyenler, kazananlardır.\nÖğrenmenin yaşı yoktur; her gün yeni bir başlangıçtır.\nDüşmek başarısızlık değildir; kalkmamak başarısızlıktır.\nKitap okuyan, bin hayat yaşar.\nZor olan başlamaktır; gerisi gelir.\nSabır ve çalışkanlık, en büyük yetenektir.\nÖğrendiğini paylaştıkça bilgin çoğalır.\nSaygı, sevgi ve çalışkanlık; başarının üç anahtarıdır.\nKendine inan; yarının başarısı bugünkü emeğindedir.\nDürüstlük, insanın en değerli sermayesidir.\nBugün yapabileceğinin en iyisini yap; yarın daha iyisini yaparsın.\nİyi bir arkadaş, iyi bir kitap gibidir: seni geliştirir.\nBirlikte çalışmak, tek başına çalışmaktan daha ileri götürür.\nPlanlı çalışan, yorulmadan ilerler.\nKüçük adımlar, büyük başarıların habercisidir.\nDinlemek, öğrenmenin yarısıdır.\nZamanı iyi kullanan, hayatı iyi kullanır.\nBir öğretmen, bir ömür boyu iz bırakır.\nHedefi olan, yolunu bulur.\nBaşarı tesadüf değil; emek ve istikrarın sonucudur.\nGüzel ahlak, ilmin tacıdır.\nGülümse; güzel bir gün, güzel bir başlangıçla başlar.\nBugün yeni bir sayfa; onu en güzel şekilde yaz.\nEn hakiki mürşit ilimdir, fendir.|M. Kemal Atatürk\nİlim ve fen nerede ise oradan bulup alacağız ve her millet ferdinin kafasına koyacağız.|M. Kemal Atatürk\nYurtta sulh, cihanda sulh.|M. Kemal Atatürk\nEmek olmadan yemek olmaz.|Atasözü\nSabreden derviş muradına ermiş.|Atasözü\nBirlikten kuvvet doğar.|Atasözü\nNe ekersen onu biçersin.|Atasözü\nAcele işe şeytan karışır.|Atasözü\nSöz gümüşse sükût altındır.|Atasözü\nZararın neresinden dönülürse kârdır.|Atasözü\nGülü seven dikenine katlanır.|Atasözü\nBir elin nesi var, iki elin sesi var.|Atasözü\nAk akçe kara gün içindir.|Atasözü\nSakla samanı, gelir zamanı.|Atasözü\nTatlı dil yılanı deliğinden çıkarır.|Atasözü\nKomşu komşunun külüne muhtaçtır.|Atasözü\nİyilik eden iyilik bulur.|Atasözü\nSabır acıdır, meyvesi tatlıdır.|Atasözü\nBaşlamak işin yarısıdır.|Atasözü\nBilmemek ayıp değil, öğrenmemek ayıptır.|Atasözü\nEl eli yıkar, iki el yüzü yıkar.|Atasözü\nSöz uçar, yazı kalır.|Atasözü\nAkıl akıldan üstündür.|Atasözü\nAyağını yorganına göre uzat.|Atasözü\nRüzgâr eken fırtına biçer.|Atasözü\nDoğruluk, her kapıyı açan anahtardır.\nSöz verdiysen tutmak, güvenin ilk adımıdır.\nOkumak, kendini yeniden keşfetmektir.\nHer gün bir şey öğrenen, hiç yaşlanmaz.\nÇalışkan öğrenci, bugün yorulur; yarın gülümser.\nBir hatayı kabul etmek, büyümenin başlangıcıdır.\nÖdevini zamanında yapmak, kendine saygıdır.\nSabırla öğrenen, sağlam öğrenir.\nArkadaşına yardım etmek, bilginin en güzel paylaşımıdır.\nZorluklar, güçlenmen için birer basamaktır.\nSoru sormaktan çekinme; bilmek isteyen cesur olandır.\nKendine güvenen, öğrenmeye açık olandır.\nBugünkü emeğin, yarınki gururundur.\nDoğru olmak, her zaman kazandırır.\nYalan bir an kurtarır, doğruluk ömür boyu.\nBir kitabı bitirmek, bir dağ aşmak gibidir.\nNazik bir söz, kapalı kapıları açar.\nDüzenli çalışmak, yeteneği aşar.\nÖğretmenine saygı, ilme saygıdır.\nBaşkalarının başarısına sevinmek, olgunluğun işaretidir.\nHer sabah bir hedefle uyan.\nÇalışmak, hayalleri gerçeğe çeviren köprüdür.\nSınıf, birlikte öğrenmenin ve paylaşmanın evidir.\nEmeğin karşılığı, çabanın sonunda gelir.\nHer yeni gün, yeni bir şey öğrenme fırsatıdır.\nDisiplin, hedefle başarı arasındaki köprüdür.\nDoğru bildiğini yap, geri kalanı zaman gösterir.\nBilgi paylaşıldıkça değer kazanır.\nBaşarıya giden yolda her hata bir öğretmendir.\nDüşün, araştır, sorgula; sonra karar ver.\nGüzel davranış, en güzel süstür.\nDürüst olmak, kimse görmese de doğruyu yapmaktır.\nÖğrenmek bir yolculuktur; varış değil, yol güzeldir.\nOkumak, bir insanı hem bilgili hem alçakgönüllü yapar.\nBaşkasına öğretmek, en iyi öğrenme yoludur."
                       },
                       "rows2": {
                         "stringValue": "Yaratan Rabbinin adıyla oku!|Alak Suresi, 1\nSizin en hayırlınız, Kur'an'ı öğrenen ve öğretendir.|Hz. Muhammed (s.a.v.) – Buhârî\nOku! Rabbin sonsuz kerem sahibidir. O, kalemle yazmayı öğretendir. İnsana bilmediğini öğretendir.|Alak Suresi, 3-5\nKim ilim öğrenmek için bir yola girerse, Allah ona cennetin yolunu kolaylaştırır.|Hz. Muhammed (s.a.v.) – Müslim\n\"Rabbim! İlmimi artır\" de.|Tâhâ Suresi, 114\nAmeller niyetlere göredir.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nDe ki: \"Hiç bilenlerle bilmeyenler bir olur mu?\"|Zümer Suresi, 9\nDoğruluğu kendinize ilke edinin. Çünkü doğruluk iyiliğe, iyilik de cennete götürür.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah, sizden iman edenlerin ve kendilerine ilim verilenlerin derecelerini yükseltir.|Mücâdele Suresi, 11\nMüslüman, elinden ve dilinden diğer Müslümanların güvende olduğu kimsedir.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nKulları arasında Allah'tan ancak âlimler korkar.|Fâtır Suresi, 28\nHiçbiriniz, kendisi için istediğini kardeşi için de istemedikçe iman etmiş olmaz.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nHikmeti dilediğine verir. Kime hikmet verilmişse, ona çok hayır verilmiştir.|Bakara Suresi, 269\nKolaylaştırın, zorlaştırmayın; müjdeleyin, nefret ettirmeyin.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nRahmân, Kur'an'ı öğretti. İnsanı yarattı. Ona beyanı öğretti.|Rahmân Suresi, 1-4\nGüzel söz sadakadır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nŞüphesiz sen büyük bir ahlâk üzerindesin.|Kalem Suresi, 4\nAllah'a ve ahiret gününe inanan kimse ya hayır söylesin ya da sussun.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah kimseye gücünün yeteceğinden fazlasını yüklemez.|Bakara Suresi, 286\nSana fayda verecek şeye sarıl, Allah'tan yardım dile ve acze düşme.|Hz. Muhammed (s.a.v.) – Müslim\nElbette zorlukla beraber bir kolaylık vardır.|İnşirâh Suresi, 5-6\nAllah sizin suretlerinize ve mallarınıza değil, kalplerinize ve amellerinize bakar.|Hz. Muhammed (s.a.v.) – Müslim\nİnsan için kendi çalışmasından başka bir şey yoktur.|Necm Suresi, 39\nDin, nasihattir.|Hz. Muhammed (s.a.v.) – Müslim\nKim zerre kadar hayır işlerse onu görür.|Zilzâl Suresi, 7\nAsıl güçlü kişi, güreşte rakibini yenen değil, öfke anında kendine hâkim olandır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nBir toplum kendi durumunu değiştirmedikçe Allah da onların durumunu değiştirmez.|Ra'd Suresi, 11\nKim bir hayra vesile olursa, o hayrı yapan gibi sevap alır.|Hz. Muhammed (s.a.v.) – Müslim\nAsra yemin olsun ki insan gerçekten ziyandadır. Ancak iman edip salih ameller işleyenler, birbirlerine hakkı ve sabrı tavsiye edenler müstesnadır.|Asr Suresi, 1-3\nİnsan ölünce ameli kesilir; ancak üç şey hariç: sürekli sadaka, kendisinden faydalanılan ilim ve kendisine dua eden hayırlı evlat.|Hz. Muhammed (s.a.v.) – Müslim\nAllah'tan bir rahmet sayesinde onlara yumuşak davrandın. Eğer kaba ve katı yürekli olsaydın, çevrenden dağılıp giderlerdi.|Âl-i İmrân Suresi, 159\nMerhamet etmeyene merhamet edilmez.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah adaleti, iyiliği ve akrabaya yardım etmeyi emreder.|Nahl Suresi, 90\nHaya imandandır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAdaletli olun; bu, takvaya daha yakındır.|Mâide Suresi, 8\nMümin, mümine karşı, parçaları birbirini destekleyen bir bina gibidir.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nİyilik ve takva üzerinde yardımlaşın; günah ve düşmanlık üzerinde yardımlaşmayın.|Mâide Suresi, 2\nİki nimet vardır ki insanların çoğu bunlarda aldanmıştır: sağlık ve boş vakit.|Hz. Muhammed (s.a.v.) – Buhârî\nAllah katında en değerli olanınız, takvaca en ileri olanınızdır.|Hucurât Suresi, 13\nDünyada bir garip, hatta bir yolcu gibi ol.|Hz. Muhammed (s.a.v.) – Buhârî\nMüminler ancak kardeştirler.|Hucurât Suresi, 10\nHiçbir iyiliği küçük görme; kardeşini güler yüzle karşılaman bile bir iyiliktir.|Hz. Muhammed (s.a.v.) – Müslim\nAllah, size emanetleri ehline vermenizi emreder.|Nisâ Suresi, 58\nYarım hurma ile de olsa kendinizi ateşten koruyun. Onu da bulamayan, güzel bir sözle korunsun.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nHakkında bilgi sahibi olmadığın şeyin peşine düşme.|İsrâ Suresi, 36\nKalbinde zerre kadar kibir bulunan kimse cennete giremez.|Hz. Muhammed (s.a.v.) – Müslim\nRabbin, yalnızca kendisine ibadet etmenizi ve anne babaya iyilik etmenizi emretti.|İsrâ Suresi, 23\nBirbirinize haset etmeyin, buğzetmeyin, sırt çevirmeyin. Ey Allah'ın kulları, kardeş olun.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nİnsanlardan yüz çevirme, yeryüzünde böbürlenerek yürüme.|Lokmân Suresi, 18\nZandan sakının; çünkü zan sözlerin en yalanıdır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nRahmân'ın kulları, yeryüzünde alçakgönüllülükle yürürler. Cahiller kendilerine laf attığında \"selam\" derler.|Furkân Suresi, 63\nBir Müslüman bir ağaç diker veya ekin eker de ondan insan, kuş ya da hayvan yerse, bu onun için sadaka olur.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nİyilikle kötülük bir olmaz. Sen kötülüğü en güzel olan davranışla sav.|Fussilet Suresi, 34\nAllah'a en sevimli amel, az da olsa devamlı olanıdır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nSabredenlerin mükâfatı hesapsız ödenir.|Zümer Suresi, 10\nHiç kimse, elinin emeğinden daha hayırlı bir yemek yememiştir.|Hz. Muhammed (s.a.v.) – Buhârî\nOnlar öfkelerini yutanlar ve insanları affedenlerdir. Allah iyilik edenleri sever.|Âl-i İmrân Suresi, 134\nVeren el, alan elden daha hayırlıdır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nSabır ve namazla yardım dileyin.|Bakara Suresi, 153\nKim sabretmeye çalışırsa Allah ona sabır verir. Hiç kimseye sabırdan daha hayırlı ve daha geniş bir nimet verilmemiştir.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nİyilik yapın. Şüphesiz Allah iyilik yapanları sever.|Bakara Suresi, 195\nZenginlik, mal çokluğu değil, gönül zenginliğidir.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nKim bir insanı yaşatırsa, bütün insanları yaşatmış gibi olur.|Mâide Suresi, 32\nKim bir Müslümanın ayıbını örterse, Allah da dünyada ve ahirette onun ayıbını örter.|Hz. Muhammed (s.a.v.) – Müslim\nOnlar boş şeylerden yüz çevirirler.|Mü'minûn Suresi, 3\nTemizlik imanın yarısıdır.|Hz. Muhammed (s.a.v.) – Müslim\nDe ki: \"Çalışın! Allah, Resulü ve müminler yaptığınız işi görecektir.\"|Tevbe Suresi, 105\nİyilik, güzel ahlâktır.|Hz. Muhammed (s.a.v.) – Müslim\nNamaz kılınınca yeryüzüne dağılın ve Allah'ın lütfundan nasibinizi arayın.|Cuma Suresi, 10\nHepiniz çobansınız ve hepiniz, sorumluluğunuz altındakilerden sorumlusunuz.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nO, hanginizin daha güzel davranacağını denemek için ölümü ve hayatı yaratandır.|Mülk Suresi, 2\nBizi aldatan bizden değildir.|Hz. Muhammed (s.a.v.) – Müslim\nYapmayacağınız şeyi niçin söylüyorsunuz?|Saf Suresi, 2\nMünafığın alameti üçtür: Konuşunca yalan söyler, söz verince sözünden döner, kendisine güvenilince ihanet eder.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah'tan korkun ve doğru söz söyleyin.|Ahzâb Suresi, 70\nMümin, aynı delikten iki defa ısırılmaz.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nEy iman edenler! Allah'tan korkun ve doğrularla beraber olun.|Tevbe Suresi, 119\nAkrabalık bağını koparan kimse cennete giremez.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nRabbinin yoluna hikmetle ve güzel öğütle çağır.|Nahl Suresi, 125\nBirbirinizi sevmedikçe iman etmiş olamazsınız. Aranızda selamı yayın.|Hz. Muhammed (s.a.v.) – Müslim\nBizim uğrumuzda çaba gösterenleri, elbette yollarımıza ileteceğiz.|Ankebût Suresi, 69\nKim doğru yola davet ederse, kendisine uyanların sevabı kadar sevap alır.|Hz. Muhammed (s.a.v.) – Müslim\nAllah'ın rahmetinden ümit kesmeyin.|Zümer Suresi, 53\nAllah kimin için hayır dilerse, onu dinde derin anlayış sahibi kılar.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah sizi annelerinizin karnından hiçbir şey bilmez halde çıkardı; size kulak, göz ve gönüller verdi.|Nahl Suresi, 78\nAllah ilmi, insanların kalbinden bir çırpıda çekip almaz; âlimleri alarak ilmi kaldırır.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nKalpler ancak Allah'ı anmakla huzur bulur.|Ra'd Suresi, 28\nAncak iki kişiye imrenilir: Allah'ın kendisine mal verdiği ve onu hak yolunda harcayan ile Allah'ın kendisine hikmet verdiği ve onunla hükmedip onu öğreten kimse.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nKullarıma söyle: Sözün en güzelini söylesinler.|İsrâ Suresi, 53\nBenden bir âyet de olsa tebliğ edin.|Hz. Muhammed (s.a.v.) – Buhârî\nSen yine de öğüt ver; çünkü öğüt müminlere fayda verir.|Zâriyât Suresi, 55\nMüslüman, Müslümanın kardeşidir; ona zulmetmez, onu yardımsız bırakmaz.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nEy iman edenler! Allah'tan korkun; herkes yarın için ne hazırladığına baksın.|Haşr Suresi, 18\nBir adam Peygamberimizden vasiyet istedi; \"Öfkelenme\" buyurdu ve bunu birkaç kez tekrarladı.|Hz. Muhammed (s.a.v.) – Buhârî\nYeryüzünde böbürlenerek yürüme.|İsrâ Suresi, 37\nAllah'a ve ahiret gününe inanan kimse komşusuna eziyet etmesin.|Hz. Muhammed (s.a.v.) – Buhârî, Müslim\nAllah sabredenlerle beraberdir.|Enfâl Suresi, 46\nAllah, güçlüğün ardından bir kolaylık verecektir.|Talâk Suresi, 7\nİnsanlara güzel söz söyleyin.|Bakara Suresi, 83\nGüzel bir söz ve bağışlama, arkasından eziyet gelen sadakadan daha hayırlıdır.|Bakara Suresi, 263"
+                      },
+                      "mode": {
+                        "stringValue": "ayet"
                       },
                       "pin": {
                         "integerValue": "0"
@@ -903,6 +1200,36 @@
                 },
                 "showTitle": {
                   "booleanValue": true
+                },
+                "w": {
+                  "integerValue": "348"
+                },
+                "id": {
+                  "stringValue": "m12"
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "title": {
+                  "stringValue": "Günün Sözü"
+                },
+                "color": {
+                  "stringValue": "#9a86f2"
+                },
+                "active": {
+                  "booleanValue": true
+                },
+                "type": {
+                  "stringValue": "quote"
+                },
+                "y": {
+                  "integerValue": "124"
+                },
+                "h": {
+                  "integerValue": "208"
+                },
+                "x": {
+                  "integerValue": "1232"
                 }
               }
             }
@@ -910,332 +1237,83 @@
           {
             "mapValue": {
               "fields": {
-                "showTitle": {
-                  "booleanValue": true
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "type": {
-                  "stringValue": "schedule"
+                "x": {
+                  "integerValue": "380"
                 },
                 "h": {
                   "integerValue": "236"
                 },
+                "color": {
+                  "stringValue": "#0f9b8e"
+                },
+                "title": {
+                  "stringValue": "Ders Programı"
+                },
+                "y": {
+                  "integerValue": "596"
+                },
                 "data": {
                   "mapValue": {
                     "fields": {
-                      "lessons": {
+                      "classes": {
                         "arrayValue": {
                           "values": [
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Türk"
-                                  },
-                                  "n": {
-                                    "stringValue": "Türkçe"
-                                  }
-                                }
-                              }
+                              "stringValue": "5/A"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Matematik"
-                                  },
-                                  "k": {
-                                    "stringValue": "Mat"
-                                  }
-                                }
-                              }
+                              "stringValue": "5/B"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Fen"
-                                  },
-                                  "n": {
-                                    "stringValue": "Fen Bilimleri"
-                                  }
-                                }
-                              }
+                              "stringValue": "6/A"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Sos"
-                                  },
-                                  "n": {
-                                    "stringValue": "Sosyal Bilgiler"
-                                  }
-                                }
-                              }
+                              "stringValue": "6/B"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "İnk"
-                                  },
-                                  "n": {
-                                    "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
-                                  }
-                                }
-                              }
+                              "stringValue": "7/A"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "İngilizce"
-                                  },
-                                  "k": {
-                                    "stringValue": "İng"
-                                  }
-                                }
-                              }
+                              "stringValue": "7/B"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "DKAB"
-                                  },
-                                  "n": {
-                                    "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                  }
-                                }
-                              }
+                              "stringValue": "8/A"
                             },
                             {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Kur'an-ı Kerim"
-                                  },
-                                  "k": {
-                                    "stringValue": "Kur"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Arp"
-                                  },
-                                  "n": {
-                                    "stringValue": "Arapça"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Peygamberimizin Hayatı"
-                                  },
-                                  "k": {
-                                    "stringValue": "Peyg"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "TDB"
-                                  },
-                                  "n": {
-                                    "stringValue": "Temel Dini Bilgiler"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Gör"
-                                  },
-                                  "n": {
-                                    "stringValue": "Görsel Sanatlar"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Müz"
-                                  },
-                                  "n": {
-                                    "stringValue": "Müzik"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Bed"
-                                  },
-                                  "n": {
-                                    "stringValue": "Beden Eğitimi ve Spor"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Bilişim Teknolojileri ve Yazılım"
-                                  },
-                                  "k": {
-                                    "stringValue": "Biliş"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "T&T"
-                                  },
-                                  "n": {
-                                    "stringValue": "Teknoloji ve Tasarım"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Rehberlik ve Kariyer Planlama"
-                                  },
-                                  "k": {
-                                    "stringValue": "Reh"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Seç"
-                                  },
-                                  "n": {
-                                    "stringValue": "Seçmeli Ders"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "k": {
-                                    "stringValue": "Görgü"
-                                  },
-                                  "n": {
-                                    "stringValue": "Görgü Kuralları ve Nezaket"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "mapValue": {
-                                "fields": {
-                                  "n": {
-                                    "stringValue": "Çevre Eğitimi ve İklim"
-                                  },
-                                  "k": {
-                                    "stringValue": "Çevre"
-                                  }
-                                }
-                              }
+                              "stringValue": "8/B"
                             }
                           ]
                         }
                       },
-                      "n": {
-                        "integerValue": "8"
-                      },
-                      "speed": {
-                        "integerValue": "1"
-                      },
                       "prog": {
                         "mapValue": {
                           "fields": {
-                            "5/B": {
+                            "6/A": {
                               "mapValue": {
                                 "fields": {
                                   "1": {
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "Beden Eğitimi ve Spor"
+                                          "stringValue": "Fen Bilimleri"
                                         },
                                         {
-                                          "stringValue": "Beden Eğitimi ve Spor"
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
                                         },
                                         {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
+                                          "stringValue": "Kur'an-ı Kerim"
                                         },
                                         {
                                           "stringValue": "Matematik"
                                         },
                                         {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "0": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
                                         },
                                         {
                                           "stringValue": "Arapça"
                                         },
                                         {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
+                                          "stringValue": "Sosyal Bilgiler"
                                         },
                                         {
                                           "stringValue": ""
@@ -1243,29 +1321,29 @@
                                       ]
                                     }
                                   },
-                                  "3": {
+                                  "2": {
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Görsel Sanatlar"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                          "stringValue": "Sosyal Bilgiler"
                                         },
                                         {
                                           "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Müzik"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
                                         },
                                         {
                                           "stringValue": ""
@@ -1277,46 +1355,10 @@
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
                                           "stringValue": "Matematik"
                                         },
                                         {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
+                                          "stringValue": "Arapça"
                                         },
                                         {
                                           "stringValue": "Görgü Kuralları ve Nezaket"
@@ -1325,7 +1367,73 @@
                                           "stringValue": "Müzik"
                                         },
                                         {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Temel Dini Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
                                           "stringValue": "Bilişim Teknolojileri ve Yazılım"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "3": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
                                         },
                                         {
                                           "stringValue": ""
@@ -1339,6 +1447,96 @@
                             "7/A": {
                               "mapValue": {
                                 "fields": {
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "3": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "2": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
                                   "4": {
                                     "arrayValue": {
                                       "values": [
@@ -1365,66 +1563,6 @@
                                         },
                                         {
                                           "stringValue": "Müzik"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "3": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
-                                        },
-                                        {
-                                          "stringValue": "Beden Eğitimi ve Spor"
-                                        },
-                                        {
-                                          "stringValue": ""
                                         }
                                       ]
                                     }
@@ -1458,30 +1596,468 @@
                                         }
                                       ]
                                     }
-                                  },
-                                  "0": {
+                                  }
+                                }
+                              }
+                            },
+                            "7/B": {
+                              "mapValue": {
+                                "fields": {
+                                  "4": {
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "Kur'an-ı Kerim"
+                                          "stringValue": "İngilizce"
                                         },
                                         {
-                                          "stringValue": "Kur'an-ı Kerim"
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
                                         },
                                         {
                                           "stringValue": "Sosyal Bilgiler"
                                         },
                                         {
+                                          "stringValue": "Arapça"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "2": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Müzik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "1": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "3": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
                                           "stringValue": "Fen Bilimleri"
                                         },
                                         {
                                           "stringValue": "Fen Bilimleri"
                                         },
                                         {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Teknoloji ve Tasarım"
+                                        },
+                                        {
+                                          "stringValue": "Görsel Sanatlar"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Temel Dini Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "5/B": {
+                              "mapValue": {
+                                "fields": {
+                                  "2": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Müzik"
+                                        },
+                                        {
+                                          "stringValue": "Bilişim Teknolojileri ve Yazılım"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "4": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
                                           "stringValue": "Din Kültürü ve Ahlak Bilgisi"
                                         },
                                         {
                                           "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "1": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "3": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Görsel Sanatlar"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "6/B": {
+                              "mapValue": {
+                                "fields": {
+                                  "3": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Müzik"
+                                        },
+                                        {
+                                          "stringValue": "Bilişim Teknolojileri ve Yazılım"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Görsel Sanatlar"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "1": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Kur'an-ı Kerim"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "4": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "2": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Temel Dini Bilgiler"
                                         },
                                         {
                                           "stringValue": ""
@@ -1555,6 +2131,66 @@
                                       ]
                                     }
                                   },
+                                  "4": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "Müzik"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "2": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Matematik"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
                                   "1": {
                                     "arrayValue": {
                                       "values": [
@@ -1578,378 +2214,6 @@
                                         },
                                         {
                                           "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "4": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Müzik"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "6/A": {
-                              "mapValue": {
-                                "fields": {
-                                  "4": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Müzik"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Müzik"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "0": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Temel Dini Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Bilişim Teknolojileri ve Yazılım"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "1": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "3": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Beden Eğitimi ve Spor"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "8/B": {
-                              "mapValue": {
-                                "fields": {
-                                  "4": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
-                                        },
-                                        {
-                                          "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "0": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Müzik"
-                                        },
-                                        {
-                                          "stringValue": "Teknoloji ve Tasarım"
-                                        },
-                                        {
-                                          "stringValue": "Teknoloji ve Tasarım"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "1": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Beden Eğitimi ve Spor"
-                                        },
-                                        {
-                                          "stringValue": "Çevre Eğitimi ve İklim"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "3": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
                                         },
                                         {
                                           "stringValue": ""
@@ -2023,36 +2287,6 @@
                                       ]
                                     }
                                   },
-                                  "0": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
                                   "1": {
                                     "arrayValue": {
                                       "values": [
@@ -2076,6 +2310,36 @@
                                         },
                                         {
                                           "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "0": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
+                                        },
+                                        {
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
+                                        },
+                                        {
+                                          "stringValue": "Sosyal Bilgiler"
                                         },
                                         {
                                           "stringValue": ""
@@ -2116,20 +2380,23 @@
                                 }
                               }
                             },
-                            "6/B": {
+                            "8/B": {
                               "mapValue": {
                                 "fields": {
-                                  "1": {
+                                  "3": {
                                     "arrayValue": {
                                       "values": [
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
+                                        {
+                                          "stringValue": "Peygamberimizin Hayatı"
+                                        },
                                         {
                                           "stringValue": "Matematik"
                                         },
                                         {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
+                                          "stringValue": "Matematik"
                                         },
                                         {
                                           "stringValue": "Kur'an-ı Kerim"
@@ -2138,10 +2405,7 @@
                                           "stringValue": "Kur'an-ı Kerim"
                                         },
                                         {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
+                                          "stringValue": "Rehberlik ve Kariyer Planlama"
                                         },
                                         {
                                           "stringValue": ""
@@ -2153,211 +2417,25 @@
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Beden Eğitimi ve Spor"
-                                        },
-                                        {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
-                                        },
-                                        {
-                                          "stringValue": "Görsel Sanatlar"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "3": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
+                                          "stringValue": "Matematik"
                                         },
                                         {
                                           "stringValue": "Müzik"
-                                        },
-                                        {
-                                          "stringValue": "Bilişim Teknolojileri ve Yazılım"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "2": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Temel Dini Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "4": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "İngilizce"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "7/B": {
-                              "mapValue": {
-                                "fields": {
-                                  "1": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
-                                        },
-                                        {
-                                          "stringValue": "Türkçe"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "0": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Kur'an-ı Kerim"
-                                        },
-                                        {
-                                          "stringValue": "Beden Eğitimi ve Spor"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Peygamberimizin Hayatı"
-                                        },
-                                        {
-                                          "stringValue": "Temel Dini Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": ""
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "3": {
-                                    "arrayValue": {
-                                      "values": [
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Matematik"
                                         },
                                         {
                                           "stringValue": "Teknoloji ve Tasarım"
                                         },
                                         {
-                                          "stringValue": "Görsel Sanatlar"
+                                          "stringValue": "Teknoloji ve Tasarım"
                                         },
                                         {
-                                          "stringValue": "İngilizce"
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
                                         },
                                         {
-                                          "stringValue": "İngilizce"
+                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                        },
+                                        {
+                                          "stringValue": "Arapça"
                                         },
                                         {
                                           "stringValue": ""
@@ -2369,10 +2447,16 @@
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "İngilizce"
+                                          "stringValue": "Fen Bilimleri"
                                         },
                                         {
-                                          "stringValue": "İngilizce"
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                        },
+                                        {
+                                          "stringValue": "Din Kültürü ve Ahlak Bilgisi"
                                         },
                                         {
                                           "stringValue": "Türkçe"
@@ -2381,16 +2465,10 @@
                                           "stringValue": "Türkçe"
                                         },
                                         {
-                                          "stringValue": "Fen Bilimleri"
+                                          "stringValue": "Matematik"
                                         },
                                         {
-                                          "stringValue": "Fen Bilimleri"
-                                        },
-                                        {
-                                          "stringValue": "Sosyal Bilgiler"
-                                        },
-                                        {
-                                          "stringValue": "Arapça"
+                                          "stringValue": "Matematik"
                                         }
                                       ]
                                     }
@@ -2399,25 +2477,55 @@
                                     "arrayValue": {
                                       "values": [
                                         {
-                                          "stringValue": "Türkçe"
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
+                                        },
+                                        {
+                                          "stringValue": "Fen Bilimleri"
                                         },
                                         {
                                           "stringValue": "Türkçe"
                                         },
                                         {
-                                          "stringValue": "Görgü Kuralları ve Nezaket"
+                                          "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
                                         },
                                         {
-                                          "stringValue": "Müzik"
+                                          "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
                                         },
                                         {
-                                          "stringValue": "Matematik"
+                                          "stringValue": ""
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "1": {
+                                    "arrayValue": {
+                                      "values": [
+                                        {
+                                          "stringValue": "Arapça"
                                         },
                                         {
-                                          "stringValue": "Matematik"
+                                          "stringValue": "Arapça"
                                         },
                                         {
-                                          "stringValue": "Rehberlik ve Kariyer Planlama"
+                                          "stringValue": "İngilizce"
+                                        },
+                                        {
+                                          "stringValue": "Beden Eğitimi ve Spor"
+                                        },
+                                        {
+                                          "stringValue": "Çevre Eğitimi ve İklim"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
+                                        },
+                                        {
+                                          "stringValue": "Türkçe"
                                         },
                                         {
                                           "stringValue": ""
@@ -2431,59 +2539,278 @@
                           }
                         }
                       },
-                      "classes": {
+                      "n": {
+                        "integerValue": "8"
+                      },
+                      "lessons": {
                         "arrayValue": {
                           "values": [
                             {
-                              "stringValue": "5/A"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Türkçe"
+                                  },
+                                  "k": {
+                                    "stringValue": "Türk"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "5/B"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Matematik"
+                                  },
+                                  "k": {
+                                    "stringValue": "Mat"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "6/A"
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "Fen"
+                                  },
+                                  "n": {
+                                    "stringValue": "Fen Bilimleri"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "6/B"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Sosyal Bilgiler"
+                                  },
+                                  "k": {
+                                    "stringValue": "Sos"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "7/A"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "T.C. İnkılap Tarihi ve Atatürkçülük"
+                                  },
+                                  "k": {
+                                    "stringValue": "İnk"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "7/B"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "İngilizce"
+                                  },
+                                  "k": {
+                                    "stringValue": "İng"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "8/A"
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Din Kültürü ve Ahlak Bilgisi"
+                                  },
+                                  "k": {
+                                    "stringValue": "DKAB"
+                                  }
+                                }
+                              }
                             },
                             {
-                              "stringValue": "8/B"
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "Kur"
+                                  },
+                                  "n": {
+                                    "stringValue": "Kur'an-ı Kerim"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "Arp"
+                                  },
+                                  "n": {
+                                    "stringValue": "Arapça"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Peygamberimizin Hayatı"
+                                  },
+                                  "k": {
+                                    "stringValue": "Peyg"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Temel Dini Bilgiler"
+                                  },
+                                  "k": {
+                                    "stringValue": "TDB"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "Gör"
+                                  },
+                                  "n": {
+                                    "stringValue": "Görsel Sanatlar"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Müzik"
+                                  },
+                                  "k": {
+                                    "stringValue": "Müz"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Beden Eğitimi ve Spor"
+                                  },
+                                  "k": {
+                                    "stringValue": "Bed"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Bilişim Teknolojileri ve Yazılım"
+                                  },
+                                  "k": {
+                                    "stringValue": "Biliş"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "T&T"
+                                  },
+                                  "n": {
+                                    "stringValue": "Teknoloji ve Tasarım"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Rehberlik ve Kariyer Planlama"
+                                  },
+                                  "k": {
+                                    "stringValue": "Reh"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Seçmeli Ders"
+                                  },
+                                  "k": {
+                                    "stringValue": "Seç"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "n": {
+                                    "stringValue": "Görgü Kuralları ve Nezaket"
+                                  },
+                                  "k": {
+                                    "stringValue": "Görgü"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "mapValue": {
+                                "fields": {
+                                  "k": {
+                                    "stringValue": "Çevre"
+                                  },
+                                  "n": {
+                                    "stringValue": "Çevre Eğitimi ve İklim"
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
+                      },
+                      "speed": {
+                        "integerValue": "1"
                       }
                     }
                   }
                 },
-                "color": {
-                  "stringValue": "#0f9b8e"
+                "fs": {
+                  "integerValue": "100"
                 },
-                "active": {
-                  "booleanValue": true
-                },
-                "x": {
-                  "integerValue": "380"
-                },
-                "title": {
-                  "stringValue": "Ders Programı"
-                },
-                "y": {
-                  "integerValue": "596"
+                "id": {
+                  "stringValue": "mmvttaae0"
                 },
                 "w": {
                   "integerValue": "840"
                 },
-                "id": {
-                  "stringValue": "mmvttaae0"
+                "active": {
+                  "booleanValue": true
+                },
+                "type": {
+                  "stringValue": "schedule"
+                },
+                "showTitle": {
+                  "booleanValue": true
                 }
               }
             }
@@ -2491,80 +2818,32 @@
           {
             "mapValue": {
               "fields": {
-                "w": {
-                  "integerValue": "348"
-                },
                 "fsFull": {
                   "booleanValue": true
                 },
                 "y": {
                   "integerValue": "632"
                 },
-                "data": {
-                  "mapValue": {
-                    "fields": {
-                      "pin": {
-                        "integerValue": "0"
-                      }
-                    }
-                  }
-                },
-                "fs": {
-                  "integerValue": "100"
-                },
-                "x": {
-                  "integerValue": "20"
-                },
                 "id": {
                   "stringValue": "mword"
                 },
-                "h": {
-                  "integerValue": "200"
-                },
-                "active": {
-                  "booleanValue": true
-                },
                 "type": {
                   "stringValue": "word"
+                },
+                "fs": {
+                  "integerValue": "100"
                 },
                 "color": {
                   "stringValue": "#0f9b8e"
                 },
                 "title": {
                   "stringValue": "Günün Kelimesi"
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
+                },
+                "h": {
+                  "integerValue": "200"
+                },
                 "x": {
                   "integerValue": "20"
-                },
-                "id": {
-                  "stringValue": "mtask"
-                },
-                "fsFull": {
-                  "booleanValue": false
-                },
-                "y": {
-                  "integerValue": "468"
-                },
-                "w": {
-                  "integerValue": "348"
-                },
-                "type": {
-                  "stringValue": "task"
-                },
-                "color": {
-                  "stringValue": "#0f9b8e"
-                },
-                "active": {
-                  "booleanValue": true
-                },
-                "title": {
-                  "stringValue": "Günün Görevi"
                 },
                 "data": {
                   "mapValue": {
@@ -2575,11 +2854,11 @@
                     }
                   }
                 },
-                "h": {
-                  "integerValue": "152"
+                "w": {
+                  "integerValue": "348"
                 },
-                "fs": {
-                  "integerValue": "100"
+                "active": {
+                  "booleanValue": true
                 }
               }
             }
@@ -2587,8 +2866,62 @@
           {
             "mapValue": {
               "fields": {
+                "w": {
+                  "integerValue": "348"
+                },
+                "title": {
+                  "stringValue": "Günün Görevi"
+                },
+                "color": {
+                  "stringValue": "#0f9b8e"
+                },
                 "id": {
-                  "stringValue": "mhistory"
+                  "stringValue": "mtask"
+                },
+                "active": {
+                  "booleanValue": true
+                },
+                "fs": {
+                  "integerValue": "100"
+                },
+                "data": {
+                  "mapValue": {
+                    "fields": {
+                      "pin": {
+                        "integerValue": "0"
+                      }
+                    }
+                  }
+                },
+                "fsFull": {
+                  "booleanValue": false
+                },
+                "h": {
+                  "integerValue": "152"
+                },
+                "x": {
+                  "integerValue": "20"
+                },
+                "type": {
+                  "stringValue": "task"
+                },
+                "y": {
+                  "integerValue": "468"
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "color": {
+                  "stringValue": "#0f9b8e"
+                },
+                "title": {
+                  "stringValue": "Tarihte Bugün"
+                },
+                "active": {
+                  "booleanValue": false
                 },
                 "w": {
                   "integerValue": "440"
@@ -2596,29 +2929,23 @@
                 "data": {
                   "mapValue": {}
                 },
-                "active": {
-                  "booleanValue": false
-                },
-                "y": {
-                  "integerValue": "124"
-                },
-                "x": {
-                  "integerValue": "380"
-                },
-                "h": {
-                  "integerValue": "150"
+                "id": {
+                  "stringValue": "mhistory"
                 },
                 "fs": {
                   "integerValue": "100"
                 },
-                "color": {
-                  "stringValue": "#0f9b8e"
+                "y": {
+                  "integerValue": "124"
+                },
+                "h": {
+                  "integerValue": "150"
                 },
                 "type": {
                   "stringValue": "history"
                 },
-                "title": {
-                  "stringValue": "Tarihte Bugün"
+                "x": {
+                  "integerValue": "380"
                 }
               }
             }
@@ -2626,17 +2953,8 @@
         ]
       }
     },
-    "stripId": {
-      "stringValue": "m10"
-    },
-    "fx": {
-      "stringValue": "auto"
-    },
-    "nmPre": {
-      "integerValue": "30"
-    },
-    "nmPost": {
-      "integerValue": "30"
+    "design": {
+      "integerValue": "0"
     },
     "sideOrder": {
       "arrayValue": {
@@ -2656,347 +2974,29 @@
         ]
       }
     },
-    "logoId": {
-      "stringValue": "logomwen75ox"
+    "rev": {
+      "integerValue": "1796988432965"
     },
-    "sd": {
-      "arrayValue": {
-        "values": [
-          {
-            "mapValue": {
-              "fields": {
-                "bg": {
-                  "stringValue": "#6b46c1"
-                },
-                "bl": {
-                  "booleanValue": false
-                },
-                "fs": {
-                  "integerValue": "200"
-                },
-                "st": {
-                  "booleanValue": false
-                },
-                "pt": {
-                  "booleanValue": true
-                },
-                "sn": {
-                  "booleanValue": false
-                },
-                "fr": {
-                  "booleanValue": true
-                },
-                "bgfx": {
-                  "stringValue": "pulse"
-                },
-                "id": {
-                  "stringValue": "s0"
-                },
-                "ht": {
-                  "booleanValue": true
-                },
-                "on": {
-                  "booleanValue": true
-                },
-                "now": {
-                  "booleanValue": false
-                },
-                "ds": {
-                  "integerValue": "20"
-                },
-                "iv": {
-                  "doubleValue": 0.1
-                },
-                "fl": {
-                  "booleanValue": false
-                },
-                "date": {
-                  "stringValue": "29.10"
-                },
-                "conf": {
-                  "booleanValue": false
-                },
-                "sub": {
-                  "stringValue": "Deneme"
-                },
-                "title": {
-                  "stringValue": "Cumhuriyet Bayramımız\n Kutlu Olsun!"
-                },
-                "img": {
-                  "stringValue": ""
-                },
-                "fw": {
-                  "booleanValue": false
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "now": {
-                  "booleanValue": false
-                },
-                "id": {
-                  "stringValue": "s1"
-                },
-                "sub": {
-                  "stringValue": "10 Kasım"
-                },
-                "date": {
-                  "stringValue": "10.11"
-                },
-                "on": {
-                  "booleanValue": true
-                },
-                "img": {
-                  "stringValue": ""
-                },
-                "title": {
-                  "stringValue": "Ulu Önder Atatürk'ü \nSaygı ve Özlemle Anıyoruz"
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "sub": {
-                  "stringValue": ""
-                },
-                "on": {
-                  "booleanValue": false
-                },
-                "now": {
-                  "booleanValue": false
-                },
-                "date": {
-                  "stringValue": "24.11"
-                },
-                "conf": {
-                  "booleanValue": true
-                },
-                "title": {
-                  "stringValue": "Öğretmenler Günümüz Kutlu Olsun!"
-                },
-                "id": {
-                  "stringValue": "s2"
-                },
-                "img": {
-                  "stringValue": ""
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "now": {
-                  "booleanValue": false
-                },
-                "sub": {
-                  "stringValue": ""
-                },
-                "id": {
-                  "stringValue": "s3"
-                },
-                "on": {
-                  "booleanValue": true
-                },
-                "img": {
-                  "stringValue": ""
-                },
-                "date": {
-                  "stringValue": "23.04"
-                },
-                "conf": {
-                  "booleanValue": true
-                },
-                "title": {
-                  "stringValue": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı Kutlu Olsun!"
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "sub": {
-                  "stringValue": ""
-                },
-                "on": {
-                  "booleanValue": true
-                },
-                "now": {
-                  "booleanValue": false
-                },
-                "date": {
-                  "stringValue": "19.05"
-                },
-                "conf": {
-                  "booleanValue": true
-                },
-                "title": {
-                  "stringValue": "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı Kutlu Olsun!"
-                },
-                "id": {
-                  "stringValue": "s4"
-                },
-                "img": {
-                  "stringValue": ""
-                }
-              }
-            }
-          },
-          {
-            "mapValue": {
-              "fields": {
-                "conf": {
-                  "booleanValue": true
-                },
-                "date": {
-                  "stringValue": "30.08"
-                },
-                "on": {
-                  "booleanValue": true
-                },
-                "title": {
-                  "stringValue": "Zafer Bayramımız Kutlu Olsun!"
-                },
-                "now": {
-                  "booleanValue": false
-                },
-                "sub": {
-                  "stringValue": ""
-                },
-                "id": {
-                  "stringValue": "s5"
-                },
-                "img": {
-                  "stringValue": ""
-                }
-              }
-            }
-          }
-        ]
-      }
+    "fx": {
+      "stringValue": "auto"
+    },
+    "name": {
+      "stringValue": "Şehit Coşkun Karabulut \nİmam Hatip Ortaokulu"
+    },
+    "nmPost": {
+      "integerValue": "30"
     },
     "c1": {
       "stringValue": "#b3262e"
     },
-    "newsUrl": {
-      "stringValue": "https://personel.meb.gov.tr/meb _iys_dosyalar/xml/rss_duyurular.xml"
+    "c3": {
+      "stringValue": "#dcb43c"
     },
-    "rssOn": {
-      "arrayValue": {
-        "values": [
-          {
-            "stringValue": "ntv"
-          }
-        ]
-      }
-    },
-    "slogan": {
-      "stringValue": ""
-    },
-    "city": {
-      "stringValue": "Konya / Akşehir"
-    },
-    "rev": {
-      "integerValue": "1796988432965"
-    },
-    "nmWe": {
-      "booleanValue": true
-    },
-    "nmMode": {
-      "stringValue": "auto"
+    "ticker": {
+      "stringValue": "Okulumuza hoş geldiniz\nDuyurular panelden düzenlenebilir"
     },
     "dsgBak": {
       "nullValue": null
-    },
-    "bg": {
-      "stringValue": "#eef1f6"
-    },
-    "al": {
-      "mapValue": {
-        "fields": {
-          "fs": {
-            "integerValue": "200"
-          },
-          "is": {
-            "integerValue": "50"
-          },
-          "at": {
-            "integerValue": "1794555284552"
-          },
-          "title": {
-            "stringValue": "Duyuru"
-          },
-          "ic": {
-            "stringValue": "🚨"
-          },
-          "text": {
-            "stringValue": "Deprem Tatbikatı"
-          },
-          "tone": {
-            "stringValue": "o"
-          },
-          "on": {
-            "booleanValue": false
-          },
-          "pend": {
-            "integerValue": "0"
-          }
-        }
-      }
-    },
-    "logo": {
-      "stringValue": ""
-    },
-    "tkNews": {
-      "booleanValue": true
-    },
-    "c2": {
-      "stringValue": "#1b2a5c"
-    },
-    "fsa": {
-      "mapValue": {
-        "fields": {
-          "items": {
-            "arrayValue": {}
-          },
-          "every": {
-            "integerValue": "15"
-          },
-          "now": {
-            "booleanValue": false
-          },
-          "sec": {
-            "integerValue": "20"
-          },
-          "trans": {
-            "stringValue": "mix"
-          },
-          "on": {
-            "booleanValue": true
-          }
-        }
-      }
-    },
-    "offered": {
-      "arrayValue": {
-        "values": [
-          {
-            "stringValue": "word"
-          },
-          {
-            "stringValue": "task"
-          },
-          {
-            "stringValue": "history"
-          }
-        ]
-      }
     }
   },
   "createTime": "2026-10-29T10:42:09.265626Z",
