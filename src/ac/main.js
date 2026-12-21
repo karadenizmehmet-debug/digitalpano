@@ -7,7 +7,7 @@ import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdre
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.11'
+const SURUM = 'v2.12'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -274,11 +274,19 @@ const cerezDavet = () => { const m = /(?:^|;\s*)ac-davet=([A-Za-z0-9_-]{22})/.ex
 const cerezSil = () => { try { document.cookie = DAVET_CEREZ + '=; max-age=0; path=/; secure; samesite=strict' } catch (e) {} }
 async function davetIsle(k, kod, burada = false) {
   goster('davet'); $('ana-don').hidden = true   // davet işlenirken sayfadan ayrılınmasın
-  for (const x of ['davet-ios', 'davet-gomulu', 'davet-kur']) $(x).hidden = true
+  for (const x of ['davet-ios', 'davet-gomulu', 'davet-kur', 'davet-tamamla']) $(x).hidden = true
+  $('davet-tani2').textContent = ''
   const yaz = (durum, ipucu, tamam) => { $('ana-don').hidden = false; $('davet-durum').textContent = durum; $('davet-durum').className = 'buyuk' + (tamam ? ' tamam' : ''); $('davet-ipucu').textContent = ipucu || '' }
   if (ORTAM === 'gomulu') {
     yaz('Tarayıcıda açın', 'Bu bağlantı bir uygulamanın içinde açıldı; kayıt burada saklanmaz. Bağlantıyı kopyalayıp Chrome\'a (iPhone\'da Safari\'ye) yapıştırın ya da sağ üstteki menüden "Tarayıcıda aç"ı seçin.')
     $('davet-gomulu').hidden = false; $('davet-kopyala2').onclick = () => baglantiKopyala($('davet-kopyala2')); return
+  }
+  // v2.12: iPhone/iPad ana ekran uygulamasında davet ancak dokununca işlenir. iPadOS simgeyi eklerken sayfayı
+  // arka planda açıp daveti tüketiyor (kayıt kalıcı depoya geçmiyor) olabilir; dokunma bunu engeller.
+  if (ORTAM === 'ios-uygulama' && !burada) {
+    yaz('Davet bulundu', 'Kaydı bu uygulamaya almak için dokunun.')
+    $('davet-tamamla').hidden = false; $('davet-tamamla').onclick = () => davetIsle(k, kod, true)
+    return
   }
   if (ORTAM === 'ios-tarayici' && !burada) {
     yaz('Kilit-Pano\'yu ana ekrana ekleyin', 'iPhone ve iPad\'de kayıt ana ekrandaki uygulamada yapılır. Davet bu sayfada kullanılmaz; uygulama ilk açılışta kendisi kullanır.')
@@ -294,7 +302,11 @@ async function davetIsle(k, kod, burada = false) {
     const r = await fetch(yol, { cache: 'no-store' })
     if (r.status === 404 || r.status === 403) cerezSil()
     if ((r.status === 404 || r.status === 403) && kayitliMi(k)) { adresTemizle(); return anaEkran(k) }   // simge eski davetle açıldı
-    if (r.status === 404 || r.status === 403) return yaz('Bu davet kullanılmış ya da iptal edilmiş', 'Yeni bağlantı için yöneticiye başvurun.')
+    if (r.status === 404 || r.status === 403) {
+      yaz('Bu davet kullanılmış ya da iptal edilmiş', 'Yeni bağlantı için yöneticiye başvurun.')
+      $('davet-tani2').textContent = 'Tanı: kod …' + kod.slice(-4) + ' · kaynak ' + DAVET_KAYNAK + ' · HTTP ' + r.status + ' · ' + ORTAM + ' · ' + SURUM
+      return
+    }
     if (!r.ok) throw new Error(String(r.status))
     const ic = await davetAc(firestoreOku(await r.json()), kod)
     if (!ic) return yaz('Davet açılamadı', 'Bağlantının tamamını kopyaladığınızdan emin olun.')
@@ -448,6 +460,7 @@ if (ORTAM === 'ios-tarayici') {
 // Ana ekran uygulaması kayıtsız ve adreste kod yoksa çerezdeki davet denenir (iOS).
 const ilkAdres = location.pathname + location.search + location.hash
 const davetKodu = davetKoduCoz(location.hash) || davetSorguCoz(location.search) || (kurulu() && !kayitliMi(kimlik) ? cerezDavet() : null)
+const DAVET_KAYNAK = davetKoduCoz(location.hash) ? 'adres#' : davetSorguCoz(location.search) ? 'adres?' : davetKodu ? 'çerez' : 'yok'
 const adres = adresCoz(location.hash)
 if (davetKodu) davetIsle(kimlik, davetKodu)
 else if (adres) basla(kimlik, adres)
