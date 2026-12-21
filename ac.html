@@ -7,7 +7,17 @@
 <meta name="theme-color" content="#1f3a5f">
 <meta name="author" content="Mehmet Karadeniz, 2026-2027">
 <title>Kilit-Pano</title>
-<link rel="manifest" href="ac.webmanifest">
+<script>
+/* v2.11: iPhone/iPad Safari'de davetli açılışta manifest hiç eklenmez; iOS ana ekran simgesine sabit start_url
+   yerine o anki (davet kodlu) adresi yazar. Diğer durumlarda manifest burada eklenir. Mehmet Karadeniz, 2026-2027 */
+(function () {
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  var kurulu = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
+  var davet = /(^|[#?&])d=[A-Za-z0-9_-]{22}/.test(location.hash + location.search)
+  if (ios && !kurulu && davet) return
+  var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'ac.webmanifest'; document.head.appendChild(l)
+})()
+</script>
 <link rel="icon" href="ac-192.png">
 <link rel="apple-touch-icon" href="ac-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -113,6 +123,7 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
       <p class="ipucu sol">Yöneticinin gönderdiği bağlantıyı kopyalayıp buraya yapıştırın ya da davet QR'ını aşağıdan okutun.</p>
       <button id="yapistir" class="ana" type="button">Davet bağlantısını yapıştır</button>
       <div class="kod-satir"><input id="davet-metin" autocomplete="off" placeholder="Bağlantıyı buraya yapıştırın"><button id="davet-git" class="ikinci" type="button">Tamam</button></div>
+      <p id="davet-tani" class="ipucu sol"></p>
     </div>
     <button id="qr-ac" class="ana qr-dev" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg><b>Tahtadaki QR'ı okut</b><small>Tahta 1–3 saniyede açılır</small></button>
     <div class="kart kod-kart">

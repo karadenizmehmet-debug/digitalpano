@@ -7,7 +7,7 @@ import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdre
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.10'
+const SURUM = 'v2.11'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -261,11 +261,17 @@ const adresTemizle = () => { try { history.replaceState(null, '', location.pathn
 // v2.10: iPhone/iPad Safari'de ana ekran simgesi davet kodlu adresle açılsın (yapıştırma gerekmesin).
 // Manifest'in sabit start_url'i kaldırılır; iOS simgeye o anki adresi yazar. Kod hem sorguda hem # içinde durur
 // (iOS # kısmını korumazsa sorgudan okunur). Uygulama daveti işleyince adres temizlenir.
+// v2.11: manifest ac.html'de iOS davetli açılışta hiç eklenmez. Yedek: kod 2 saat çereze yazılır
+// (iOS ana ekrana eklerken Safari çerezlerini uygulamaya kopyalayabilir).
+const DAVET_CEREZ = 'ac-davet'
 function simgeyeDavet(kod) {
   try { history.replaceState(null, '', location.pathname + '?d=' + kod + '#d=' + kod) } catch (e) {}
   const m = document.querySelector('link[rel="manifest"]')
   if (m) m.remove()
+  try { document.cookie = DAVET_CEREZ + '=' + kod + '; max-age=7200; path=/; secure; samesite=strict' } catch (e) {}
 }
+const cerezDavet = () => { const m = /(?:^|;\s*)ac-davet=([A-Za-z0-9_-]{22})/.exec(document.cookie || ''); return m ? m[1] : null }
+const cerezSil = () => { try { document.cookie = DAVET_CEREZ + '=; max-age=0; path=/; secure; samesite=strict' } catch (e) {} }
 async function davetIsle(k, kod, burada = false) {
   goster('davet'); $('ana-don').hidden = true   // davet işlenirken sayfadan ayrılınmasın
   for (const x of ['davet-ios', 'davet-gomulu', 'davet-kur']) $(x).hidden = true
@@ -286,6 +292,7 @@ async function davetIsle(k, kod, burada = false) {
   try {
     const id = await davetKimligi(kod), yol = BELGE_KOK + 'davetler/' + id + '?key=' + API_ANAHTARI
     const r = await fetch(yol, { cache: 'no-store' })
+    if (r.status === 404 || r.status === 403) cerezSil()
     if ((r.status === 404 || r.status === 403) && kayitliMi(k)) { adresTemizle(); return anaEkran(k) }   // simge eski davetle açıldı
     if (r.status === 404 || r.status === 403) return yaz('Bu davet kullanılmış ya da iptal edilmiş', 'Yeni bağlantı için yöneticiye başvurun.')
     if (!r.ok) throw new Error(String(r.status))
@@ -294,7 +301,7 @@ async function davetIsle(k, kod, burada = false) {
     k.okullar[ic.okul] = { davet: true, ad: ic.ad, durum: 'onayli', no: ic.no, sertifika: ic.sertifika, turetilmis: ic.turetilmis, imzaGizli: ic.imzaGizli }
     if (!kaydet(k)) return yaz('Kaydedilemedi', 'Gizli sekmede değil, normal tarayıcıda açın.')
     kalici()
-    adresTemizle()
+    adresTemizle(); cerezSil()
     await fetch(yol, { method: 'DELETE' }).catch(() => {})
     let ek = ''
     if (!kurulu()) {
@@ -330,6 +337,8 @@ function anaEkran(k) {
   $('ana-kim').className = 'durum-cip' + (kayitli.length ? ' kayitli' : '')
   $('ana-kim').textContent = kayitli.length ? (kayitli.length > 1 ? kayitli.length + ' okul için kayıtlı' : 'Bu telefon kayıtlı, tahtaları açabilir') : 'Bu telefon henüz kayıtlı değil. Tahtadaki QR\'ı okutun ya da davet bağlantınızı açın.'
   $('davet-yapistir').hidden = kayitli.length > 0
+  // Tanı (v2.11): ana ekran uygulaması hangi adresle açıldı, çerez geldi mi (kod gösterilmez)
+  $('davet-tani').textContent = kurulu() ? 'Açılış: ' + ilkAdres.replace(/[A-Za-z0-9_-]{22}/g, '•••') + ' · çerez ' + (cerezDavet() ? 'var' : 'yok') + ' · ' + SURUM : ''
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
   $('kisa-cevap').hidden = true
@@ -436,7 +445,9 @@ if (ORTAM === 'ios-tarayici') {
     ? 'Ana ekrana eklemek için: Paylaş → Ana Ekrana Ekle. iPhone/iPad kaydı uygulamaya taşımaz: yöneticiden yeni davet bağlantısı isteyin, Safari\'de açıp oradan ana ekrana ekleyin.'
     : 'Davet bağlantınızı Safari\'de açın ve o sayfadan Paylaş → Ana Ekrana Ekle deyin. Uygulama kayıtlı açılır.'
 }
-const davetKodu = davetKoduCoz(location.hash) || davetSorguCoz(location.search)
+// Ana ekran uygulaması kayıtsız ve adreste kod yoksa çerezdeki davet denenir (iOS).
+const ilkAdres = location.pathname + location.search + location.hash
+const davetKodu = davetKoduCoz(location.hash) || davetSorguCoz(location.search) || (kurulu() && !kayitliMi(kimlik) ? cerezDavet() : null)
 const adres = adresCoz(location.hash)
 if (davetKodu) davetIsle(kimlik, davetKodu)
 else if (adres) basla(kimlik, adres)
