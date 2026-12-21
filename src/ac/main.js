@@ -3,11 +3,11 @@
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, acikCoz, tahtaAdi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
-import { acIstegiYap, islemIstegiYap, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
+import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.8'
+const SURUM = 'v2.9'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -320,6 +320,8 @@ function anaEkran(k) {
   $('davet-yapistir').hidden = kayitli.length > 0
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
+  $('kisa-cevap').hidden = true
+  $('kisa-kod').oninput = () => { $('kisa-cevap').hidden = true }
   $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }
 }
 
@@ -330,11 +332,36 @@ $('ana-don').onclick = () => {
   anaEkran(kimlik); window.scrollTo(0, 0)
 }
 
+// İnternetsiz ve kamerasız (v2.9, tahta 1.0.38+): 6 haneli koddan bu telefonun 8 haneli kodu. Hesap telefonda yapılır.
+// Telefon hangi okulda olduğunu bilemez; birden çok okula kayıtlıysa her okulun kodu adıyla yazılır.
+async function kisaCevap(k, kod) {
+  const kutu = $('kisa-kodlar'), l = []
+  for (const okul of Object.keys(k.okullar)) {
+    const o = k.okullar[okul]
+    if (o.durum !== 'onayli' || !o.turetilmis) continue
+    try { l.push([okul, await kisaOgretmenKodu(b64coz(o.turetilmis), o.no, okul, kod)]) } catch (e) {}
+  }
+  if (!l.length || $('kisa-kod').value.replace(/\D/g, '') !== kod) return false
+  kutu.textContent = ''
+  l.forEach(([okul, c]) => {
+    if (l.length > 1) { const b = document.createElement('small'); b.className = 'kisa-okul'; b.textContent = okulEtiketi(okul); kutu.append(b) }
+    const d = document.createElement('div'); d.className = 'kisa-8'; d.textContent = c.slice(0, 4) + ' ' + c.slice(4); kutu.append(d)
+  })
+  $('kisa-cevap').hidden = false
+  return true
+}
+
 // Kamerası QR okumayan telefon: tahtadaki 6 haneli kodla yedek hatta tahtanın QR bilgisini iste.
 async function kisaIle(k) {
   const kod = $('kisa-kod').value.replace(/\D/g, '')
   if (kod.length !== 6) return not('Tahtadaki 6 haneli kodu yazın.')
+  if (!navigator.onLine) {
+    const uretildi = await kisaCevap(k, kod)
+    return not(uretildi ? '' : 'Bu telefon henüz kayıtlı değil. Kayıt için internet gerekir.')
+  }
   $('kisa-ac').disabled = true; not('Tahta aranıyor…')
+  // Tahtanın interneti yoksa yanıt gelmez: 4 sn sonra internetsiz kod da görünür, arama sürer.
+  const kodGec = setTimeout(() => { if (ekran === 'ana-ekran') kisaCevap(k, kod) }, 4000)
   const kutu = 'ogr-' + rastgeleKimlik(8), dur = new AbortController(), z = setTimeout(() => dur.abort(), 12000)
   try {
     const cevap = fetch(ROLE + kutu, { signal: dur.signal, cache: 'no-store' }).then((r) => r.json())
@@ -344,8 +371,10 @@ async function kisaIle(k) {
     const a = q && adresCoz('#t=' + encodeURIComponent(q.t) + '&n=' + encodeURIComponent(q.n) + '&p=' + encodeURIComponent(q.p) + '&o=' + encodeURIComponent(q.o) + (q.d ? '&d=' + encodeURIComponent(q.d) : ''))
     if (!a) throw new Error('bilgi')
     not(''); basla(k, a)
-  } catch (e) { not(navigator.onLine ? 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.' : 'İnternet yok. Kodla açmak için internet gerekir.') }
-  finally { clearTimeout(z); dur.abort(); $('kisa-ac').disabled = false }
+  } catch (e) {
+    const uretildi = await kisaCevap(k, kod)
+    not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 8 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
+  } finally { clearTimeout(z); clearTimeout(kodGec); dur.abort(); $('kisa-ac').disabled = false }
 }
 
 // Sayfanın kendi QR okuyucusu: önce tarayıcının BarcodeDetector'ı, yoksa jsQR (yalnız gerekince indirilir).

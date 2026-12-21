@@ -54,7 +54,9 @@ label { display: block; font-weight: 500; font-size: 14px; color: var(--yazi2); 
 .adimlar > b { font-size: 12.5px; letter-spacing: .04em; color: var(--soluk) }
 .adimlar p { display: flex; gap: 12px; margin: 0; font-size: 14px; color: var(--yazi2); line-height: 1.45 }
 .adimlar p span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--civit-z); color: var(--civit); font-size: 12.5px; font-weight: 700; flex: none }
-#kod { font: 600 52px/1.1 ui-monospace, Consolas, monospace; letter-spacing: 6px; text-align: center; margin: 8px 0 }
+#kod, .kisa-8 { font: 600 52px/1.1 ui-monospace, Consolas, monospace; letter-spacing: 6px; text-align: center; margin: 8px 0 }
+.kisa-8 { font-size: 38px; letter-spacing: 3px }
+.kisa-okul { display: block; margin-top: 10px; text-align: center; color: var(--soluk) }
 .ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
 .hata { color: var(--kirmizi); text-align: center; margin: 0 }
 [hidden] { display: none !important }
@@ -115,6 +117,11 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
       <label for="kisa-kod">QR'ın altındaki 6 haneli kodu yazın.</label>
       <div class="kod-satir"><input id="kisa-kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
       <button id="kisa-ac" class="ikinci" type="button">Kodla aç</button></div>
+      <!-- v2.9: internet yokken ekrandaki koddan 8 haneli öğretmen kodu üretilir -->
+      <div id="kisa-cevap" hidden>
+        <p class="ipucu sol" style="margin-top:14px">İnternetsiz açmak için tahtada <b>Öğretmen kodu</b>'na basın, bunu yazın:</p>
+        <div id="kisa-kodlar"></div>
+      </div>
     </div>
     <div class="adimlar">
       <b>NASIL ÇALIŞIR</b>

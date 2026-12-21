@@ -32,7 +32,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.28'
+const SURUM = 'v2.29'
 
 function PanelIc({ cfg, loaded, fresh, err }) {
   const dlg = useDiyalog()

@@ -439,7 +439,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     if (!k) return
     const iz = await kimlikIzi(k.acikAnahtar)
     const ok = await dlg.onay({ baslik: t.ad + ' yeniden kurulmuş', tamam: 'Aynı, onayla',
-      metin: <>Tahtanın kilit ekranında <b>Öğretmen girişi</b>'ne dokunun. Orada yazan <b>Tahta kimliği</b> bununla aynı mı?<span className="kp-iz">{iz}</span>{k.ad !== t.ad && <>Tahta adını <b>{k.ad}</b> olarak bildiriyor; gerçekten {t.ad} tahtası olduğundan emin olun. </>}Farklıysa vazgeçin: bu yanıt sizin tahtanızdan gelmiyor.</> })
+      metin: <>Tahtanın kilit ekranında alt çubukta yazan <b>Kimlik</b> bununla aynı mı? (v1.0.37 ve öncesinde <b>Öğretmen girişi</b>'ne dokununca görünür.)<span className="kp-iz">{iz}</span>{k.ad !== t.ad && <>Tahta adını <b>{k.ad}</b> olarak bildiriyor; gerçekten {t.ad} tahtası olduğundan emin olun. </>}Farklıysa vazgeçin: bu yanıt sizin tahtanızdan gelmiyor.</> })
     if (!ok) return
     saveTahtalar(tumu.map((x) => (x.id === t.id ? { ...x, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } : x)))
       .then(() => { durumYaz(t.id, () => ({ durum: 'bağlanıyor' })); say('✓ ' + t.ad + ' onaylandı, bağlanıyor.') }, (e) => say('Kaydedilemedi: ' + (e.code || e.message)))

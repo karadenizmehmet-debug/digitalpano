@@ -31,6 +31,10 @@ export async function ogretmenKodu(turetilmis, no, tahtaId, nonce) {
   return String(no).padStart(2, '0') + (await kodHesapla(turetilmis, tahtaId, nonce))
 }
 
+// Kamera da internet de yokken (1.0.38): telefon QR'daki nonce'u bilmez, yalnız ekrandaki 6 haneli kısa kodu bilir.
+// Kod nonce yerine kısa koda ve okula bağlanır; kısa kod nonce'tan türediği için o da tek kullanımlıktır.
+export const kisaOgretmenKodu = (turetilmis, no, okul, kisa) => ogretmenKodu(turetilmis, no, 'kisa:' + okul, kisa)
+
 export function kodCoz(kod) {
   if (typeof kod !== 'string' || !/^\d{8}$/.test(kod)) return null
   const no = Number(kod.slice(0, 2))

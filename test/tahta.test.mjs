@@ -1,7 +1,7 @@
 // Tahta Kilit paneli: ortak kripto ve kasa. Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { turetilmisAnahtar, ogretmenKodu, qrAdresi } from '../src/tahta/ogretmen.js'
+import { turetilmisAnahtar, ogretmenKodu, kisaOgretmenKodu, qrAdresi } from '../src/tahta/ogretmen.js'
 import { anahtarUret } from '../src/tahta/imza.js'
 import { komutYap, komutCoz } from '../src/tahta/protokol.js'
 
@@ -341,4 +341,8 @@ test('tahtaya özel ayarlar yeni kimliğe taşınır', () => {
   const b = { ekran: { ozel: {} } }
   assert.equal(tahtaAyarTasi(b, 'pano-6-a', 'x'), b)
   assert.equal(tahtaAyarTasi(a, 'x', 'x'), a)
+})
+
+test('6 haneli koddan internetsiz öğretmen kodu tahta ile aynı (sabit örnek)', async () => {
+  assert.equal(await kisaOgretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'pano', '836957'), '03123100')
 })

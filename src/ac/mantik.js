@@ -46,6 +46,9 @@ export function acikCoz(metin, simdi) {
 // Tahta kimliği '<okul>-<ad>' biçimindedir: 'pano-6-a' → '6-A'
 export const tahtaAdi = (t, o) => (t.indexOf(o + '-') === 0 ? t.slice(o.length + 1) : t).toLocaleUpperCase('tr')
 
+// Okul kimliğinden okunur etiket (internetsizken okul adı bilinmez): 'pano' ana okul, 'pano-x-y' → 'X Y'
+export const okulEtiketi = (o) => (o === 'pano' ? 'Ana okul' : o.replace(/^pano-/, '').split('-').filter(Boolean).map((x) => x[0].toLocaleUpperCase('tr') + x.slice(1)).join(' '))
+
 // Düz nesne ↔ Firestore REST alanları (yalnızca kullandığımız türler)
 export function firestoreAlanlari(o) {
   const f = {}
