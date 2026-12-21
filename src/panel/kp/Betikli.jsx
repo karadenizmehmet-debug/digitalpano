@@ -118,7 +118,7 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
   const [yer, setYer] = useState(null), [tPaket, setTPaket] = useState({})
   const paketDosya = useRef(null)
   const [paketAd, setPaketAd] = useState('')
-  const okulKimligi = /^[a-z0-9-]{1,40}$/.test(okul)
+  const okulKimligi = /^[a-z0-9-]{1,45}$/.test(okul)
 
   const yukle = async () => {
     try { setPaket(await betikPaketOku(okul)) } catch (e) { setPaket(null); say('Paket okunamadı: ' + (e.code || e.message)) }
