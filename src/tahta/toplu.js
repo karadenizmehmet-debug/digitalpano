@@ -19,10 +19,12 @@ export function guncellemeDosyasi(ad, boyut) {
 
 // Bir tahtanın toplu güncellemedeki yeri: kuruldu | hata | gonderiliyor | guncel | acik | bagli-degil | sirada
 export function topluHal(id, d, is) {
-  if (is.sonuc[id]) return is.sonuc[id]
+  if (is.sonuc[id] === 'kuruldu') return 'kuruldu'
   if (is.gonderen === id) return 'gonderiliyor'
+  // Tahtanın bildirdiği sürüm yazılan sonuçtan üstündür: yanıt yolda kaybolmuş ama güncelleme kurulmuş olabilir.
+  if (d && d.surum && surumKarsilastir(d.surum, is.surum) >= 0) return 'guncel'
+  if (is.sonuc[id]) return is.sonuc[id]
   if (!d || !(d.durum === 'bağlı')) return 'bagli-degil'
-  if (d.surum && surumKarsilastir(d.surum, is.surum) >= 0) return 'guncel'
   if (!d.kilitli) return 'acik'
   return 'sirada'
 }
@@ -31,6 +33,20 @@ export function topluHal(id, d, is) {
 export function topluSiradaki(is, durumlar) {
   if (!is || is.gonderen) return null
   return is.ids.find((id) => topluHal(id, durumlar[id], is) === 'sirada') || null
+}
+
+// Her okulun işi ayrıdır (v2.29.2): isler = { okul: is }. Gönderim yine birer birer: bir okulda sürerken öteki bekler.
+export const topluGonderen = (isler) => { const o = Object.keys(isler).find((x) => isler[x].gonderen); return o ? { okul: o, id: isler[o].gonderen } : null }
+export function topluSonraki(isler, durumlar) {
+  if (topluGonderen(isler)) return null
+  for (const okul of Object.keys(isler)) { const id = topluSiradaki(isler[okul], durumlar); if (id) return { okul, id } }
+  return null
+}
+// Gönderim sonucu yalnız aynı iş (no) hâlâ sürüyorsa yazılır: iş durdurulduysa ya da yenisi başladıysa isler aynen döner.
+export function topluSonucYaz(isler, okul, no, id, sonuc) {
+  const is = isler[okul]
+  if (!is || is.no !== no || is.gonderen !== id) return isler
+  return { ...isler, [okul]: { ...is, gonderen: null, sonuc: { ...is.sonuc, [id]: sonuc } } }
 }
 
 // Özet: { kuruldu, guncel, hata, acik, bagliDegil, sirada, bitti }

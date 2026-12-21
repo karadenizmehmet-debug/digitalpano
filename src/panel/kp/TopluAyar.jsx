@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku } from '../../tahta/betik.js'
 import { YAYILIM_KOMUT, HAL_AD, denemeAdayi, hepsineGonder, kalanlarlaSurdur, yayilimDurum, yayilimGonderiyor, yayilimHal, yayilimKoptu, yayilimOzet, yayilimSiradaki, yayilimYanit, yeniYayilim } from '../../tahta/yayilim.js'
+import { topluGonderen } from '../../tahta/toplu.js'
 import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
 import { useDiyalog } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
@@ -27,7 +28,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
 
   const ilerlet = async () => {
     const x = ref.current
-    if (!x || (topluRef.current && topluRef.current.gonderen)) return
+    if (!x || topluGonderen(topluRef.current)) return
     const id = yayilimSiradaki(x, durumRef.current), b = id && baglar.current[id]
     if (!b) return
     const d0 = durumRef.current[id]
@@ -70,8 +71,8 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
   const dosyaBitti = (f) => { const c = dosyaCoz.current; dosyaCoz.current = null; if (c) c(f || null) }
 
   const baslat = async (hedef) => {
-    if (ref.current) return say('Önceki tahta ayarları işi sürüyor.')
-    if (topluRef.current) return say('Kilit güncellemesi sürerken başlatılamaz.')
+    if (ref.current) return say(ref.current.okul === okul ? 'Önceki tahta ayarları işi sürüyor.' : 'Başka okulda tahta ayarları işi sürüyor. O bitince ya da kapatılınca başlatın.')
+    if (topluRef.current[okul]) return say('Kilit güncellemesi sürerken başlatılamaz.')
     if (!hedef.length) return
     const tur = await dlg.sec({ baslik: 'Tahta ayarları: ' + hedef.length + ' tahta', tamam: 'Devam', etiket: 'Ne gönderilsin?',
       metin: 'Önce seçeceğiniz tek deneme tahtasına gider. Orada sorunsuz biterse öteki tahtalara gönderebilirsiniz. Hata olursa yayılım durur.',
@@ -134,7 +135,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
 }
 
 // Kart ve görünmez parçalar (dosya seçici, yer imi düzenleyici).
-export function YayilimKart({ y, tumu, durumlar }) {
+export function YayilimKart({ y, okul, tumu, durumlar }) {
   // Dosya penceresinde vazgeçilirse (Chrome 113+ 'cancel' olayı) bekleyen seçim kapanır.
   useEffect(() => {
     const el = y.dosya.current
@@ -149,7 +150,7 @@ export function YayilimKart({ y, tumu, durumlar }) {
       {y.yer && <YerImleriDuzen ad="Bütün tahtalar" ilk={y.yer.ilk} tamamYazi="Devam" kapat={() => y.yer.coz(null)} gonder={async (l) => y.yer.coz(l)}
         metin="Chrome ve Firefox'taki sık kullanılanlar bu listeyle değişir. Liste okulun ayarına kaydedilir; önce deneme tahtasına gider." />}
     </>)
-  if (!is) return gizli
+  if (!is || is.okul !== okul) return gizli   // her okulun işi kendi sayfasında görünür
   const o = yayilimOzet(is, durumlar), hal = (id) => yayilimHal(id, durumlar[id], is)
   const baslik = 'Tahta ayarları: ' + TUR_AD[is.tur] + (is.tur === 'paket' ? ' v' + is.surum : '')
   const dh = hal(is.deneme), yuzde = (id) => (durumlar[id] && durumlar[id].ilerleme != null ? ' · %' + durumlar[id].ilerleme : '')

@@ -354,3 +354,22 @@ test('güncelleme dosyası: USB kurulum paketi reddedilir, 2 MB\'lık paket kabu
   assert.match(guncellemeDosyasi('tahta-kilit-1.0.38.tar.gz', 128344493).hata, /USB kurulum/)
   assert.match(guncellemeDosyasi('baska.gz', 10).hata, /olmalı/)
 })
+
+test('toplu güncelleme okul başına ayrı: sonuç yazılır, sıradakine geçilir, durdurulan işe yazılmaz', async () => {
+  const { topluSonraki, topluSonucYaz, topluGonderen } = await import('../src/tahta/toplu.js')
+  const D = { a: { durum: 'bağlı', surum: '1.0.37', kilitli: true }, b: { durum: 'bağlı', surum: '1.0.37', kilitli: true }, k: { durum: 'bağlı', surum: '1.0.37', kilitli: true } }
+  let is = { pano: { no: 1, surum: '1.0.38', ids: ['a', 'b'], sonuc: {}, gonderen: null }, kara: { no: 2, surum: '1.0.38', ids: ['k'], sonuc: {}, gonderen: null } }
+  assert.deepEqual(topluSonraki(is, D), { okul: 'pano', id: 'a' })
+  is = { ...is, pano: { ...is.pano, gonderen: 'a' } }
+  assert.deepEqual(topluGonderen(is), { okul: 'pano', id: 'a' })
+  assert.equal(topluSonraki(is, D), null)
+  assert.equal(topluSonucYaz(is, 'pano', 99, 'a', 'kuruldu'), is)   // başka iş
+  is = topluSonucYaz(is, 'pano', 1, 'a', 'kuruldu')
+  assert.deepEqual([is.pano.gonderen, is.pano.sonuc], [null, { a: 'kuruldu' }])
+  assert.deepEqual(topluSonraki(is, D), { okul: 'pano', id: 'b' })
+  const { pano, ...kalan } = is
+  assert.deepEqual(topluSonraki(kalan, D), { okul: 'kara', id: 'k' })
+  assert.equal(topluSonucYaz(kalan, 'pano', 1, 'b', 'kuruldu'), kalan)
+  // yanıt kaybolsa da tahta yeni sürümü bildiriyorsa güncel sayılır
+  assert.equal(topluHal('a', { durum: 'bağlı', surum: '1.0.38', kilitli: true }, { ...pano, sonuc: { a: 'hata' } }), 'guncel')
+})

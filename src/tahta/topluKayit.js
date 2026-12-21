@@ -18,9 +18,20 @@ const islem = async (kip, f) => {
     })
   } finally { db.close() }
 }
-// Kaydedilen: { surum, ids, sonuc, buf, manifesto, okul } (gönderilmekte olan tahta saklanmaz: yeniden denenir).
-export const topluKaydet = (is) => islem('readwrite', (s) => (is ? s.put({ surum: is.surum, ids: is.ids, sonuc: is.sonuc, buf: is.buf, manifesto: is.manifesto, okul: is.okul }, ANAHTAR) : s.delete(ANAHTAR))).catch(() => {})
-export const topluOku = () => islem('readonly', (s) => s.get(ANAHTAR)).then((x) => (x && x.buf && x.buf.byteLength <= AZAMI_GUNCELLEME && x.manifesto && Array.isArray(x.ids) ? { ...x, sonuc: x.sonuc || {}, gonderen: null } : null), () => null)
+// Kaydedilen: { okul: { no, surum, ids, sonuc, buf, manifesto, okul, kilitsiz, betikSurum } }. Gönderilmekte olan tahta saklanmaz: yeniden denenir.
+const ISLER = 'isler'
+export const topluKaydet = (isler) => islem('readwrite', (s) => {
+  s.delete(ANAHTAR)   // v2.29.1 ve öncesinin tek işi
+  const l = Object.keys(isler)
+  return l.length ? s.put(Object.fromEntries(l.map((o) => { const { gonderen, ...k } = isler[o]; return [o, k] })), ISLER) : s.delete(ISLER)
+}).catch(() => {})
+const gecerli = (x) => x && x.okul && x.buf && x.buf.byteLength <= AZAMI_GUNCELLEME && x.manifesto && Array.isArray(x.ids)
+export async function topluOku() {
+  const al = (k) => islem('readonly', (s) => s.get(k)).catch(() => null)
+  const isler = await al(ISLER), eski = await al(ANAHTAR), c = {}
+  for (const x of [eski, ...Object.values(isler || {})]) if (gecerli(x)) c[x.okul] = { ...x, no: x.no || x.okul, sonuc: x.sonuc || {}, gonderen: null }
+  return c
+}
 
 // Tahta ayarları yayılımı (v2.16) aynı depoda ayrı anahtarla durur. Gönderilmekte olan tahta saklanmaz (yeniden alır);
 // tahtada çalışan iş saklanır, sonucu panel açılınca durumdan okunur.

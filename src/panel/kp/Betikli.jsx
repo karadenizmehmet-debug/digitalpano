@@ -111,7 +111,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       const anlik = Object.values(z).filter(Boolean).length
       await yukle()
       if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
-      return { anlik, toplam: hedef ? 1 : (tahtalar || []).length }
+      return { anlik, surum: betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024))), toplam: hedef ? 1 : (tahtalar || []).length }
     } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
   }
   return { gonder, dosyaGonder, surer, el }
