@@ -338,3 +338,9 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app .kp-betik-ad{overflow-wrap:anywhere}
 .kp-app .kp-diger span{font-size:22px;line-height:1;font-weight:700}
 @media (max-width:899px){.kp-app .kp-eylem-kutu.kp-betik-eylem>.kp-btn{min-width:44px;padding:0 10px}}
+/* v2.27: kilitli ve kilitsiz tahtalar ayrı bölüm */
+.kp-app .kp-tahta-bolum{margin:0 0 24px}
+.kp-app .kp-bolum-bas{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15.5px;font-weight:600;color:var(--yazi)}
+.kp-app .kp-bolum-bas small{font-size:13px;font-weight:400;color:var(--soluk)}
+.kp-app .kp-bolum-bas span{min-width:24px;padding:1px 8px;border-radius:12px;background:var(--mavi-z);color:var(--mavi);font-size:13px;text-align:center}
+.kp-app .kp-bolum-bos{margin:0;padding:14px 16px;border:1px dashed var(--cizgi);border-radius:12px;color:var(--soluk);font-size:14px}
