@@ -10,7 +10,7 @@ import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisi
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { guncellemeDosyasi, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz } from '../tahta/toplu.js'
+import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz } from '../tahta/toplu.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
@@ -357,7 +357,17 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const uyar = (e) => { if (topluGonderen(topluRef.current)) { e.preventDefault(); e.returnValue = '' } }   // yalnız gönderim sürerken
     addEventListener('beforeunload', uyar); return () => removeEventListener('beforeunload', uyar)
   }, [!!Object.keys(isler).length])
-  useEffect(() => listenTahtaAyar(setAyar, (e) => say('Ayarlar okunamadı: ' + e)), [])
+  useEffect(() => listenTahtaAyar((a) => { ayarGeldi.current = true; setAyar(a) }, (e) => say('Ayarlar okunamadı: ' + e)), [])
+  // Tahtanın bildirdiği son kilit sürümü ayarda saklanır (v2.29.4): tahta kapalıyken de güncel mi bilinir, telefonda da bilgisayarda da.
+  // Yalnız sürüm değişince yazılır: tahta başına güncelleme başına 1 yazma.
+  const ayarGeldi = useRef(false), sonYazilan = useRef('')
+  useEffect(() => {
+    if (!ayarGeldi.current || !liste) return
+    const f = surumFarki(liste, durumlar, ayar.surumler), iz = JSON.stringify(f)
+    if (iz === '{}' || iz === sonYazilan.current) return
+    sonYazilan.current = iz
+    tahtaAyarIslem((a) => ({ ...a, surumler: { ...(a.surumler || {}), ...f } })).catch(() => {})
+  }, [durumlar, ayar, liste])
   useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
   useEffect(() => { const z = setInterval(() => setTik((x) => x + 1), 10000); return () => clearInterval(z) }, [])
   // Sekmeye dönünce ya da internet gelince bağlı olmayan tahtalar beklemeden yeniden denenir.
@@ -380,6 +390,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const bekleyenSayi = basvurular.filter((b) => b.okul === okul && b.durum === 'bekliyor').length
   const kayit = (id, k) => { if (k) baglar.current[id] = k; else delete baglar.current[id] }
   const durumYaz = (id, f) => setDurumlar((x) => ({ ...x, [id]: f(x[id] || { durum: 'bağlanıyor' }) }))
+  const surumlu = sonSurumEkle(liste || [], durumlar, ayar.surumler)   // sürümü bu oturumda görülmemiş tahtaya son bilinen sürüm
   const dur = (id) => durumlar[id] || { durum: 'bağlanıyor' }
   const kaydet = (yeni) => saveTahtalar(yeni).then(() => say('Kaydedildi ✓')).catch((e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   const secililer = buOkul.filter((t) => secili[t.id])
@@ -421,7 +432,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     // v2.25: aynı dosya kilitsiz tahtalara da gider (içindeki Tahta Ayar betiği, okul paketiyle). Yalnız "Hepsini güncelle"de.
     const kilitsizde = !!topluDosya.current.hepsi && betikler.length > 0
     const surum = gd.surum, is0 = { surum, ids: hedef.map((t) => t.id), sonuc: {}, gonderen: null }
-    const o = topluOzet(is0, durumlar)
+    const o = topluOzet(is0, surumlu)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
     const toplam = hedef.length + (kilitsizde ? betikler.length : 0)
     if (!(await dlg.onay({ baslik: toplam + ' tahtaya v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
@@ -575,19 +586,21 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 <input ref={topluDosya} type="file" accept=".gz" hidden onChange={(e) => topluBasla(e.target.files[0])} />
                 {toplu && (() => {
                   // Listeden silinmiş tahta sayılmaz. Kilitsiz tahtalar betiğin sürümüyle sayılır.
-                  const is = { ...toplu, ids: toplu.ids.filter((id) => tumu.some((t) => t.id === id)) }, o = topluOzet(is, durumlar)
+                  const is = { ...toplu, ids: toplu.ids.filter((id) => tumu.some((t) => t.id === id)) }, o = topluOzet(is, surumlu), adi = (id) => (tumu.find((t) => t.id === id) || { ad: id }).ad
                   const ks = betikSatirlar.filter((b) => (toplu.kilitsiz || []).includes(b.x.tahta)), ksTamam = (b) => betikGuncel(b.x), ksBekleyen = ks.filter((b) => !ksTamam(b))
                   const g = toplu.gonderen && tumu.find((t) => t.id === toplu.gonderen), yuzde = g && dur(g.id).ilerleme
-                  const bekleyen = is.ids.filter((id) => ['acik', 'bagli-degil'].includes(topluHal(id, durumlar[id], is))).map((id) => (tumu.find((t) => t.id === id) || { ad: id }).ad)
+                  const hal = (h) => is.ids.filter((id) => topluHal(id, surumlu[id], is) === h), tamam = [...hal('kuruldu'), ...hal('guncel')], kapali = hal('bagli-degil'), eskiler = kapali.filter((id) => surumlu[id] && surumlu[id].surum), belirsiz = kapali.filter((id) => !eskiler.includes(id))
                   return (
                     <div className="kp-toplu-guncel" role="status">
                       <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {o.kuruldu + o.guncel + ks.filter(ksTamam).length} / {is.ids.length + ks.length} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
                       {g && <div><small>{g.ad} gönderiliyor{yuzde != null ? ' · %' + yuzde : ''}</small><div className="kp-ilerleme"><i style={{ width: (yuzde || 0) + '%' }} /></div></div>}
                       {!g && !!o.sirada && topluGonderen(isler) && <small className="kp-soluk kp-blok">Sırada: başka okuldaki gönderim bitince başlar.</small>}
-                      {!!bekleyen.length && <small className="kp-soluk kp-blok">Bekleyen: {bekleyen.join(', ')} (açık olan kilitlenince, bağlı olmayan bağlanınca)</small>}
-                      {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, durumlar[id], is))).map((id) => (tumu.find((t) => t.id === id) || { ad: id }).ad).join(', ')}</small>}
-                      {ks.length > ksBekleyen.length && <small className="kp-blok">Güncellendi: {ks.filter(ksTamam).map((b) => b.ad).join(', ')}</small>}
-                      {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (tahta açılınca kendisi alır; panel açık kalmasa da olur)</small>}
+                      {!!hal('acik').length && <small className="kp-soluk kp-blok">Kilitlenince güncellenecek: {hal('acik').map(adi).join(', ')}</small>}
+                      {!!eskiler.length && <small className="kp-soluk kp-blok">Bağlanınca güncellenecek: {eskiler.map((id) => adi(id) + ' (v' + surumlu[id].surum + ')').join(', ')}. Panel açık olmalı.</small>}
+                      {!!belirsiz.length && <small className="kp-soluk kp-blok">Şu an bağlı değil, sürümü bilinmiyor: {belirsiz.map(adi).join(', ')}. Bağlanınca bakılır, eskiyse güncellenir.</small>}
+                      {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, surumlu[id], is))).map(adi).join(', ')}</small>}
+                      {tamam.length + ks.length > ksBekleyen.length && <small className="kp-blok">Güncel: {[...tamam.map(adi), ...ks.filter(ksTamam).map((b) => b.ad)].join(', ')}</small>}
+                      {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Açılınca güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (kendisi alır, panel açık kalmasa da olur)</small>}
                       <div className="kp-eylemler">{o.bitti
                         ? <button type="button" className="kp-btn" onClick={topluKapat}>Kapat</button>
                         : <button type="button" className="kp-btn kp-btn-sade kp-btn-kirmizi" onClick={topluDurdur}>Durdur</button>}</div>

@@ -373,3 +373,13 @@ test('toplu güncelleme okul başına ayrı: sonuç yazılır, sıradakine geçi
   // yanıt kaybolsa da tahta yeni sürümü bildiriyorsa güncel sayılır
   assert.equal(topluHal('a', { durum: 'bağlı', surum: '1.0.38', kilitli: true }, { ...pano, sonuc: { a: 'hata' } }), 'guncel')
 })
+
+test('son bilinen sürüm: kapalı tahta güncelse güncel sayılır, bağlanınca bildirdiği sürüm geçerlidir', async () => {
+  const { surumFarki, sonSurumEkle } = await import('../src/tahta/toplu.js')
+  const l = [{ id: 'a' }, { id: 'b' }, { id: 'c' }], D = { a: { durum: 'ulaşılamıyor' }, b: { durum: 'bağlı', surum: '1.0.37', kilitli: true } }, K = { a: '1.0.38', b: '1.0.38' }
+  assert.deepEqual(surumFarki(l, D, K), { b: '1.0.37' })
+  assert.deepEqual(surumFarki(l, D, { ...K, b: '1.0.37' }), {})
+  const s = sonSurumEkle(l, D, K), is = { surum: '1.0.38', ids: ['a', 'b', 'c'], sonuc: {}, gonderen: null }
+  assert.deepEqual(is.ids.map((id) => topluHal(id, s[id], is)), ['guncel', 'sirada', 'bagli-degil'])
+  assert.equal(topluHal('a', sonSurumEkle(l, D, { a: '1.0.37' }).a, is), 'bagli-degil')
+})

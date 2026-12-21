@@ -60,3 +60,17 @@ export function topluOzet(is, durumlar) {
   o.bitti = o.kuruldu + o.guncel + o.hata === is.ids.length
   return o
 }
+
+// Son bilinen sürüm (v2.29.4). kayitli: ayar.surumler = { tahtaId: 'X.Y.Z' }.
+// surumFarki: bağlı tahtaların kayıttan farklı sürümleri (yazılacaklar). sonSurumEkle: sürümü görülmemiş tahtaya kayıtlı sürümü ekler;
+// bağlantı durumunu değiştirmez, tahta bağlanınca bildirdiği sürüm geçerlidir.
+export function surumFarki(liste, durumlar, kayitli = {}) {
+  const f = {}
+  for (const { id } of liste) { const d = durumlar[id]; if (d && d.durum === 'bağlı' && /^\d+\.\d+\.\d+$/.test(d.surum || '') && d.surum !== kayitli[id]) f[id] = d.surum }
+  return f
+}
+export function sonSurumEkle(liste, durumlar, kayitli = {}) {
+  const y = { ...durumlar }
+  for (const { id } of liste) if (!(y[id] && y[id].surum) && kayitli[id]) y[id] = { ...(y[id] || {}), surum: kayitli[id] }
+  return y
+}
