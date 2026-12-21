@@ -352,12 +352,15 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     }
   }
   // komutAdi 'ayar-guncelle' (v2.15): Tahta Ayar betiği aynı parça yolundan gider; kilit yeniden başlamaz.
+  let gonderimNo = 0   // guncellemeDurdur() ya da yeni gönderim eskisini bir sonraki parçada bitirir
+  const guncellemeDurdur = () => { gonderimNo++ }
   async function guncellemeGonder(buf, manifesto, ilerleme = () => {}, komutAdi = 'guncelle') {
-    const u = new Uint8Array(buf), toplam = Math.max(1, Math.ceil(u.length / PARCA))
+    const u = new Uint8Array(buf), toplam = Math.max(1, Math.ceil(u.length / PARCA)), benim = ++gonderimNo
     if (!(await komut('guncelle-basla', { boyut: u.length, toplam })).ok) throw new Error('tahta güncellemeyi başlatmadı')
     const k = kanal
     for (let no = 0; no < toplam; no++) {
       if (kanal !== k) throw new Error('bağlantı koptu')
+      if (benim !== gonderimNo) throw new Error('durduruldu')
       const p = u.subarray(no * PARCA, (no + 1) * PARCA)
       const y = yanitBekle((g) => g.t === 'parca-tamam' && g.no === no)
       try { await k.gonder({ t: 'parca', no, toplam, veri: k.tur === 'p2p' ? p.slice().buffer : b64(p) }) } catch (e) { y.iptal(); throw e }
@@ -365,6 +368,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
       sonKomut = Date.now()
       ilerleme((no + 1) / toplam)
     }
+    if (benim !== gonderimNo) throw new Error('durduruldu')
     const r = await komut(komutAdi, { manifesto })
     // Kurulunca tahtadaki kilit yeni sürümle yeniden açılır, eski oturum ölür. Bağlantı hemen baştan kurulur:
     // yoksa panel eski oturuma komut gönderip (Aç gibi) yanıt bekler, sürüm de eski görünür (v2.14.2).
@@ -384,5 +388,5 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     for (const r of bagliBekleyenler) r(false)
     bagliBekleyenler.clear()
   }
-  return { komut, guncellemeGonder, kapat, yenidenDene, get tur() { return kanal ? kanal.tur : null }, get bagli() { return bagli } }
+  return { komut, guncellemeGonder, guncellemeDurdur, kapat, yenidenDene, get tur() { return kanal ? kanal.tur : null }, get bagli() { return bagli } }
 }

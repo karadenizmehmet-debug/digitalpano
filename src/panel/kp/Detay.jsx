@@ -5,6 +5,7 @@ import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { guncellemeDosyasi } from '../../tahta/toplu.js'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
@@ -33,8 +34,9 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     const { tar } = paket.current
     if (!tar) return say('Önce paketi (.tar.gz) seçin.')
     if (!b) return say(t.ad + ': bağlı değil')
-    const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(tar.name)
-    const surum = m ? m[1] : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
+    const gd = guncellemeDosyasi(tar.name, tar.size)
+    if (gd.hata && !/olmalı\.$/.test(gd.hata)) return say(gd.hata)
+    const surum = gd.surum ? gd.surum : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
     if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
     if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.', tamam: 'Gönder' }))) return
     try {

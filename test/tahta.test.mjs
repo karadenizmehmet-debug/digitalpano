@@ -346,3 +346,11 @@ test('tahtaya özel ayarlar yeni kimliğe taşınır', () => {
 test('6 haneli koddan internetsiz öğretmen kodu tahta ile aynı (sabit örnek)', async () => {
   assert.equal(await kisaOgretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'pano', '836957'), '03123100')
 })
+
+test('güncelleme dosyası: USB kurulum paketi reddedilir, 2 MB\'lık paket kabul edilir', async () => {
+  const { guncellemeDosyasi } = await import('../src/tahta/toplu.js')
+  assert.deepEqual(guncellemeDosyasi('tahta-kilit-1.0.38.tar.gz', 2225890), { surum: '1.0.38' })
+  assert.match(guncellemeDosyasi('tahta-kilit-kurulum-1.0.38.tar.gz', 128344493).hata, /USB kurulum/)
+  assert.match(guncellemeDosyasi('tahta-kilit-1.0.38.tar.gz', 128344493).hata, /USB kurulum/)
+  assert.match(guncellemeDosyasi('baska.gz', 10).hata, /olmalı/)
+})

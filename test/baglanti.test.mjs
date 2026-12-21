@@ -167,6 +167,10 @@ test('bağlantı (yedek hat)', async (t) => {
       assert.equal(ilerleme.at(-1), 1)
       await bekle(300)
       assert.ok(!olaylar.slice(n).includes('koptu'))
+      // Durdur: süren gönderim bir sonraki parçada biter, kurulum komutu gitmez; ardından yenisi sorunsuz gider.
+      const once = tahta.komutlar.length
+      await assert.rejects(b.guncellemeGonder(new Uint8Array(1300 * 1024), { govde: {}, imza: 'x' }, () => b.guncellemeDurdur()), /durduruldu/)
+      assert.deepEqual(tahta.komutlar.slice(once), ['guncelle-basla'])
       const r2 = await b.guncellemeGonder(new Uint8Array(10), { govde: {}, imza: 'x' })
       assert.equal(r2.ok, true)
       assert.equal(tahta.komutlar.at(-1), 'guncelle')

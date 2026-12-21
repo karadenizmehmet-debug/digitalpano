@@ -8,6 +8,15 @@ export function surumKarsilastir(a, b) {
   return 0
 }
 
+// Panelden gidecek güncelleme dosyası (v2.29.1). USB paketinin içindeki tahta-kilit-kurulum-X.Y.Z.tar.gz (~128 MB, Electron'lu)
+// adı benzediği için seçilebiliyordu: saatlerce gider, tahta da kabul etmez. Dönen: { surum } | { hata }
+export const AZAMI_GUNCELLEME = 20 * 1024 * 1024
+export function guncellemeDosyasi(ad, boyut) {
+  if (/kurulum/i.test(ad) || boyut > AZAMI_GUNCELLEME) return { hata: 'Bu USB kurulum dosyası (' + Math.round(boyut / 1048576) + ' MB). Panelden göndermek için tahta-kilit-X.Y.Z.tar.gz dosyasını seçin (yaklaşık 2 MB, adında "kurulum" geçmez).' }
+  const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(ad)
+  return m ? { surum: m[1] } : { hata: 'Dosya adı tahta-kilit-X.Y.Z.tar.gz olmalı.' }
+}
+
 // Bir tahtanın toplu güncellemedeki yeri: kuruldu | hata | gonderiliyor | guncel | acik | bagli-degil | sirada
 export function topluHal(id, d, is) {
   if (is.sonuc[id]) return is.sonuc[id]

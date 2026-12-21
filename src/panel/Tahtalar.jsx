@@ -10,7 +10,7 @@ import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisi
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { topluHal, topluSiradaki, topluOzet } from '../tahta/toplu.js'
+import { guncellemeDosyasi, topluHal, topluSiradaki, topluOzet } from '../tahta/toplu.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
@@ -403,11 +403,11 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const topluBasla = async (tar) => {
     const hedef = topluDosya.current.hedef || buOkul
     if (!tar) return
-    const m = /(\d+\.\d+\.\d+)\.tar\.gz$/.exec(tar.name)
-    if (!m) return say('Dosya adı tahta-kilit-X.Y.Z.tar.gz olmalı.')
+    const gd = guncellemeDosyasi(tar.name, tar.size)
+    if (gd.hata) return say(gd.hata)
     // v2.25: aynı dosya kilitsiz tahtalara da gider (içindeki Tahta Ayar betiği, okul paketiyle). Yalnız "Hepsini güncelle"de.
     const kilitsizde = !!topluDosya.current.hepsi && betikler.length > 0
-    const surum = m[1], is0 = { surum, ids: hedef.map((t) => t.id), sonuc: {}, gonderen: null }
+    const surum = gd.surum, is0 = { surum, ids: hedef.map((t) => t.id), sonuc: {}, gonderen: null }
     const o = topluOzet(is0, durumlar)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
     const toplam = hedef.length + (kilitsizde ? betikler.length : 0)
@@ -425,7 +425,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     } catch (e) { return say('Paket okunamadı: ' + e.message) }
     topluIlerlet()
   }
-  const topluDurdur = () => { topluYaz(() => null); say('Toplu güncelleme durduruldu. Gönderilmekte olan tahta tamamlanır.') }
+  const topluDurdur = () => {
+    const g = topluRef.current && topluRef.current.gonderen, b = g && baglar.current[g]
+    topluYaz(() => null)
+    if (b) b.guncellemeDurdur()
+    say('Toplu güncelleme durduruldu.')
+  }
   const dene = (t) => { const k = baglar.current[t.id]; if (k) { elleDene.current[t.id] = true; durumYaz(t.id, (x) => ({ ...x, deneniyor: true })); k.yenidenDene() } }
   // Elle denemenin sonucu söylenir; arka plandaki kendiliğinden denemeler sessizdir.
   const denendi = (t, ok) => {
