@@ -55,7 +55,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/betikPaket/$(request.resource.data.okul))
         && id == request.resource.data.okul + '--' + request.resource.data.tahta
         && request.resource.data.keys().hasOnly(['okul', 'tahta', 'ad', 'betik', 'paket', 'sonuc', 'ozet', 'paketSayisi', 'yenidenBaslat', 'zaman', 'sureSn', 'tahtaPaket'])
-        && request.resource.data.okul is string && request.resource.data.okul.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.okul is string && request.resource.data.okul.matches('^[a-z0-9-]{1,45}$')
         && request.resource.data.tahta is string && request.resource.data.tahta.matches('^[a-z0-9-]{3,60}$')
         && request.resource.data.ad is string && request.resource.data.ad.size() <= 60
         && request.resource.data.betik is string && request.resource.data.betik.size() <= 20

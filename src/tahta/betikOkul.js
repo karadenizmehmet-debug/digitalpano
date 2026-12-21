@@ -31,7 +31,7 @@ export function betikDosyaSurum(metin) {
 // sistemZaman (v2.21, betik 2.7.0+): 'hemen' = zil gelince hemen; 'acilista' = zil gelince ertelenir, tahta açılırken yapılır.
 export const SISTEM_ZAMANLARI = ['hemen', 'acilista']
 export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', dosya = null, zaman = Date.now() }, gizli) {
-  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,40}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
   if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
   if (!SISTEM_ZAMANLARI.includes(sistemZaman)) throw new Error('Sistem güncellemesi zamanı geçersiz')
@@ -61,7 +61,7 @@ export function kurulumBetigiYap(metin, okul, acik) {
   const s = betikDosyaSurum(metin)
   if (!s) throw new Error('Bu dosya Tahta Ayar betiği değil')
   if (surumKarsilastirBasit(s, BETIKLI_SURUM) < 0) throw new Error('Betik v' + BETIKLI_SURUM + ' ya da sonrası olmalı (seçilen v' + s + ')')
-  if (!/^[a-z0-9-]{1,40}$/.test(okul) || !/^[A-Za-z0-9+/]{43}=$/.test(acik)) throw new Error('Okul ya da anahtar geçersiz')
+  if (!/^[a-z0-9-]{1,45}$/.test(okul) || !/^[A-Za-z0-9+/]{43}=$/.test(acik)) throw new Error('Okul ya da anahtar geçersiz')
   const desen = /^# >>> UZAK >>>\n[\s\S]*?^# <<< UZAK <<<$/m
   if (!desen.test(metin)) throw new Error('Betikte UZAK bölümü yok')
   return metin.replace(desen, () => "# >>> UZAK >>>\nUZAK_OKUL='" + okul + "'\nUZAK_ANAHTAR='" + acik + "'\n# <<< UZAK <<<")

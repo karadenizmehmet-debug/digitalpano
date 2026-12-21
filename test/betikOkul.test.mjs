@@ -119,3 +119,13 @@ test('kilitsiz satır (v2.22): ad paneldekinden, tür selam sonucundan; selam g�
   await zilCal('o', ['t-1'], { getir: (a, o) => { govde = o.body; return Promise.resolve({ ok: true, text: () => Promise.resolve('') }) }, govde: 'selam' })
   assert.equal(govde, 'selam')
 })
+
+test('45 karakterlik okul kimliği (pano- + 40) paket alır; Firestore kuralı aynı sınırda', async () => {
+  const okul = 'pano-karahuyuk-ali-akkanat-ortaokulu-ilkokulu'
+  assert.equal(okul.length, 45)
+  const { readFileSync } = await import('node:fs')
+  const { anahtarUret } = await import('../src/tahta/imza.js')
+  const p = await betikPaketYap({ okul, surum: 1, adimlar: ['saat'] }, anahtarUret().gizli)
+  assert.equal(JSON.parse(p.zarf).govde.okul, okul)
+  assert.match(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /okul\.matches\('\^\[a-z0-9-\]\{1,45\}\$'\)/)
+})
