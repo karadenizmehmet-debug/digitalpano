@@ -7,7 +7,7 @@ import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdre
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.12'
+const SURUM = 'v2.13'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -251,6 +251,7 @@ function basla(k, a) {
 // Kod adresten ancak paket telefona kaydedildikten sonra silinir; internet yoksa bağlantı yeniden açılabilir.
 // v2.8: iPhone Safari'de ve uygulama içi tarayıcıda davet açılmaz (kayıt ana ekrandaki uygulamaya geçmezdi); önce yol gösterilir.
 const kurulu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+const BOT = /bot|crawl|spider|slurp|facebookexternalhit|meta-external|Headless|preview|WhatsApp|TelegramBot|Discord|Slack|Twitter|LinkedIn/i.test(navigator.userAgent) || navigator.webdriver === true
 const ORTAM = ortamTuru(navigator.userAgent, kurulu(), navigator.maxTouchPoints || 0)
 const kalici = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}) } catch (e) {} }
 async function baglantiKopyala(dugme) {
@@ -283,8 +284,11 @@ async function davetIsle(k, kod, burada = false) {
   }
   // v2.12: iPhone/iPad ana ekran uygulamasında davet ancak dokununca işlenir. iPadOS simgeyi eklerken sayfayı
   // arka planda açıp daveti tüketiyor (kayıt kalıcı depoya geçmiyor) olabilir; dokunma bunu engeller.
-  if (ORTAM === 'ios-uygulama' && !burada) {
-    yaz('Davet bulundu', 'Kaydı bu uygulamaya almak için dokunun.')
+  // v2.13: her cihazda dokunma şartı. Instagram vb. bağlantı önizlemesi sayfayı arka planda açıp daveti tüketiyordu
+  // (iPad'de gerçek kod 404 döndü). Bot / önizleme tarayıcısında hiçbir şey yapılmaz.
+  if (BOT) return
+  if (ORTAM !== 'ios-tarayici' && !burada) {
+    yaz('Davet bulundu', 'Kaydı bu cihaza almak için dokunun.')
     $('davet-tamamla').hidden = false; $('davet-tamamla').onclick = () => davetIsle(k, kod, true)
     return
   }
