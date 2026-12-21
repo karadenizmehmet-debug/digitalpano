@@ -112,7 +112,7 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, den
 
 // Kilitsiz (yalnız betik) tahta satırı (v2.22; v2.27: kendi tablosunda). Durum yedek hattan "selam"la ölçülür;
 // kilit işleri yok, satırda paket gönderme ve ad değiştirme var.
-function BetikSatir({ x, ad, acik, gonder, detay, aktif, surer }) {
+function BetikSatir({ x, ad, yeniBetik, acik, gonder, detay, aktif, surer }) {
   const eski = !zilDestekli(x.betik)
   const tur = eski ? 'yok' : betikTur(acik), durumAd = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const son = x.zaman ? onceYazi(x.zaman) + ' · ' + (x.sonuc === 'hata' ? 'hata' : x.sonuc === 'uyari' ? 'uyarı' : 'tamam') : '—'
@@ -121,7 +121,7 @@ function BetikSatir({ x, ad, acik, gonder, detay, aktif, surer }) {
     <tr className={'kp-betik-satir' + (aktif ? ' aktif' : '')} onClick={() => detay(x.tahta)}>
       <td><div className="kp-ad-hucre"><span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={18} /></span>
         <span><button type="button" className="kp-ad-btn kp-betik-ad" onClick={(e) => { e.stopPropagation(); detay(x.tahta) }}>{ad}</button>
-          <small className={'kp-mob ' + tur}>{durumAd + (eski ? ' · v2.7.0 gerekir' : '')}</small></span></div></td>
+          <small className={'kp-mob ' + tur}>{yeniBetik ? (eski ? '' : durumAd + ' · ') + 'açılınca v' + yeniBetik + ' kurulur' : durumAd + (eski ? ' · v2.7.0 gerekir' : '')}</small></span></div></td>
       <td className="kp-k"><span className={'kp-durum kp-d-' + tur}>{durumAd}</span></td>
       <td className="kp-k kp-k-ek kp-soluk" title={x.ozet}>{son}</td>
       <td className="kp-k kp-mono kp-soluk">{x.betik !== '?' ? 'v' + x.betik : '—'}</td>
@@ -299,6 +299,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { setBetikler((await betikDurumlari(okul)).map(durumCoz).filter(Boolean)) } catch (e) { setBetikler([]) }
   }
   useEffect(() => { setBetikler([]); setBetikAcik({}); betikYukle() }, [okul, yenileTur])
+  const betikGuncel = (x) => !!(toplu && toplu.betikSurum) && x.betik !== '?' && surumKarsilastir(x.betik, toplu.betikSurum) >= 0
+  // Kilitsiz tahta güncelleme bekliyorsa sayfaya dönünce liste yenilenir (en çok dakikada bir; tahta başına 1 okuma).
+  const betikBekler = !!toplu && betikler.some((x) => (toplu.kilitsiz || []).includes(x.tahta) && !betikGuncel(x))
+  useEffect(() => {
+    if (!betikBekler) return
+    let son = Date.now()
+    const f = () => { if (document.visibilityState === 'visible' && Date.now() - son > 60000) { son = Date.now(); betikYukle() } }
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
+  }, [betikBekler, okul])
   const selamSirasi = useRef(0)
   useEffect(() => {
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
@@ -424,7 +433,11 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       if (r) { kilitsiz = betikler.map((x) => x.tahta); betikSurum = r.surum }
       if (r) say('Kilitsiz tahtalar: ' + r.anlik + ' tahta şimdi güncelleniyor' + (r.toplam - r.anlik > 0 ? ', ' + (r.toplam - r.anlik) + ' açılışta.' : '.'))
     }
-    if (!hedef.length) return
+    if (!hedef.length) {
+      // Yalnız kilitsiz tahtalı okul (v2.29.3): gönderilecek dosya kalmaz, kart tahtaların yeni betiği alışını gösterir.
+      if (kilitsiz.length) topluYaz((x) => ({ ...x, [okul]: { ...is0, no: okul + '-' + Date.now(), okul, kilitsiz, betikSurum } }))
+      return
+    }
     try {
       const buf = await tar.arrayBuffer(), manifesto = await manifestoYap(buf, surum, kasa.gizli)
       topluYaz((x) => ({ ...x, [okul]: { ...is0, no: okul + '-' + Date.now(), buf, manifesto, okul, kilitsiz, betikSurum } }))
@@ -563,17 +576,18 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 {toplu && (() => {
                   // Listeden silinmiş tahta sayılmaz. Kilitsiz tahtalar betiğin sürümüyle sayılır.
                   const is = { ...toplu, ids: toplu.ids.filter((id) => tumu.some((t) => t.id === id)) }, o = topluOzet(is, durumlar)
-                  const ks = betikSatirlar.filter((b) => (toplu.kilitsiz || []).includes(b.x.tahta)), ksTamam = (b) => toplu.betikSurum && b.x.betik !== '?' && surumKarsilastir(b.x.betik, toplu.betikSurum) >= 0
+                  const ks = betikSatirlar.filter((b) => (toplu.kilitsiz || []).includes(b.x.tahta)), ksTamam = (b) => betikGuncel(b.x), ksBekleyen = ks.filter((b) => !ksTamam(b))
                   const g = toplu.gonderen && tumu.find((t) => t.id === toplu.gonderen), yuzde = g && dur(g.id).ilerleme
                   const bekleyen = is.ids.filter((id) => ['acik', 'bagli-degil'].includes(topluHal(id, durumlar[id], is))).map((id) => (tumu.find((t) => t.id === id) || { ad: id }).ad)
                   return (
                     <div className="kp-toplu-guncel" role="status">
-                      <div><b>Toplu güncelleme v{toplu.surum}</b> <span className="kp-soluk">· {o.kuruldu + o.guncel + ks.filter(ksTamam).length} / {is.ids.length + ks.length} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
+                      <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {o.kuruldu + o.guncel + ks.filter(ksTamam).length} / {is.ids.length + ks.length} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
                       {g && <div><small>{g.ad} gönderiliyor{yuzde != null ? ' · %' + yuzde : ''}</small><div className="kp-ilerleme"><i style={{ width: (yuzde || 0) + '%' }} /></div></div>}
                       {!g && !!o.sirada && topluGonderen(isler) && <small className="kp-soluk kp-blok">Sırada: başka okuldaki gönderim bitince başlar.</small>}
                       {!!bekleyen.length && <small className="kp-soluk kp-blok">Bekleyen: {bekleyen.join(', ')} (açık olan kilitlenince, bağlı olmayan bağlanınca)</small>}
                       {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, durumlar[id], is))).map((id) => (tumu.find((t) => t.id === id) || { ad: id }).ad).join(', ')}</small>}
-                      {!!ks.length && <small className="kp-soluk kp-blok">Kilitsiz: {ks.map((b) => b.ad + (ksTamam(b) ? ' ✓' : ' (açılınca güncellenir)')).join(', ')}</small>}
+                      {ks.length > ksBekleyen.length && <small className="kp-blok">Güncellendi: {ks.filter(ksTamam).map((b) => b.ad).join(', ')}</small>}
+                      {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (tahta açılınca kendisi alır; panel açık kalmasa da olur)</small>}
                       <div className="kp-eylemler">{o.bitti
                         ? <button type="button" className="kp-btn" onClick={topluKapat}>Kapat</button>
                         : <button type="button" className="kp-btn kp-btn-sade kp-btn-kirmizi" onClick={topluDurdur}>Durdur</button>}</div>
@@ -613,14 +627,14 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <table className="kp-tablo kp-tahta-tablo" aria-labelledby="kp-bolum-kilitsiz">
                     <thead><tr><th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k kp-k-ek">Son ayar</th><th className="kp-k">Betik</th><th className="sag">İşlem</th></tr></thead>
                     <tbody>
-                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} />)}
+                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} />)}
                       {!betikGorunen.length && <tr><td colSpan={5} className="kp-soluk" style={{ padding: 20 }}>{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</td></tr>}
                     </tbody>
                   </table>
                 </div> : <p className="kp-bolum-bos">Bu okulda kilitsiz tahta yok. USB'den Yalnız betik ile kurulan tahta, okula ayar gönderilince burada görünür.</p>}
                 {kilitsizEylemler}
                 </section>
-                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!!toplu || yaySurer || bg.surer} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
+                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!!(toplu && toplu.ids.length) || yaySurer || bg.surer} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>

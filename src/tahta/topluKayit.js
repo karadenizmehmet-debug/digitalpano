@@ -25,7 +25,8 @@ export const topluKaydet = (isler) => islem('readwrite', (s) => {
   const l = Object.keys(isler)
   return l.length ? s.put(Object.fromEntries(l.map((o) => { const { gonderen, ...k } = isler[o]; return [o, k] })), ISLER) : s.delete(ISLER)
 }).catch(() => {})
-const gecerli = (x) => x && x.okul && x.buf && x.buf.byteLength <= AZAMI_GUNCELLEME && x.manifesto && Array.isArray(x.ids)
+// Yalnız kilitsiz tahtalı okulun işinde dosya yoktur (ids boş).
+const gecerli = (x) => x && x.okul && Array.isArray(x.ids) && (x.ids.length ? x.buf && x.buf.byteLength <= AZAMI_GUNCELLEME && x.manifesto : x.betikSurum)
 export async function topluOku() {
   const al = (k) => islem('readonly', (s) => s.get(k)).catch(() => null)
   const isler = await al(ISLER), eski = await al(ANAHTAR), c = {}
