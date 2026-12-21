@@ -334,9 +334,7 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 /* Kilitsiz (betik) satırı (v2.25.1): eylemler sabit genişliğe sığdırılmaz; telefonda simge + "diğer" */
 .kp-app .kp-eylem-kutu.kp-betik-eylem{width:auto;gap:4px;align-items:center}
 .kp-app .kp-eylem-kutu.kp-betik-eylem>.kp-btn{width:auto;white-space:nowrap}
-.kp-app .kp-betik-ikonlar{display:inline-flex;gap:2px}
 .kp-app .kp-betik-ad{overflow-wrap:anywhere}
-.kp-app .kp-diger span{font-size:22px;line-height:1;font-weight:700}
 @media (max-width:899px){.kp-app .kp-eylem-kutu.kp-betik-eylem>.kp-btn{min-width:44px;padding:0 10px}}
 /* v2.27: kilitli ve kilitsiz tahtalar ayrı bölüm */
 .kp-app .kp-tahta-bolum{margin:0 0 24px}

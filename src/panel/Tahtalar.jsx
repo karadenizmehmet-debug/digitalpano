@@ -16,6 +16,7 @@ import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
+import { BetikDetay } from './kp/BetikDetay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
 import { Ayarlar } from './kp/Ayarlar.jsx'
@@ -111,27 +112,21 @@ function TahtaSatir({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, den
 
 // Kilitsiz (yalnız betik) tahta satırı (v2.22; v2.27: kendi tablosunda). Durum yedek hattan "selam"la ölçülür;
 // kilit işleri yok, satırda paket gönderme ve ad değiştirme var.
-function BetikSatir({ x, ad, acik, gonder, adDegistir, sil, yerImleri, diger, surer }) {
+function BetikSatir({ x, ad, acik, gonder, detay, aktif, surer }) {
   const eski = !zilDestekli(x.betik)
   const tur = eski ? 'yok' : betikTur(acik), durumAd = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const son = x.zaman ? onceYazi(x.zaman) + ' · ' + (x.sonuc === 'hata' ? 'hata' : x.sonuc === 'uyari' ? 'uyarı' : 'tamam') : '—'
-  // Telefonda: ad ve altında durum; sağda yalnız gönder simgesi ve "diğer" (yer imleri, ad, sil). Geniş ekranda hepsi açık.
+  // v2.28: satıra dokununca ayrıntı açılır (yer imleri, ad, güncelleme, sil orada); sağda yalnız gönder.
   return (
-    <tr className="kp-betik-satir">
+    <tr className={'kp-betik-satir' + (aktif ? ' aktif' : '')} onClick={() => detay(x.tahta)}>
       <td><div className="kp-ad-hucre"><span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={18} /></span>
-        <span><span className="kp-ad-btn kp-betik-ad">{ad}</span>
+        <span><button type="button" className="kp-ad-btn kp-betik-ad" onClick={(e) => { e.stopPropagation(); detay(x.tahta) }}>{ad}</button>
           <small className={'kp-mob ' + tur}>{durumAd + (eski ? ' · v2.7.0 gerekir' : '')}</small></span></div></td>
       <td className="kp-k"><span className={'kp-durum kp-d-' + tur}>{durumAd}</span></td>
       <td className="kp-k kp-k-ek kp-soluk" title={x.ozet}>{son}</td>
       <td className="kp-k kp-mono kp-soluk">{x.betik !== '?' ? 'v' + x.betik : '—'}</td>
-      <td className="kp-c-eylem sag"><span className="kp-eylem-kutu kp-betik-eylem">
+      <td className="kp-c-eylem sag" onClick={(e) => e.stopPropagation()}><span className="kp-eylem-kutu kp-betik-eylem">
         <button type="button" className="kp-btn" disabled={surer} aria-label={ad + ': ayar gönder'} onClick={() => gonder({ ...x, ad })}><Ikon ad="yukle" boy={17} /><span className="kp-yalniz-genis">Ayar gönder…</span></button>
-        <span className="kp-yalniz-genis kp-betik-ikonlar">
-          <button type="button" className="kp-ikonbtn" aria-label={ad + ' yer imleri'} title="Yer imleri" onClick={() => yerImleri(x, ad)}><Ikon ad="liste" boy={18} /></button>
-          <button type="button" className="kp-ikonbtn" aria-label={ad + ' adını değiştir'} title="Adı değiştir" onClick={() => adDegistir(x, ad)}><Ikon ad="kalem" boy={18} /></button>
-          <button type="button" className="kp-ikonbtn" aria-label={ad + ' listeden sil'} title="Listeden sil" onClick={() => sil(x, ad)}><Ikon ad="cop" boy={18} /></button>
-        </span>
-        <button type="button" className="kp-ikonbtn kp-yalniz-mobil kp-diger" aria-label={ad + ': diğer işler'} title="Diğer" onClick={() => diger(x, ad)}><span aria-hidden="true">⋯</span></button>
       </span></td>
     </tr>)
 }
@@ -298,7 +293,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const [toplu, setToplu] = useState(null)
   durumlarRef.current = durumlar
   // Kilitsiz tahtalar (v2.22): betikDurum'dan (paket uygulamış olanlar), durum yedek hattan selamla. Firestore: okul başına 1 sorgu.
-  const [betikler, setBetikler] = useState([]), [betikAcik, setBetikAcik] = useState({}), [betikYer, setBetikYer] = useState(null)
+  const [betikler, setBetikler] = useState([]), [betikAcik, setBetikAcik] = useState({}), [betikYer, setBetikYer] = useState(null), [betikDetay, setBetikDetay] = useState(null)
   const betikYukle = async () => {
     try { setBetikler((await betikDurumlari(okul)).map(durumCoz).filter(Boolean)) } catch (e) { setBetikler([]) }
   }
@@ -449,11 +444,20 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     saveTahtalar(tumu.map((x) => (x.id === t.id ? { ...x, peerId: k.peerId, acikAnahtar: k.acikAnahtar, yardimciAcik: k.yardimciAcik } : x)))
       .then(() => { durumYaz(t.id, () => ({ durum: 'bağlanıyor' })); say('✓ ' + t.ad + ' onaylandı, bağlanıyor.') }, (e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   }
-  const okulDegistir = async () => { const o = await okulSor(dlg, schools, okul); if (o !== null && o !== okul) { setOkul(o); setSecili({}); setDetayId(null) } }
+  const okulDegistir = async () => { const o = await okulSor(dlg, schools, okul); if (o !== null && o !== okul) { setOkul(o); setSecili({}); setDetayId(null); setBetikDetay(null) } }
   const sec = (id, v) => setSecili((x) => ({ ...x, [id]: v }))
   const detay = detayId && tumu.find((t) => t.id === detayId)
-  const detayAc = (id) => { setDetayId(id); if (window.innerWidth < 1200) window.scrollTo(0, 0) }
-  const sekmeSec = (k) => { setSekme(k); setDetayId(null); setSecim(false); setSecili({}); window.scrollTo(0, 0) }
+  // Kilitsiz tahtanın ayrıntısı (v2.28)
+  const betikSecili = betikDetay && betikler.find((x) => x.tahta === betikDetay)
+  const betikAc = (id) => { setDetayId(null); setBetikDetay(id); if (window.innerWidth < 1200) window.scrollTo(0, 0) }
+  const betikYokla = async (id) => { const r = await zilCal(okul, [id], { govde: 'selam', sureMs: 8000 }); setBetikAcik((x) => ({ ...x, ...r })); if (!r[id]) say('Tahta yanıt vermedi: kapalı ya da internete bağlı değil.') }
+  const betikDosya = async (f, h) => {
+    if (!(await dlg.onay({ baslik: h.ad + ': güncelleme gönderilsin mi?', tamam: 'Gönder', metin: f.name + ' içindeki Tahta Ayar betiği yalnız bu tahtaya gider. Tahta açıksa hemen, kapalıysa açılışta yenilenir. Tahtadaki sürüm aynı ya da yeniyse değişmez.' }))) return
+    const r = await bg.dosyaGonder(f, h)
+    if (r) say(h.ad + (r.anlik ? ': şimdi güncelleniyor ✓' : ': açılışta güncellenecek ✓'))
+  }
+  const detayAc = (id) => { setBetikDetay(null); setDetayId(id); if (window.innerWidth < 1200) window.scrollTo(0, 0) }
+  const sekmeSec = (k) => { setSekme(k); setDetayId(null); setBetikDetay(null); setSecim(false); setSecili({}); window.scrollTo(0, 0) }
   const sekmeTus = (e) => {
     const i = SEKMELER.findIndex((s) => s[0] === sekme), y = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
     if (!y) return
@@ -477,13 +481,6 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [betikYer.kimlik]: l } })); setBetikYer(null); say('Yer imi listesi kaydedildi. Göndermek için Ayar gönder penceresinde Yer imleri kutusunu işaretleyin.') }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
-  // Telefonda satırın "diğer" düğmesi: yer imleri, ad, sil tek pencerede.
-  const betikDiger = async (x, ad) => {
-    const s = await dlg.sec({ baslik: ad, tamam: 'Devam', secenekler: [{ deger: 'yer', ad: 'Yer imleri' }, { deger: 'ad', ad: 'Adı değiştir' }, { deger: 'sil', ad: 'Listeden sil' }] })
-    if (s === 'yer') betikYerAc(paketKimligi(okul, x.tahta), ad)
-    else if (s === 'ad') betikAdDegistir(x, ad)
-    else if (s === 'sil') betikSil(x, ad)
-  }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.
   const betikSil = async (x, ad) => {
     if (!(await dlg.onay({ baslik: ad + ' listeden silinsin mi?', tamam: 'Sil', tehlike: true,
@@ -492,7 +489,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       const k = paketKimligi(okul, x.tahta)
       await betikTahtaSil(k)
       await tahtaAyarIslem((a) => { const y = { ...(a.betikAdlari || {}) }; delete y[k]; const i = { ...(a.yerImleri || {}) }; delete i[k]; return { ...a, betikAdlari: y, yerImleri: i } })
-      setBetikler((l) => l.filter((b) => b.tahta !== x.tahta)); say('✓ ' + ad + ' listeden silindi.')
+      setBetikDetay(null); setBetikler((l) => l.filter((b) => b.tahta !== x.tahta)); say('✓ ' + ad + ' listeden silindi.')
     } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
   }
   // Kilitsiz tahtalara okul paketi ve okulun yer imleri (v2.25). Liste boşken de görünür: yeni kurulan tahta ilk paketle listeye girer.
@@ -533,7 +530,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
               <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button></span>}
           </div>
 
-          {sekme === 'tahta' && <div className={'kp-ikili' + (detay ? ' detayli' : '')}>
+          {sekme === 'tahta' && <div className={'kp-ikili' + (detay || betikSecili ? ' detayli' : '')}>
             <div className="kp-liste-alani">
               {liste === null ? (
                 <div className="kp-tablo-kap"><table className="kp-tablo kp-iskelet" aria-label="Tahtalar yükleniyor"><tbody>
@@ -599,7 +596,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <table className="kp-tablo kp-tahta-tablo" aria-labelledby="kp-bolum-kilitsiz">
                     <thead><tr><th>Tahta</th><th className="kp-k">Durum</th><th className="kp-k kp-k-ek">Son ayar</th><th className="kp-k">Betik</th><th className="sag">İşlem</th></tr></thead>
                     <tbody>
-                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} adDegistir={betikAdDegistir} sil={betikSil} yerImleri={(x, ad) => betikYerAc(paketKimligi(okul, x.tahta), ad)} diger={betikDiger} surer={bg.surer} />)}
+                      {betikGorunen.map((b) => <BetikSatir key={'b:' + b.x.tahta} x={b.x} ad={b.ad} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} />)}
                       {!betikGorunen.length && <tr><td colSpan={5} className="kp-soluk" style={{ padding: 20 }}>{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</td></tr>}
                     </tbody>
                   </table>
@@ -618,6 +615,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
+            {betikSecili && <BetikDetay key={'b:' + betikSecili.tahta} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla}
+              imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}

@@ -1,0 +1,62 @@
+// Kilit-Pano: kilitsiz (yalnız betik) tahtanın ayrıntısı, v2.28. Kilitli tahtanın ayrıntısıyla (Detay.jsx) aynı düzen;
+// yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
+import { useRef, useState } from 'react'
+import { ZIL_BETIK, betikTur, zilDestekli } from '../../tahta/betikOkul.js'
+import { SONUC_AD } from '../../tahta/betik.js'
+import { onceYazi, tarih } from './ortak.jsx'
+import { Ikon } from '../Ikon.jsx'
+
+function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
+  return (
+    <button type="button" className={'kp-satir' + (renk === 'kirmizi' ? ' kirmizi' : '')} disabled={kapali} onClick={f}>
+      <span className={'kp-kutu-ik ' + renk}><Ikon ad={ikon} boy={19} /></span>
+      <span className="kp-satir-ad"><b>{ad}</b>{alt && <small>{alt}</small>}</span>
+      {ok && <span className="kp-ok-ikon"><Ikon ad={ok} boy={18} /></span>}
+    </button>)
+}
+
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri }) {
+  const dosya = useRef(null), [deneniyor, setDeneniyor] = useState(false)
+  const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
+  const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
+  const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
+  return (
+    <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>
+      <div className="kp-detay-bas">
+        <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
+        <h2>{ad}<small>Kilitsiz, yalnız betik{x.betik !== '?' ? ' · v' + x.betik : ''}</small></h2>
+      </div>
+      <div className="kp-detay-ic">
+        <div className={'kp-buyuk-durum ' + tur}>
+          <span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={24} /></span>
+          <div><em>DURUM</em><b>{durum}</b>
+            <small>{eski ? 'Bu bilgi için betik v' + ZIL_BETIK + ' ya da sonrası gerekir. Aşağıdan güncelleme gönderin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
+        </div>
+        <div className="kp-detay-eylem">
+          <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" disabled={surer} onClick={() => gonder(hedef)}><Ikon ad="yukle" boy={18} />Ayar gönder…</button>
+          {!eski && acik === false && <button type="button" className="kp-btn kp-btn-buyuk" disabled={deneniyor} onClick={dene}>{deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>}
+        </div>
+
+        <div className="kp-bolum"><h3>Tahta ayarları</h3><div className="kp-satirlar">
+          <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={imSayi + ' site · düzenleyip bu tahtaya gönder'} kapali={surer} f={() => gonder(hedef, { ekler: ['imler'], sormadan: true })} />
+          <Satir ikon="yenile" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri" kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
+        </div></div>
+
+        <div className="kp-bolum"><h3>Son ayar</h3><div className="kp-yuzey ic">
+          <p style={{ margin: 0 }}><b>{(SONUC_AD[x.sonuc] || x.sonuc).replace(/^./, (c) => c.toLocaleUpperCase('tr'))}</b>{x.zaman ? <span className="kp-soluk"> · {onceYazi(x.zaman)} ({tarih(x.zaman)})</span> : null}</p>
+          {x.ozet && <p className="kp-ipucu" style={{ margin: '6px 0 0', overflowWrap: 'anywhere' }}>{x.ozet}</p>}
+          {x.yenidenBaslat && <p className="kp-ipucu" style={{ margin: '6px 0 0' }}>Tahta yeniden başlatma bekliyor.</p>}
+        </div></div>
+
+        <div className="kp-bolum"><h3>Bakım</h3><div className="kp-satirlar">
+          <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
+          <Satir ikon="yukle" ad="Güncelleme gönder" alt="tahta-kilit-X.Y.Z.tar.gz · yalnız betik yenilenir" kapali={surer} f={() => { dosya.current.value = ''; dosya.current.click() }} />
+          <input ref={dosya} type="file" accept=".gz,.sh" hidden onChange={(e) => { if (e.target.files[0]) dosyaGonder(e.target.files[0], hedef) }} />
+        </div></div>
+
+        <div className="kp-bolum tehlike"><h3>Tehlikeli</h3><div className="kp-satirlar kp-tehlikeli">
+          <Satir ikon="cop" renk="kirmizi" ad="Listeden sil" alt="Tahtadaki betiğe dokunmaz" ok={null} f={() => sil(x, ad)} />
+        </div></div>
+      </div>
+    </section>)
+}
