@@ -72,7 +72,7 @@ test('tahtaAdi: okul öneki atılır, büyük harfle yazılır', () => {
   assert.equal(tahtaAdi('pano-6-a', 'pano'), '6-A'); assert.equal(tahtaAdi('baska', 'pano'), 'BASKA')
 })
 
-import { ortamTuru, davetMetniCoz } from '../src/ac/mantik.js'
+import { ortamTuru, davetMetniCoz, davetSorguCoz } from '../src/ac/mantik.js'
 test('ortamTuru: iPhone Safari / ana ekran, uygulama içi tarayıcı, Android', () => {
   const ip = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
   assert.equal(ortamTuru(ip, false), 'ios-tarayici')
@@ -81,6 +81,16 @@ test('ortamTuru: iPhone Safari / ana ekran, uygulama içi tarayıcı, Android', 
   assert.equal(ortamTuru('Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', false), 'android')
   assert.equal(ortamTuru('Mozilla/5.0 (Linux; Android 14) [FB_IAB/FB4A;FBAV/440.0]', false), 'gomulu')
   assert.equal(ortamTuru('Mozilla/5.0 (Windows NT 10.0) Chrome/120', false), 'diger')
+  const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+  assert.equal(ortamTuru(ipad, false, 5), 'ios-tarayici')
+  assert.equal(ortamTuru(ipad, true, 5), 'ios-uygulama')
+  assert.equal(ortamTuru(ipad, false, 0), 'diger')
+})
+test('davetSorguCoz: ?d=KOD', () => {
+  const k = 'AbCdEfGhIjKlMnOpQrSt_-'
+  assert.equal(davetSorguCoz('?d=' + k), k)
+  assert.equal(davetSorguCoz('?d=kisa'), null)
+  assert.equal(davetSorguCoz(''), null)
 })
 test('davetMetniCoz: bağlantı, #d= ve çıplak kod', () => {
   const k = 'AbCdEfGhIjKlMnOpQrSt_-'

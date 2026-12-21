@@ -3,11 +3,11 @@
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, davetSorguCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.9'
+const SURUM = 'v2.10'
 const ROLE = 'https://ppng.io/tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -251,10 +251,20 @@ function basla(k, a) {
 // Kod adresten ancak paket telefona kaydedildikten sonra silinir; internet yoksa bağlantı yeniden açılabilir.
 // v2.8: iPhone Safari'de ve uygulama içi tarayıcıda davet açılmaz (kayıt ana ekrandaki uygulamaya geçmezdi); önce yol gösterilir.
 const kurulu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
-const ORTAM = ortamTuru(navigator.userAgent, kurulu())
+const ORTAM = ortamTuru(navigator.userAgent, kurulu(), navigator.maxTouchPoints || 0)
 const kalici = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}) } catch (e) {} }
 async function baglantiKopyala(dugme) {
   try { await navigator.clipboard.writeText(location.href); dugme.textContent = '✓ Kopyalandı' } catch (e) { dugme.textContent = 'Kopyalanamadı: adres çubuğundan kopyalayın' }
+}
+const kayitliMi = (k) => Object.keys(k.okullar || {}).some((o) => k.okullar[o].durum === 'onayli')
+const adresTemizle = () => { try { history.replaceState(null, '', location.pathname) } catch (e) {} }
+// v2.10: iPhone/iPad Safari'de ana ekran simgesi davet kodlu adresle açılsın (yapıştırma gerekmesin).
+// Manifest'in sabit start_url'i kaldırılır; iOS simgeye o anki adresi yazar. Kod hem sorguda hem # içinde durur
+// (iOS # kısmını korumazsa sorgudan okunur). Uygulama daveti işleyince adres temizlenir.
+function simgeyeDavet(kod) {
+  try { history.replaceState(null, '', location.pathname + '?d=' + kod + '#d=' + kod) } catch (e) {}
+  const m = document.querySelector('link[rel="manifest"]')
+  if (m) m.remove()
 }
 async function davetIsle(k, kod, burada = false) {
   goster('davet'); $('ana-don').hidden = true   // davet işlenirken sayfadan ayrılınmasın
@@ -265,8 +275,9 @@ async function davetIsle(k, kod, burada = false) {
     $('davet-gomulu').hidden = false; $('davet-kopyala2').onclick = () => baglantiKopyala($('davet-kopyala2')); return
   }
   if (ORTAM === 'ios-tarayici' && !burada) {
-    yaz('Kilit-Pano\'yu ana ekrana ekleyin', 'iPhone\'da kayıt ana ekrandaki uygulamada yapılır. Üç adım:')
+    yaz('Kilit-Pano\'yu ana ekrana ekleyin', 'iPhone ve iPad\'de kayıt ana ekrandaki uygulamada yapılır. Davet bu sayfada kullanılmaz; uygulama ilk açılışta kendisi kullanır.')
     $('davet-ios').hidden = false; $('kur-kutu').hidden = true
+    simgeyeDavet(kod)
     $('davet-kopyala').onclick = () => baglantiKopyala($('davet-kopyala'))
     $('davet-burada').onclick = () => davetIsle(k, kod, true)
     return
@@ -275,6 +286,7 @@ async function davetIsle(k, kod, burada = false) {
   try {
     const id = await davetKimligi(kod), yol = BELGE_KOK + 'davetler/' + id + '?key=' + API_ANAHTARI
     const r = await fetch(yol, { cache: 'no-store' })
+    if ((r.status === 404 || r.status === 403) && kayitliMi(k)) { adresTemizle(); return anaEkran(k) }   // simge eski davetle açıldı
     if (r.status === 404 || r.status === 403) return yaz('Bu davet kullanılmış ya da iptal edilmiş', 'Yeni bağlantı için yöneticiye başvurun.')
     if (!r.ok) throw new Error(String(r.status))
     const ic = await davetAc(firestoreOku(await r.json()), kod)
@@ -282,7 +294,7 @@ async function davetIsle(k, kod, burada = false) {
     k.okullar[ic.okul] = { davet: true, ad: ic.ad, durum: 'onayli', no: ic.no, sertifika: ic.sertifika, turetilmis: ic.turetilmis, imzaGizli: ic.imzaGizli }
     if (!kaydet(k)) return yaz('Kaydedilemedi', 'Gizli sekmede değil, normal tarayıcıda açın.')
     kalici()
-    try { history.replaceState(null, '', location.pathname) } catch (e) {}
+    adresTemizle()
     await fetch(yol, { method: 'DELETE' }).catch(() => {})
     let ek = ''
     if (!kurulu()) {
@@ -421,14 +433,14 @@ if (Object.keys(kimlik.okullar || {}).length) kalici()
 if (ORTAM === 'ios-tarayici') {
   $('kur-kutu').hidden = false; $('kur').hidden = true
   $('kur-ipucu').textContent = Object.keys(kimlik.okullar || {}).length
-    ? 'Ana ekrana eklemek için: Paylaş → Ana Ekrana Ekle. iPhone kaydı uygulamaya taşımaz: ekledikten sonra yöneticiden yeni davet bağlantısı isteyip uygulamada yapıştırın.'
-    : 'Ana ekrana eklemek için: Safari\'de Paylaş → Ana Ekrana Ekle. Davet bağlantınızı ana ekrandaki uygulamada yapıştırın.'
+    ? 'Ana ekrana eklemek için: Paylaş → Ana Ekrana Ekle. iPhone/iPad kaydı uygulamaya taşımaz: yöneticiden yeni davet bağlantısı isteyin, Safari\'de açıp oradan ana ekrana ekleyin.'
+    : 'Davet bağlantınızı Safari\'de açın ve o sayfadan Paylaş → Ana Ekrana Ekle deyin. Uygulama kayıtlı açılır.'
 }
-const davetKodu = davetKoduCoz(location.hash)
+const davetKodu = davetKoduCoz(location.hash) || davetSorguCoz(location.search)
 const adres = adresCoz(location.hash)
 if (davetKodu) davetIsle(kimlik, davetKodu)
 else if (adres) basla(kimlik, adres)
-else if (!location.hash || location.hash === '#') anaEkran(kimlik)
+else if (!location.hash || location.hash === '#') { if (location.search) adresTemizle(); anaEkran(kimlik) }
 else goster('bozuk')
 // Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
 window.addEventListener('hashchange', () => location.reload())

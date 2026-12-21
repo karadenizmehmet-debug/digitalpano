@@ -97,13 +97,19 @@ export function betikAdresi(html) {
 // v2.8: telefon ortamı. iPhone'da ana ekrandan açılan uygulamanın verisi Safari'den ayrıdır; davet orada açılırsa
 // kayıt uygulamaya geçmez. Uygulama içi tarayıcılarda (Instagram, Facebook…) kayıt o uygulamada kalır.
 // 'ios-uygulama' | 'ios-tarayici' | 'gomulu' | 'android' | 'diger'
-export function ortamTuru(ua, ayri) {
+// v2.10: iPad Safari kendini Mac olarak tanıtır (Macintosh); dokunmatik nokta sayısı > 1 ise iPad sayılır.
+export function ortamTuru(ua, ayri, dokunma = 0) {
   ua = String(ua || '')
   if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|musical_ly|TikTok|GSA\//.test(ua)) return 'gomulu'
-  const ios = /iPhone|iPad|iPod/.test(ua)
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && dokunma > 1)
   if (ios) return ayri ? 'ios-uygulama' : 'ios-tarayici'
   if (/Android/.test(ua)) return 'android'
   return 'diger'
+}
+// v2.10: davet kodu adresin sorgusundan (?d=KOD). iPhone/iPad ana ekran simgesi bu adresle açılır.
+export function davetSorguCoz(arama) {
+  const d = new URLSearchParams(String(arama || '').replace(/^\?/, '')).get('d')
+  return d && /^[A-Za-z0-9_-]{22}$/.test(d) ? d : null
 }
 // Yapıştırılan davet: tam bağlantı (…/ac#d=KOD), "#d=KOD" ya da yalnız 22 karakterlik kod.
 export function davetMetniCoz(metin) {

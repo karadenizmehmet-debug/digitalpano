@@ -10,6 +10,9 @@
 <link rel="manifest" href="ac.webmanifest">
 <link rel="icon" href="ac-192.png">
 <link rel="apple-touch-icon" href="ac-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kilit-Pano">
 <style>
 /* Kilit-Pano öğretmen sayfası — "Kurumsal Canlı" (v2.4). Mehmet Karadeniz, 2026-2027. Yalnız görünüm; kimlikler ve akış aynı. */
 :root { --bg: #f3f5f9; --kart: #fff; --kart2: #f7f9fc; --yazi: #0f172a; --yazi2: #334155; --soluk: #556275; --bant: #1e3a5f; --vurgu: #1e3a5f; --mavi: #2563eb; --mavi2: #1d4ed8; --cizgi: #e2e7ee; --girdi: #c9d3df; --yesil: #15803d; --yesil-z: #e8f5ee; --kirmizi: #b91c1c; --kirmizi-z: #fdecea; --odak: #2563eb; --uzerinde: #fff; --civit-z: #eef0fe; --civit: #4f46e5 }
@@ -181,10 +184,11 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
     <!-- v2.8: iPhone'da kayıt ana ekrandaki uygulamada yapılır (verisi Safari'den ayrı) -->
     <div id="davet-ios" hidden>
       <ol class="kurulum-adim">
-        <li><span><b>Bağlantıyı kopyalayın.</b></span><button id="davet-kopyala" class="ana" type="button">Bağlantıyı kopyala</button></li>
-        <li><span><b>Ana ekrana ekleyin:</b> Safari'de alttaki Paylaş <svg class="i satir-ikon" viewBox="0 0 24 24" aria-label="Paylaş"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> düğmesi, sonra <b>Ana Ekrana Ekle</b>, sonra <b>Ekle</b>.</span></li>
-        <li><span><b>Ana ekrandaki Kilit-Pano'yu açın</b> ve <b>Davet bağlantısını yapıştır</b>'a basın.</span></li>
+        <li><span><b>Ana ekrana ekleyin:</b> Safari'de Paylaş <svg class="i satir-ikon" viewBox="0 0 24 24" aria-label="Paylaş"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> düğmesi, sonra <b>Ana Ekrana Ekle</b>, sonra <b>Ekle</b>.</span></li>
+        <li><span><b>Ana ekrandaki Kilit-Pano'yu açın.</b> Kayıt kendiliğinden yapılır.</span></li>
       </ol>
+      <p class="ipucu">Uygulama "kayıtlı değil" derse: bağlantıyı kopyalayın, uygulamada <b>Davet bağlantısını yapıştır</b>'a basın.</p>
+      <button id="davet-kopyala" class="ikinci" type="button">Bağlantıyı kopyala</button>
       <button id="davet-burada" class="ikinci" type="button">Ana ekrana eklemeden burada devam et</button>
     </div>
     <div id="davet-gomulu" hidden>
