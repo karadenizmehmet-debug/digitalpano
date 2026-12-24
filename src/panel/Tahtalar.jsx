@@ -2,8 +2,8 @@
 // Kumanda PeerJS / yedek hat üzerinden gider; Firestore'da yalnızca tahta listesi, ayarlar ve öğretmen başvuruları durur.
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
-import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikTahtaSil } from '../lib/firebase.js'
-import { betikAdi, betikTur, durumCoz, paketKimligi, zilCal, zilDestekli } from '../tahta/betikOkul.js'
+import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, zilCal, zilDestekli } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -324,6 +324,23 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const okulAdi0 = (schools.find((x) => x.id === okul) || { ad: okul }).ad
   const bg = useBetikGonder({ okul, okulAdi: okulAdi0, kasa, ayar, say, tahtalar: betikler, yukle: betikYukle })
   // Tahta ayarları (v2.16): önce deneme tahtası, sonra sırayla öteki tahtalar; ilk hatada durur.
+  // Paneldeki ad kilitsiz tahtaya da gider (v2.30, betik 2.8.0+): ad değişince ya da tahta 2.8.0'a geçince bir kez.
+  // Açık tahta zille hemen, kapalı tahta açılışta alır.
+  const adSurer = useRef(false), [adTur, setAdTur] = useState(0)
+  useEffect(() => {
+    if (!kasa || !liste || !ayar || !Object.keys(ayar).length || adSurer.current) return
+    const l = gidecekAdlar(ayar, okul, betikler, Object.fromEntries(liste.map((t) => [t.id, t.ad])))
+    if (!l.length) return
+    adSurer.current = true
+    ;(async () => {
+      try {
+        for (const x of l) await betikPaketYaz(adKimligi(okul, x.tahta), betikAdPaketi({ okul, tahta: x.tahta, ad: x.ad }, kasa.gizli))
+        await tahtaAyarIslem((a) => ({ ...a, betikAdGiden: { ...(a.betikAdGiden || {}), ...Object.fromEntries(l.map((x) => [paketKimligi(okul, x.tahta), x.ad])) } }))
+        zilCal(okul, l.map((x) => x.tahta))
+        adSurer.current = false; setAdTur((n) => n + 1)
+      } catch (e) { say('Tahta adı tahtaya gönderilemedi: ' + (e.code || e.message)) }   // adSurer açık kalır: sayfa yenilenene dek yeniden denenmez
+    })()
+  }, [kasa, ayar, okul, betikler, liste, adTur])
   const yay = useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef })
   const yaySurer = !!(yay.is && yay.is.okul === okul)
   const topluYaz = (f) => {
@@ -524,7 +541,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try {
       const k = paketKimligi(okul, x.tahta)
       await betikTahtaSil(k)
-      await tahtaAyarIslem((a) => { const y = { ...(a.betikAdlari || {}) }; delete y[k]; const i = { ...(a.yerImleri || {}) }; delete i[k]; return { ...a, betikAdlari: y, yerImleri: i } })
+      await tahtaAyarIslem((a) => { const y = { ...(a.betikAdlari || {}) }; delete y[k]; const i = { ...(a.yerImleri || {}) }; delete i[k]; const g = { ...(a.betikAdGiden || {}) }; delete g[k]; return { ...a, betikAdlari: y, yerImleri: i, betikAdGiden: g } })
       setBetikDetay(null); setBetikler((l) => l.filter((b) => b.tahta !== x.tahta)); say('✓ ' + ad + ' listeden silindi.')
     } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
   }

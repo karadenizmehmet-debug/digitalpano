@@ -163,5 +163,5 @@ export const listenDavetler = (cb, onErr) => onSnapshot(query(collection(db, 'da
 export const betikPaketOku = async (okul) => { const s = await getDocFromServer(doc(db, 'betikPaket', okul)); return s.exists() ? s.data() : null }
 export const betikPaketYaz = (okul, alanlar) => setDoc(doc(db, 'betikPaket', okul), alanlar)
 // Kilitsiz tahtayı panelden siler (v2.24): sonucu ve tahtaya özel paketi. Tahta açılınca okul paketini uygularsa yeniden görünür.
-export const betikTahtaSil = async (kimlik) => { await deleteDoc(doc(db, 'betikDurum', kimlik)); await deleteDoc(doc(db, 'betikPaket', kimlik)) }
+export const betikTahtaSil = async (kimlik) => { await deleteDoc(doc(db, 'betikDurum', kimlik)); await deleteDoc(doc(db, 'betikPaket', kimlik)); await deleteDoc(doc(db, 'betikPaket', kimlik + '--ad')) }
 export const betikDurumlari = async (okul) => (await getDocs(query(collection(db, 'betikDurum'), where('okul', '==', okul), limit(200)))).docs.map((d) => d.data())

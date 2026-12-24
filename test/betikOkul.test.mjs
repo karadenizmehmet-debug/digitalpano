@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -128,4 +128,18 @@ test('45 karakterlik okul kimliği (pano- + 40) paket alır; Firestore kuralı a
   const p = await betikPaketYap({ okul, surum: 1, adimlar: ['saat'] }, anahtarUret().gizli)
   assert.equal(JSON.parse(p.zarf).govde.okul, okul)
   assert.match(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /okul\.matches\('\^\[a-z0-9-\]\{1,45\}\$'\)/)
+})
+
+test('paneldeki ad tahtaya (v2.30): ayrı imzalı belge, yalnız 2.8.0+ ve değişmiş ad', async () => {
+  const { anahtarUret } = await import('../src/tahta/imza.js')
+  const k = anahtarUret(), z = JSON.parse(betikAdPaketi({ okul: 'o', tahta: 't-1', ad: ' 7-B ', zaman: 5 }, k.gizli).zarf)
+  assert.deepEqual(z.govde, { t: 'betik-ad', okul: 'o', tahta: 't-1', ad: '7-B', zaman: 5 })
+  assert.ok(z.imza)
+  assert.equal(adKimligi('o', 't-1'), 'o--t-1--ad')
+  assert.throws(() => betikAdPaketi({ okul: 'o', tahta: 't-1', ad: '  ' }, k.gizli), /adı geçersiz/)
+  const l = [{ tahta: 't-1', ad: 'pardus', betik: '2.8.0' }, { tahta: 't-2', ad: 'pardus', betik: '2.7.2' }, { tahta: 't-3', ad: 'pardus', betik: '2.8.0' }]
+  const ayar = { betikAdlari: { 'o--t-1': '7-B', 'o--t-2': '7-C' } }
+  assert.deepEqual(gidecekAdlar(ayar, 'o', l), [{ tahta: 't-1', betik: '2.8.0', ad: '7-B' }])
+  assert.deepEqual(gidecekAdlar({ ...ayar, betikAdGiden: { 'o--t-1': '7-B' } }, 'o', l), [])
+  assert.equal(gidecekAdlar({ ...ayar, betikAdGiden: { 'o--t-1': '7-A' } }, 'o', l).length, 1)
 })

@@ -56,6 +56,24 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
   return { zarf: JSON.stringify(imzala(govde, gizli)), ...alanlar }
 }
 
+// Tahtanın paneldeki adı (v2.30, betik 2.8.0+): tahtadaki Tahta Ayar penceresinde aynı ad görünsün.
+// Ayrı belge (betikPaket/<okul>--<tahta>--ad): ad değişince tahtanın bekleyen ayar paketi ezilmez. Bilgisayar adı değişmez.
+export const AD_BETIK = '2.8.0'
+export const adDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, AD_BETIK) >= 0
+export const adKimligi = (okul, tahta) => paketKimligi(okul, tahta) + '--ad'
+export function betikAdPaketi({ okul, tahta, ad, zaman = Date.now() }, gizli) {
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
+  const a = typeof ad === 'string' ? ad.trim() : ''
+  if (!a || a.length > 60 || /[\x00-\x1f\x7f]/.test(a)) throw new Error('Tahta adı geçersiz')
+  return { zarf: JSON.stringify(imzala({ t: 'betik-ad', okul, tahta, ad: a, zaman }, gizli)) }
+}
+// Adı henüz tahtaya gitmemiş kilitsiz tahtalar: [{ tahta, ad, betik }]. giden: ayar.betikAdGiden { '<okul>--<tahta>': ad }.
+// Panelde adı verilmemiş tahta (bilgisayar adıyla görünen) gönderilmez.
+export const gidecekAdlar = (ayar, okul, betikler, kilitAdlari = {}) => betikler
+  .filter((x) => adDestekli(x.betik) && tahtaKimligi(x.tahta))
+  .map((x) => ({ tahta: x.tahta, betik: x.betik, ad: betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) }))
+  .filter((x) => x.ad && ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)] !== x.ad)
+
 // Panelden indirilen kurulum dosyası: UZAK bölümüne okul ve panelin açık anahtarı yazılır (ikisi de gizli değil).
 export function kurulumBetigiYap(metin, okul, acik) {
   const s = betikDosyaSurum(metin)
