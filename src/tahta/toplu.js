@@ -42,6 +42,9 @@ export function topluSonraki(isler, durumlar) {
   for (const okul of Object.keys(isler)) { const id = topluSiradaki(isler[okul], durumlar); if (id) return { okul, id } }
   return null
 }
+// Yeni toplu güncelleme başlatılabilir mi (v2.30.1)? Yalnız gönderim sürerken hayır. Kapalı tahtayı bekleyen iş engel değildir:
+// yeni dosya onun yerine geçer, bekleyen tahta da yeni sürümü alır.
+export const topluYenilenir = (is) => !(is && is.gonderen)
 // Gönderim sonucu yalnız aynı iş (no) hâlâ sürüyorsa yazılır: iş durdurulduysa ya da yenisi başladıysa isler aynen döner.
 export function topluSonucYaz(isler, okul, no, id, sonuc) {
   const is = isler[okul]

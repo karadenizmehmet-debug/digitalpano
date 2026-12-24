@@ -300,7 +300,7 @@ test('usbSeriler ve iptal listesi: yalnız tahtada bağlanan ve iptal edilmemiş
   assert.equal('usbSeriler' in esitlemeler({ iptalSurum: 0 }, { iptal: { surum: 1, nolar: [], usbNolar: [], usbSeriler: {} } }, {})[0][1], false)
 })
 
-import { surumKarsilastir, topluHal, topluSiradaki, topluOzet } from '../src/tahta/toplu.js'
+import { surumKarsilastir, topluHal, topluSiradaki, topluOzet, topluYenilenir } from '../src/tahta/toplu.js'
 test('toplu güncelleme: sürüm karşılaştırma, hal, sıradaki, özet', () => {
   assert.equal(surumKarsilastir('1.0.10', '1.0.9'), 1)
   assert.equal(surumKarsilastir('1.0.9', '1.0.9'), 0)
@@ -382,4 +382,12 @@ test('son bilinen sürüm: kapalı tahta güncelse güncel sayılır, bağlanın
   const s = sonSurumEkle(l, D, K), is = { surum: '1.0.38', ids: ['a', 'b', 'c'], sonuc: {}, gonderen: null }
   assert.deepEqual(is.ids.map((id) => topluHal(id, s[id], is)), ['guncel', 'sirada', 'bagli-degil'])
   assert.equal(topluHal('a', sonSurumEkle(l, D, { a: '1.0.37' }).a, is), 'bagli-degil')
+})
+
+test('toplu güncelleme (v2.30.1): kapalı tahtayı bekleyen iş yeni sürümü engellemez, süren gönderim engeller', () => {
+  const is = { surum: '1.0.39', ids: ['a', 'b'], sonuc: { a: 'kuruldu' }, gonderen: null }
+  assert.equal(topluOzet(is, { b: { durum: 'bağlanıyor' } }).bitti, false)
+  assert.equal(topluYenilenir(is), true)
+  assert.equal(topluYenilenir(null), true)
+  assert.equal(topluYenilenir({ ...is, gonderen: 'b' }), false)
 })

@@ -10,7 +10,7 @@ import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisi
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz } from '../tahta/toplu.js'
+import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
@@ -466,6 +466,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       if (kilitsiz.length) topluYaz((x) => ({ ...x, [okul]: { ...is0, no: okul + '-' + Date.now(), okul, kilitsiz, betikSurum } }))
       return
     }
+    // Onay beklenirken eski iş gönderime başlamış olabilir: önce o durdurulur (iki gönderim aynı anda gitmesin).
+    const eski = topluRef.current[okul]
+    if (!topluYenilenir(eski) && baglar.current[eski.gonderen]) baglar.current[eski.gonderen].guncellemeDurdur()
     try {
       const buf = await tar.arrayBuffer(), manifesto = await manifestoYap(buf, surum, kasa.gizli)
       topluYaz((x) => ({ ...x, [okul]: { ...is0, no: okul + '-' + Date.now(), buf, manifesto, okul, kilitsiz, betikSurum } }))
@@ -664,7 +667,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 </div> : <p className="kp-bolum-bos">Bu okulda kilitsiz tahta yok. USB'den Yalnız betik ile kurulan tahta, okula ayar gönderilince burada görünür.</p>}
                 {kilitsizEylemler}
                 </section>
-                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!!(toplu && toplu.ids.length) || yaySurer || bg.surer} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
+                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!topluYenilenir(toplu) || yaySurer || bg.surer} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>
