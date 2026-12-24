@@ -646,7 +646,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </table>
                 </div>
                 <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" onClick={() => adDuzenle(buOkul)}><Ikon ad="kalem" boy={18} />Adları düzenle</button>
-                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={!!toplu || yaySurer} onClick={() => yay.baslat(buOkul)}><Ikon ad="ayar" boy={18} />Tahta ayarları…</button>
+                <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={!topluYenilenir(toplu) || yaySurer} onClick={() => yay.baslat(buOkul)}><Ikon ad="ayar" boy={18} />Tahta ayarları…</button>
                 </section>}
                 <section className="kp-tahta-bolum" aria-labelledby="kp-bolum-kilitsiz">
                 <h2 id="kp-bolum-kilitsiz" className="kp-bolum-bas"><Ikon ad="ayar" boy={18} />Kilitsiz tahtalar<small>yalnız betik</small><span>{betikler.length}</span></h2>
@@ -668,7 +668,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                     <button type="button" className="kp-btn" onClick={() => herkese('kilitle', {}, secililer)}><Ikon ad="kilit" boy={17} />Kilitle</button>
                     <AcDugmesi birincil ac={(dk) => herkese('ac', acmaVerisi(dk), secililer)} />
                     <button type="button" className="kp-btn" disabled={!!toplu || yaySurer} onClick={() => topluSec(secililer)}><Ikon ad="yukle" boy={17} />Güncelle…</button>
-                    <button type="button" className="kp-btn" disabled={!!toplu || yaySurer} onClick={() => yay.baslat(secililer)}><Ikon ad="ayar" boy={17} />Ayarlar…</button>
+                    <button type="button" className="kp-btn" disabled={!topluYenilenir(toplu) || yaySurer} onClick={() => yay.baslat(secililer)}><Ikon ad="ayar" boy={17} />Ayarlar…</button>
                     <button type="button" className="kp-ikonbtn" aria-label="Seçimi temizle" title="Temizle" onClick={() => { setSecili({}); setSecim(false) }}><Ikon ad="kapat" boy={20} /></button>
                   </div>)}
               </>}

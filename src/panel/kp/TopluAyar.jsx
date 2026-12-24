@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku } from '../../tahta/betik.js'
 import { YAYILIM_KOMUT, HAL_AD, denemeAdayi, hepsineGonder, kalanlarlaSurdur, yayilimDurum, yayilimGonderiyor, yayilimHal, yayilimKoptu, yayilimOzet, yayilimSiradaki, yayilimYanit, yeniYayilim } from '../../tahta/yayilim.js'
-import { topluGonderen } from '../../tahta/toplu.js'
+import { topluGonderen, topluYenilenir } from '../../tahta/toplu.js'
 import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
 import { useDiyalog } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
@@ -72,7 +72,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
 
   const baslat = async (hedef) => {
     if (ref.current) return say(ref.current.okul === okul ? 'Önceki tahta ayarları işi sürüyor.' : 'Başka okulda tahta ayarları işi sürüyor. O bitince ya da kapatılınca başlatın.')
-    if (topluRef.current[okul]) return say('Kilit güncellemesi sürerken başlatılamaz.')
+    if (!topluYenilenir(topluRef.current[okul])) return say('Kilit güncellemesi gönderilirken başlatılamaz.')
     if (!hedef.length) return
     const tur = await dlg.sec({ baslik: 'Tahta ayarları: ' + hedef.length + ' tahta', tamam: 'Devam', etiket: 'Ne gönderilsin?',
       metin: 'Önce seçeceğiniz tek deneme tahtasına gider. Orada sorunsuz biterse öteki tahtalara gönderebilirsiniz. Hata olursa yayılım durur.',
