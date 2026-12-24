@@ -20,8 +20,28 @@ jobs:
           R="Referer: https://karadenizmehmet-debug.github.io/"
           mkdir -p yedek
           curl -fsS -H "$R" "$B/config/pano?key=$K" -o yedek/ayarlar.json
-          curl -fsS -H "$R" "$B/images?pageSize=300&key=$K" -o yedek/gorseller.json
-          python3 -c "import json;json.load(open('yedek/ayarlar.json'));json.load(open('yedek/gorseller.json'))"
+          python3 -c "import json;json.load(open('yedek/ayarlar.json'))"
+          # Görseller: Firestore yanıtı boyuta göre de böler (pageSize dolmadan nextPageToken döner); bütün sayfalar gezilir.
+          rm -rf /tmp/gorsel && mkdir -p /tmp/gorsel
+          T=""; N=0
+          while :; do
+            N=$((N+1))
+            [ "$N" -le 200 ] || { echo "::error::Görsel sayfaları bitmedi"; exit 1; }
+            curl -fsS --retry 3 -G -H "$R" "$B/images" -d pageSize=300 -d "key=$K" --data-urlencode "pageToken=$T" -o "/tmp/gorsel/$(printf %03d "$N").json"
+            T=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('nextPageToken',''))" "/tmp/gorsel/$(printf %03d "$N").json")
+            [ -n "$T" ] || break
+          done
+          python3 - <<'PY'
+          import glob, json
+          belgeler = {}
+          for f in sorted(glob.glob('/tmp/gorsel/*.json')):
+              for d in json.load(open(f)).get('documents', []):
+                  belgeler[d['name']] = d
+          with open('yedek/gorseller.json', 'w') as c:
+              json.dump({'documents': [belgeler[k] for k in sorted(belgeler)]}, c, indent=2, ensure_ascii=False)
+              c.write('\n')
+          print('Yedeklenen görsel:', len(belgeler))
+          PY
           # Diğer okullar: okullar listesindeki her okul için yedek/ayarlar-<yol>.json
           curl -fsS -H "$R" "$B/okullar?pageSize=300&key=$K" -o /tmp/okullar.json || echo '{}' > /tmp/okullar.json
           for Y in $(python3 -c "import json;d=json.load(open('/tmp/okullar.json'));print(' '.join(x['fields']['yol']['stringValue'] for x in d.get('documents',[]) if x.get('fields',{}).get('yol',{}).get('stringValue')))"); do
