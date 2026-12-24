@@ -21,7 +21,6 @@ import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
 import { Ayarlar } from './kp/Ayarlar.jsx'
 import { useBetikGonder } from './kp/Betikli.jsx'
-import { YerImleriDuzen } from './kp/TahtaAyar.jsx'
 import { useYayilim, YayilimKart } from './kp/TopluAyar.jsx'
 import { Ikon } from './Ikon.jsx'
 import './kilitpano.css'
@@ -294,7 +293,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const [isler, setIsler] = useState({}), toplu = isler[okul] || null
   durumlarRef.current = durumlar
   // Kilitsiz tahtalar (v2.22): betikDurum'dan (paket uygulamış olanlar), durum yedek hattan selamla. Firestore: okul başına 1 sorgu.
-  const [betikler, setBetikler] = useState([]), [betikAcik, setBetikAcik] = useState({}), [betikYer, setBetikYer] = useState(null), [betikDetay, setBetikDetay] = useState(null)
+  const [betikler, setBetikler] = useState([]), [betikAcik, setBetikAcik] = useState({}), [betikDetay, setBetikDetay] = useState(null)
   const betikYukle = async () => {
     try { setBetikler((await betikDurumlari(okul)).map(durumCoz).filter(Boolean)) } catch (e) { setBetikler([]) }
   }
@@ -531,12 +530,6 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { await tahtaAyarIslem((a) => ({ ...a, betikAdlari: { ...(a.betikAdlari || {}), [paketKimligi(okul, x.tahta)]: y.trim() } })); say('✓ Ad değişti: ' + y.trim()) }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
-  // Yer imleri (v2.25, Betikli sekmesinden): okulun listesi ya da tek tahtanın listesi; pakete Gönder penceresinde eklenir.
-  const betikYerAc = (kimlik, ad) => { const y = ayar.yerImleri || {}; setBetikYer({ kimlik, ad, ilk: y[kimlik] || y[okul] || [] }) }
-  const betikYerKaydet = async (l) => {
-    try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [betikYer.kimlik]: l } })); setBetikYer(null); say('Yer imi listesi kaydedildi. Göndermek için Ayar gönder penceresinde Yer imleri kutusunu işaretleyin.') }
-    catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
-  }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.
   const betikSil = async (x, ad) => {
     if (!(await dlg.onay({ baslik: ad + ' listeden silinsin mi?', tamam: 'Sil', tehlike: true,
@@ -548,10 +541,11 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       setBetikDetay(null); setBetikler((l) => l.filter((b) => b.tahta !== x.tahta)); say('✓ ' + ad + ' listeden silindi.')
     } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
   }
+  // v2.30.2: Yer imleri düğmesi listeyi kaydedince hemen gönderir (önce yalnız panelde saklıyordu, tahtaya gitmediği anlaşılmıyordu).
   // Kilitsiz tahtalara okul paketi ve okulun yer imleri (v2.25). Liste boşken de görünür: yeni kurulan tahta ilk paketle listeye girer.
   const kilitsizEylemler = <>
     <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" disabled={bg.surer} onClick={() => bg.gonder(null)}><Ikon ad="ayar" boy={18} />Kilitsiz tahtalara ayar…</button>
-    <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} onClick={() => betikYerAc(okul, okulAdi0)}><Ikon ad="liste" boy={18} />Yer imleri ({((ayar.yerImleri && ayar.yerImleri[okul]) || []).length})</button></>
+    <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={bg.surer} onClick={() => bg.gonder(null, { ekler: ['imler'], sormadan: true })}><Ikon ad="liste" boy={18} />Yer imleri ({((ayar.yerImleri && ayar.yerImleri[okul]) || []).length})</button></>
   const turler = [...buOkul.map((t) => durumBilgi(dur(t.id)).tur), ...betikSatirlar.map((b) => b.tur)]
   const sayi = (f) => turler.filter((x) => filtreUyar(f, x)).length
   const aranan = ara.trim().toLocaleLowerCase('tr')
@@ -690,8 +684,6 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
         </main>
       </div>
       {bg.el}
-      {betikYer && <YerImleriDuzen ad={betikYer.ad} ilk={betikYer.ilk} gonder={betikYerKaydet} kapat={() => setBetikYer(null)} tamamYazi="Kaydet"
-        metin={betikYer.kimlik === okul ? 'Kilitsiz tahtaların okul listesi. Göndermek için Kilitsiz tahtalara ayar penceresinde Yer imleri kutusunu işaretleyin.' : 'Yalnız bu tahtanın listesi. Göndermek için satırdaki Ayar gönder penceresinde Yer imleri kutusunu işaretleyin.'} />}
       {ekle && <TahtaEkle okul={okul} okulAdi={okulAdi} liste={tumu} kaydet={kaydet} say={say} hedef={ekle === true ? null : ekle} kapat={() => setEkle(false)} />}
       <Bildirim msg={msg} kapat={() => say('')} yukari={!!secililer.length && sekme === 'tahta'} />
     </>)
