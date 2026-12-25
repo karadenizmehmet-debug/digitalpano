@@ -7,6 +7,10 @@ const SURUM = /^\d+\.\d+\.\d+$/
 // Paket aslında .tar.gz'dir. Sitede .paket uzantısıyla durur: bazı sunucular .gz'yi yolda açtırır, özet tutmaz.
 export const paketAdi = (surum) => 'tahta-kilit-' + surum + '.paket'
 
+// Belleğe konacak kurulum ZIP'i (v2.33): özel tahta-kilit deposunun Releases'inde durur, tarayıcıda GitHub girişi ister.
+// ZIP'i depodaki "USB kurulum paketi" iş akışı bu listeden üretir.
+export const usbPaketAdresi = (surum) => 'https://github.com/karadenizmehmet-debug/tahta-kilit/releases/download/v' + surum + '/Kilit-Pano-USB-' + surum + '.zip'
+
 // Liste okunur: bozuk satırlar atılır, en yeni sürüm başta. Liste hiç yoksa [].
 export function surumListesiCoz(ham) {
   const l = ham && Array.isArray(ham.surumler) ? ham.surumler : []

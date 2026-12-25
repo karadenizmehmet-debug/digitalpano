@@ -12,7 +12,7 @@ import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
-import { eskiSayisi, surumListesi } from '../tahta/surumler.js'
+import { eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -554,6 +554,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   }
   // v2.30.2: Yer imleri düğmesi listeyi kaydedince hemen gönderir (önce yalnız panelde saklıyordu, tahtaya gitmediği anlaşılmıyordu).
   // Kilitsiz tahtalara okul paketi ve okulun yer imleri (v2.25). Liste boşken de görünür: yeni kurulan tahta ilk paketle listeye girer.
+  // v2.33: kilit + betik tek ZIP; belleğe konup tahtada Kilit-Pano simgesiyle kurulur.
+  const usbIndir = !!surumler.length && <div className="kp-toplu-guncel">
+    <div><b>USB kurulum paketi</b> <span className="kp-soluk">· kilit v{surumler[0].surum} · betik v{surumler[0].betik}</span></div>
+    <small className="kp-soluk kp-blok">ZIP'i açıp içindekileri belleğe kopyalayın, tahtada Kilit-Pano simgesine çift tıklayın. İndirmek için GitHub'a giriş yapmış olmalısınız; giriş yoksa sayfa 404 gösterir.</small>
+    <div className="kp-eylemler"><a className="kp-btn" href={usbPaketAdresi(surumler[0].surum)} target="_blank" rel="noopener"><Ikon ad="indir" boy={18} />Son sürümü indir</a></div>
+  </div>
   const kilitsizEylemler = <>
     <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" disabled={bg.surer} onClick={() => bg.gonder(null)}><Ikon ad="ayar" boy={18} />Kilitsiz tahtalara ayar…</button>
     <button type="button" className="kp-btn kp-btn-sade kp-btn-mavi kp-adlar-btn" style={{ marginLeft: 8 }} disabled={bg.surer} onClick={() => bg.gonder(null, { ekler: ['imler'], sormadan: true })}><Ikon ad="liste" boy={18} />Yer imleri ({((ayar.yerImleri && ayar.yerImleri[okul]) || []).length})</button></>
@@ -599,7 +605,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
               ) : !buOkul.length && !betikler.length ? (
                 <Bos baslik="Bu okulda tahta yok" metin="Kilitli tahta: kurulumun sonunda çıkan QR'ı okutun. Kilitsiz tahta: USB'den Yalnız betik ile kurun; okula bir ayar gönderin, tahta açılışta uygulayıp listeye girer.">
                   <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button>
-                  <div style={{ marginTop: 10 }}>{kilitsizEylemler}</div></Bos>
+                  <div style={{ marginTop: 10 }}>{kilitsizEylemler}</div>{usbIndir}</Bos>
               ) : <>
                 <div className="kp-serit" role="group" aria-label="Duruma göre süz">
                   {FILTRELER.map(([f, ad, ik]) => <button type="button" key={f} aria-pressed={filtre === f} className={'f-' + f + (f === 'yok' && sayi('yok') ? ' uyari' : '')} onClick={() => setFiltre(f)}><span className="kp-serit-ik"><Ikon ad={ik} boy={20} /></span><span><b>{sayi(f)}</b><small>{ad}</small></span></button>)}
@@ -678,6 +684,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 {kilitsizEylemler}
                 </section>
                 <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!topluYenilenir(toplu) || yaySurer || bg.surer || surumSec.iniyor} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />{surumSec.iniyor ? 'İndiriliyor…' : 'Hepsini güncelle…'}</button>
+                {usbIndir}
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>

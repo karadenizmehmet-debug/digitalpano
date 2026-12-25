@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { eskiSayisi, paketAdi, paketIndir, surumListesi, surumListesiCoz } from '../src/tahta/surumler.js'
+import { eskiSayisi, paketAdi, paketIndir, surumListesi, surumListesiCoz, usbPaketAdresi } from '../src/tahta/surumler.js'
 import { betikDosyaSurum, betikDosyasiAyikla } from '../src/tahta/betikOkul.js'
 
 const ozet = (b) => createHash('sha256').update(b).digest('hex')
@@ -20,6 +20,9 @@ test('eski tahta sayısı: kilitli kilit sürümüyle, kilitsiz betikle; bilinme
   const d = { a: { surum: '1.0.41' }, b: { surum: '1.0.43' }, c: {} }
   assert.equal(eskiSayisi(s('1.0.43'), [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }], d, [{ betik: '2.8.2' }, { betik: '2.8.4' }, { betik: '?' }]), 2)
   assert.equal(eskiSayisi(undefined, [{ id: 'a' }], d, []), 0)
+})
+test('USB paketi adresi iş akışının ürettiği adla aynı', () => {
+  assert.equal(usbPaketAdresi('1.0.43'), 'https://github.com/karadenizmehmet-debug/tahta-kilit/releases/download/v1.0.43/Kilit-Pano-USB-1.0.43.zip')
 })
 test('paket indirme: özet tutmazsa reddedilir', async () => {
   const p = await paketIndir(s('1.0.43'), async () => new Response('abc'))
