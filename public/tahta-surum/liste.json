@@ -1,0 +1,12 @@
+{
+  "surumler": [
+    {
+      "surum": "1.0.43",
+      "betik": "2.8.4",
+      "boyut": 2235048,
+      "sha256": "e84ecf6738cc9a31a60f0be71aceff41d8748e3398af4d66e9c7f47c1abcef36",
+      "tarih": "25 Aralık 2026",
+      "not": "Pardus güncellemesi ve yer imleri artık takılı kalmaz; yapılacak iş yoksa kısa sürer."
+    }
+  ]
+}

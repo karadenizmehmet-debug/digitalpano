@@ -1,20 +1,21 @@
 // Kilit-Pano: tek tahtanın ayrıntısı. Telefonda sayfa, geniş ekranda listenin yanında panel. Mehmet Karadeniz, 2026-2027
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.js'
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { useSurumSec } from './SurumSec.jsx'
 import { guncellemeDosyasi } from '../../tahta/toplu.js'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, surumler }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
-  const [kayitlar, setKayitlar] = useState(null), [guncelAcik, setGuncelAcik] = useState(false), [paketAd, setPaketAd] = useState(''), paket = useRef({})
+  const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
   const kom = async (adi, veri, onay) => {
     if (onay && !(await dlg.onay(onay))) return
     if (!b) return say(t.ad + ': bağlı değil')
@@ -29,10 +30,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     if (!b) return say(t.ad + ': bağlı değil')
     try { const r = await b.komut('kayitlar'); setKayitlar(r.ok && r.veri ? r.veri.kayitlar.slice().reverse() : []) } catch (e) { say(t.ad + ': ' + e.message) }
   }
-  // Manifesto panelde imzalanır: yalnız paket seçilir, sürüm dosya adından (tahta-kilit-1.2.3.tar.gz) okunur.
-  const guncelle = async () => {
-    const { tar } = paket.current
-    if (!tar) return say('Önce paketi (.tar.gz) seçin.')
+  // Manifesto panelde imzalanır: sürüm paketin adından (tahta-kilit-1.2.3.tar.gz) okunur.
+  const guncelle = async (tar) => {
     if (!b) return say(t.ad + ': bağlı değil')
     const gd = guncellemeDosyasi(tar.name, tar.size)
     if (gd.hata && !/olmalı\.$/.test(gd.hata)) return say(gd.hata)
@@ -146,11 +145,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             {kayitlar && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>{!kayitlar.length ? <small className="kp-soluk">Kayıt yok.</small> : (
               <table className="kp-tablo sabit"><thead><tr><th>Zaman</th><th>Yol</th><th>Kim</th></tr></thead>
                 <tbody>{kayitlar.slice(0, 30).map((k, i) => <tr key={i}><td>{tarih(k.zaman)}</td><td>{YOL[k.yol] || k.yol}</td><td>{k.kim ? kimAdi(k.kim) : '—'}</td></tr>)}</tbody></table>)}</div>}
-            <button type="button" className="kp-satir" aria-expanded={guncelAcik} onClick={() => setGuncelAcik(!guncelAcik)}><span className="kp-kutu-ik"><Ikon ad="yukle" boy={19} /></span><span className="kp-satir-ad"><b>Güncelleme gönder</b><small>tahta-kilit-X.Y.Z.tar.gz</small></span><span className="kp-ok-ikon"><Ikon ad={guncelAcik ? 'asagi' : 'sag'} boy={18} /></span></button>
-            {guncelAcik && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>
-              <label className="kp-dosya"><input type="file" accept=".gz" onChange={(e) => { paket.current.tar = e.target.files[0]; setPaketAd(e.target.files[0] ? e.target.files[0].name : '') }} />
-                <span className="kp-btn">Paket seç</span><span>{paketAd || 'Seçilmedi'}</span></label>
-              <div className="kp-eylemler" style={{ marginTop: 10 }}><button type="button" className="kp-btn kp-btn-birincil" onClick={guncelle}>Bu tahtaya gönder</button></div></div>}
+            {satir('yukle', '', 'Güncelleme gönder', sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle) }, 'sag')}
+            {sec.el}
             <BetikPaket t={t} d={d} b={b} kasa={kasa} say={say} durumYaz={durumYaz} />
             {satir('yenile', '', 'Yeniden başlat', 'Onay sorar', () => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' }))}
           </div>

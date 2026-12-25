@@ -1,10 +1,11 @@
 // Kilit-Pano: kilitsiz (yalnız betik) tahtanın ayrıntısı, v2.28. Kilitli tahtanın ayrıntısıyla (Detay.jsx) aynı düzen;
 // yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { ZIL_BETIK, betikTur, zilDestekli } from '../../tahta/betikOkul.js'
 import { SONUC_AD } from '../../tahta/betik.js'
 import { onceYazi, tarih } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { useSurumSec } from './SurumSec.jsx'
 
 function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
   return (
@@ -15,8 +16,8 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri }) {
-  const dosya = useRef(null), [deneniyor, setDeneniyor] = useState(false)
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say }) {
+  const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false)
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
@@ -50,8 +51,8 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
 
         <div className="kp-bolum"><h3>Bakım</h3><div className="kp-satirlar">
           <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
-          <Satir ikon="yukle" ad="Güncelleme gönder" alt="tahta-kilit-X.Y.Z.tar.gz · yalnız betik yenilenir" kapali={surer} f={() => { dosya.current.value = ''; dosya.current.click() }} />
-          <input ref={dosya} type="file" accept=".gz,.sh" hidden onChange={(e) => { if (e.target.files[0]) dosyaGonder(e.target.files[0], hedef) }} />
+          <Satir ikon="yukle" ad="Güncelleme gönder" alt={sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir · yalnız betik yenilenir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
+          {sec.el}
         </div></div>
 
         <div className="kp-bolum tehlike"><h3>Tehlikeli</h3><div className="kp-satirlar kp-tehlikeli">

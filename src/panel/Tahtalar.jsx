@@ -12,6 +12,7 @@ import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
+import { eskiSayisi, surumListesi } from '../tahta/surumler.js'
 import { KASA, hatirlaYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -21,6 +22,7 @@ import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
 import { Ayarlar } from './kp/Ayarlar.jsx'
 import { useBetikGonder } from './kp/Betikli.jsx'
+import { useSurumSec } from './kp/SurumSec.jsx'
 import { useYayilim, YayilimKart } from './kp/TopluAyar.jsx'
 import { Ikon } from './Ikon.jsx'
 import './kilitpano.css'
@@ -289,8 +291,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => listenTahtalar(setListe, (e) => say('Tahta listesi okunamadı: ' + e)), [])
   // Toplu güncelleme (v2.14): paket bellekte durur, panel açık kaldıkça tahtalara sırayla gider.
   // Toplu güncelleme okul başına ayrı iş (v2.29.2): topluRef = { okul: iş }. Kart yalnız kendi okulunda görünür.
-  const topluRef = useRef({}), durumlarRef = useRef({}), topluDosya = useRef(null)
+  const topluRef = useRef({}), durumlarRef = useRef({})
   const [isler, setIsler] = useState({}), toplu = isler[okul] || null
+  // Yayındaki sürümler (v2.32): açılışta, Yenile'de ve sekmeye dönünce okunur (Firestore'a gitmez).
+  const [surumler, setSurumler] = useState([]), surumSec = useSurumSec({ surumler, say })
+  useEffect(() => {
+    const oku = () => { if (document.visibilityState === 'visible') surumListesi().then((l) => { if (l.length) setSurumler(l) }) }
+    oku(); document.addEventListener('visibilitychange', oku)
+    return () => document.removeEventListener('visibilitychange', oku)
+  }, [yenileTur])
   durumlarRef.current = durumlar
   // Kilitsiz tahtalar (v2.22): betikDurum'dan (paket uygulamış olanlar), durum yedek hattan selamla. Firestore: okul başına 1 sorgu.
   const [betikler, setBetikler] = useState([]), [betikAcik, setBetikAcik] = useState({}), [betikDetay, setBetikDetay] = useState(null)
@@ -407,6 +416,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const kayit = (id, k) => { if (k) baglar.current[id] = k; else delete baglar.current[id] }
   const durumYaz = (id, f) => setDurumlar((x) => ({ ...x, [id]: f(x[id] || { durum: 'bağlanıyor' }) }))
   const surumlu = sonSurumEkle(liste || [], durumlar, ayar.surumler)   // sürümü bu oturumda görülmemiş tahtaya son bilinen sürüm
+  const eskiTahta = eskiSayisi(surumler[0], (liste || []).filter((t) => t.okul === okul), surumlu, betikler)
   const dur = (id) => durumlar[id] || { durum: 'bağlanıyor' }
   const kaydet = (yeni) => saveTahtalar(yeni).then(() => say('Kaydedildi ✓')).catch((e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   const secililer = buOkul.filter((t) => secili[t.id])
@@ -438,15 +448,16 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       secenekler: SURELER.map(([d, a]) => ({ deger: d, ad: a, alt: d ? undefined : 'Elle kilitlenene kadar açık kalır' })) })
     if (dk !== null) herkese('ac', acmaVerisi(dk), hedef)
   }
-  // Toplu güncelleme: paket seçilir, sürüm dosya adından okunur, onaydan sonra kuyruğa girer.
-  const topluSec = (hedef) => { topluDosya.current.hedef = hedef; topluDosya.current.hepsi = hedef === buOkul; topluDosya.current.value = ''; topluDosya.current.click() }
-  const topluBasla = async (tar) => {
-    const hedef = topluDosya.current.hedef || buOkul
-    if (!tar) return
+  // Toplu güncelleme: sürüm listeden (ya da dosyadan) seçilir, onaydan sonra kuyruğa girer.
+  const topluSec = (hedef) => {
+    const hepsi = hedef === buOkul
+    surumSec.ac(hepsi ? okulAdi + ' okulundaki bütün tahtalara gidecek.' : hedef.length + ' seçili tahtaya gidecek.', (tar) => topluBasla(tar, hedef, hepsi))
+  }
+  const topluBasla = async (tar, hedef, hepsi) => {
     const gd = guncellemeDosyasi(tar.name, tar.size)
     if (gd.hata) return say(gd.hata)
     // v2.25: aynı dosya kilitsiz tahtalara da gider (içindeki Tahta Ayar betiği, okul paketiyle). Yalnız "Hepsini güncelle"de.
-    const kilitsizde = !!topluDosya.current.hepsi && betikler.length > 0
+    const kilitsizde = hepsi && betikler.length > 0
     const surum = gd.surum, is0 = { surum, ids: hedef.map((t) => t.id), sonuc: {}, gonderen: null }
     const o = topluOzet(is0, surumlu)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
@@ -597,7 +608,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <button type="button" className="kp-btn kp-btn-koyu kp-btn-buyuk" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={20} />Hepsini kilitle</button>
                   <button type="button" className="kp-btn kp-btn-buyuk" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={20} />Hepsini aç…</button>
                 </div>}
-                <input ref={topluDosya} type="file" accept=".gz" hidden onChange={(e) => topluBasla(e.target.files[0])} />
+                {surumSec.el}
+                {!toplu && eskiTahta > 0 && <div className="kp-toplu-guncel" role="status">
+                  <div><b>Yeni sürüm: v{surumler[0].surum}</b> <span className="kp-soluk">· {eskiTahta} tahta eski</span></div>
+                  {surumler[0].not && <small className="kp-soluk kp-blok">{surumler[0].not}</small>}
+                  <div className="kp-eylemler"><button type="button" className="kp-btn kp-btn-birincil" disabled={yaySurer || bg.surer || surumSec.iniyor} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />{surumSec.iniyor ? 'İndiriliyor…' : 'Güncelle…'}</button></div>
+                </div>}
                 {toplu && (() => {
                   // Listeden silinmiş tahta sayılmaz. Kilitsiz tahtalar betiğin sürümüyle sayılır.
                   const is = { ...toplu, ids: toplu.ids.filter((id) => tumu.some((t) => t.id === id)) }, o = topluOzet(is, surumlu), adi = (id) => (tumu.find((t) => t.id === id) || { ad: id }).ad
@@ -661,21 +677,21 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 </div> : <p className="kp-bolum-bos">Bu okulda kilitsiz tahta yok. USB'den Yalnız betik ile kurulan tahta, okula ayar gönderilince burada görünür.</p>}
                 {kilitsizEylemler}
                 </section>
-                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!topluYenilenir(toplu) || yaySurer || bg.surer} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />Hepsini güncelle…</button>
+                <button type="button" className="kp-btn kp-hepsi-guncelle" disabled={!topluYenilenir(toplu) || yaySurer || bg.surer || surumSec.iniyor} onClick={() => topluSec(buOkul)}><Ikon ad="yukle" boy={18} />{surumSec.iniyor ? 'İndiriliyor…' : 'Hepsini güncelle…'}</button>
                 {!!secililer.length && (
                   <div className="kp-secim-cubuk" role="region" aria-label="Seçili tahtalar için işlemler">
                     <b>{secililer.length} seçili</b>
                     <button type="button" className="kp-btn" onClick={() => herkese('kilitle', {}, secililer)}><Ikon ad="kilit" boy={17} />Kilitle</button>
                     <AcDugmesi birincil ac={(dk) => herkese('ac', acmaVerisi(dk), secililer)} />
-                    <button type="button" className="kp-btn" disabled={!!toplu || yaySurer} onClick={() => topluSec(secililer)}><Ikon ad="yukle" boy={17} />Güncelle…</button>
+                    <button type="button" className="kp-btn" disabled={!!toplu || yaySurer || surumSec.iniyor} onClick={() => topluSec(secililer)}><Ikon ad="yukle" boy={17} />Güncelle…</button>
                     <button type="button" className="kp-btn" disabled={!topluYenilenir(toplu) || yaySurer} onClick={() => yay.baslat(secililer)}><Ikon ad="ayar" boy={17} />Ayarlar…</button>
                     <button type="button" className="kp-ikonbtn" aria-label="Seçimi temizle" title="Temizle" onClick={() => { setSecili({}); setSecim(false) }}><Ikon ad="kapat" boy={20} /></button>
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay key={'b:' + betikSecili.tahta} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla}
+            {betikSecili && <BetikDetay key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
-            {detay && <TahtaDetay key={detay.id} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+            {detay && <TahtaDetay key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}
