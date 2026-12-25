@@ -200,3 +200,26 @@ html.p-dark .kp-ui .kp-bildirim.iyi .p-ikon{color:#15803d}
 .kp-ui .kp-ik.dolu.baglaniyor{background:var(--amber)}
 .kp-ui .kp-ik.dolu.yok{background:var(--kirmizi)}
 .kp-ui .kp-ik.dolu.civit{background:var(--civit)}
+
+/* ===== iPhone tarzı görünüm: yayın stüdyosu · Mehmet Karadeniz, 2026-2027 =====
+   Yalnız görünüm katmanı; yukarıdaki kuralları ezer, işlevlere dokunmaz. */
+:root{--zemin:#f4f2f5;--yuz:#fff;--yuz2:#f6f4f7;--cizgi:#e6e2e9;--cizgi2:#eeebf0;--girdi:#d9d4dd;--yazi:#150f19;--yazi2:#3c3443;--soluk:#6b6372;--silik:#8f8697;--bant:#f4f2f5;--bant-cizgi:transparent;--bant-yazi:#150f19;--bant-soluk:#6b6372;--bant-dugme:#b01471;--mavi:#c2187a;--mavi2:#a31266;--mavi-z:#fce6f2;--mavi-yazi:#b01471;--odak:#c2187a;--golge:0 24px 60px -18px rgba(50,10,45,.42);--ortu:rgba(30,8,28,.4);--yazi-ailesi:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif}
+html.p-dark{--zemin:#060407;--yuz:#1c191e;--yuz2:#272329;--cizgi:#332e37;--cizgi2:#2b272e;--girdi:#443d49;--yazi:#fbf7fc;--yazi2:#d3cad7;--soluk:#a69bab;--silik:#81768a;--bant:#060407;--bant-cizgi:transparent;--bant-yazi:#fbf7fc;--bant-soluk:#a69bab;--bant-dugme:#ff86c4;--mavi:#c2187a;--mavi2:#dd2a90;--mavi-z:#3c1229;--mavi-yazi:#ff86c4;--odak:#ff86c4}
+.kp-ui .kp-bas{height:60px;padding:0 10px 0 18px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.kp-ui .kp-marka b{font-size:20px;font-weight:750;letter-spacing:-.5px;color:var(--bant-yazi)}.kp-ui .kp-marka small{font-family:inherit;font-size:13px}
+.kp-ui .kp-bas .kp-ikonbtn,.kp-ui .kp-ikonbtn{border-radius:50%}.kp-ui .kp-bas .kp-ikonbtn:hover{background:var(--mavi-z)}
+.kp-ui .kp-gecis{border:0;background:var(--mavi-z);color:var(--mavi-yazi);border-radius:999px;font-weight:600}
+.kp-ui .kp-bolum-sec{background:var(--cizgi);border-radius:12px}.kp-ui .kp-bolum-sec button{color:var(--yazi2);border-radius:10px}.kp-ui .kp-bolum-sec button[aria-pressed=true]{background:var(--yuz);color:var(--yazi);box-shadow:0 2px 6px rgba(0,0,0,.14)}
+.kp-ui .kp-avatar{background:linear-gradient(150deg,#ff8ab9,#a31266);color:#fff}
+.kp-ui .kp-bas-durum{color:var(--amber-y)}.kp-ui .kp-bas-durum.temiz{color:var(--yesil-y)}
+.kp-ui .kp-btn,.kp-ui .kp-bolunmus>.kp-btn:first-child,.kp-ui .kp-bolunmus>.kp-ok{border-color:transparent}
+.kp-ui .kp-btn{border-radius:999px;font-weight:600;padding:0 17px;background:var(--mavi-z);color:var(--mavi-yazi)}.kp-ui .kp-btn .p-ikon{color:inherit}
+.kp-ui .kp-bolunmus>.kp-btn:first-child{border-radius:999px 0 0 999px}.kp-ui .kp-bolunmus>.kp-ok{border-radius:0 999px 999px 0;padding:0 11px 0 9px}
+.kp-ui .kp-btn-birincil{background:var(--mavi);color:#fff}.kp-ui .kp-btn-koyu{background:#150f19;color:#fff}.kp-ui .kp-btn-tehlike{background:var(--kirmizi);color:#fff}.kp-ui .kp-btn-sade{background:transparent}.kp-ui .kp-btn-kirmizi{color:var(--kirmizi-y);background:var(--kirmizi-z)}
+.kp-ui .kp-menu{border:0;border-radius:20px;padding:6px}.kp-ui .kp-menu button,.kp-ui .kp-menu a{border-radius:14px;font-size:16px;min-height:46px}
+.kp-ui input[type=text],.kp-ui input[type=password],.kp-ui input[type=search],.kp-ui input:not([type]),.kp-ui textarea,.kp-ui .kp-girdi{border:0;border-radius:14px;background:var(--yuz2);font-size:17px;padding:11px 14px}
+.kp-ui .kp-seg{border:0;background:var(--cizgi);border-radius:12px;padding:3px}.kp-ui .kp-seg button{border:0;border-radius:10px;min-height:36px}.kp-ui .kp-seg button[aria-pressed=true]{background:var(--yuz);color:var(--yazi);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.14)}html.p-dark .kp-ui .kp-seg button[aria-pressed=true]{background:#625a68}
+.kp-ui .kp-dlg{border-radius:32px 32px 0 0;padding:24px 22px calc(20px + env(safe-area-inset-bottom))}.kp-ui .kp-dlg h2{font-size:22px;font-weight:700;letter-spacing:-.4px}.kp-ui .kp-radyo{border:0;background:var(--yuz2);border-radius:18px;padding:14px}.kp-ui .kp-radyo.secili{box-shadow:inset 0 0 0 2px var(--mavi)}
+.kp-ui .kp-bildirim{border-radius:22px;padding:10px 8px 10px 18px;font-size:15px}.kp-ui .kp-ik{border-radius:50%}
+.kp-ui .kp-okul-dugme{font-size:28px;font-weight:750;letter-spacing:-.8px;line-height:1.12}
+@media (min-width:600px){.kp-ui .kp-dlg{border-radius:28px}}
