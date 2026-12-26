@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useDiyalog } from './kp/ortak.jsx'
+import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { IHO_CLASSES, IHO_LESSONS, ihoProgram } from '../lib/ihoSample.js'
 import { nMax, nOf } from '../modules/schedule.jsx'
 import { addHazirProg } from '../lib/hazirProg.js'
 
 export function SchedEditor({ data, set }) {
   const dlg = useDiyalog()
-  const [sec, setSec] = useState('cls'), [c, setC] = useState(''), [ln, setLn] = useState(''), [lk, setLk] = useState('')
+  const [sec, setSec] = useState((data.classes || []).length && (data.lessons || []).length ? 'prg' : 'cls'), [c, setC] = useState(''), [ln, setLn] = useState(''), [lk, setLk] = useState('')
   const [pc, setPc] = useState(''), [ask, setAsk] = useState(false), [wk, setWk] = useState(null), [ed, setEd] = useState(-1), [ask5, setAsk5] = useState(false)
   const classes = data.classes || [], lessons = data.lessons || [], N = nMax(data)
   const prog = data.prog || {}
@@ -44,14 +44,7 @@ export function SchedEditor({ data, set }) {
   const pickCls = async (v) => { if (dirtyW && !(await dlg.onay({ baslik: 'Kaydedilmemiş değişiklikler silinsin mi?', tamam: 'Sil, devam et', tehlike: true }))) return; setPc(v) }
   return (
     <div className="p-sched">
-      <div className="p-fld">
-        {!ask ? <button className={classes.length || lessons.length ? '' : 'p-pri'} onClick={() => (classes.length || lessons.length ? setAsk(true) : load())}>⚡ İmam hatip ortaokulu örneğini yükle</button>
-          : <div className="p-btns"><button className="p-danger" onClick={load}>Evet, mevcut sınıf/ders/programın yerine yükle</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
-        {!ask5 ? <button onClick={() => setAsk5(true)}>Hazır 5–8. sınıf programını ekle</button>
-          : <div className="p-btns"><button className="p-danger" onClick={load5}>Evet, 5/A–8/B programını yaz</button><button onClick={() => setAsk5(false)}>Vazgeç</button></div>}
-        <small>Gerçek 5/A–8/B ders programı (8 şube). Bu sınıfların mevcut programının yerine yazılır. Örnek düğmesi: 5–8. sınıf A/B şubeleri, tüm dersler (kısaltmalı) ve rastgele örnek program.</small>
-      </div>
-      <div className="p-sub">{[['cls', '1. Sınıflar'], ['les', '2. Dersler'], ['prg', '3. Program']].map(([k, l]) => <button key={k} className={sec === k ? 'p-on' : ''} onClick={() => setSec(k)}>{l}</button>)}</div>
+      <div className="p-seg p-seg3">{[['cls', 'Sınıflar'], ['les', 'Dersler'], ['prg', 'Program']].map(([k, l]) => <button key={k} className={sec === k ? 'p-on' : ''} aria-pressed={sec === k} onClick={() => setSec(k)}>{l}</button>)}</div>
       {sec === 'cls' && (
         <div className="p-fld">
           <label>Sınıf ekle</label>
@@ -68,7 +61,7 @@ export function SchedEditor({ data, set }) {
             <label>Dersin Kısa Adı</label>
             <input value={lk} maxLength={6} placeholder="Maksimum 6 karakter" onChange={(e) => setLk(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveLes()} />
             <div className="p-btns">
-              <button className="p-pri" onClick={saveLes}>{ed < 0 ? 'KAYDET' : 'GÜNCELLE'}</button>
+              <button className="p-pri" onClick={saveLes}>{ed < 0 ? 'Dersi kaydet' : 'Güncelle'}</button>
               {ed >= 0 && <button onClick={resetLes}>Vazgeç</button>}
             </div>
           </div>
@@ -106,6 +99,15 @@ export function SchedEditor({ data, set }) {
             <small>{dirtyW ? '● Kaydedilmemiş değişiklik var. Kaydet\'e basınca taslağa işlenir; panoya yansıması için üstteki Yayınla\'ya basın.' : 'Her kutuda ders seçin. Listede ders adının ilk kelimesi görünür.'}</small>
           </>}
         </div>)}
+      <div className="p-katmanlar p-ic"><Katman ikon="indir" renk="camgobegi" baslik="Hazır program yükle" alt="Önce onay sorar" acik={!classes.length}>
+      <div className="p-fld">
+        {!ask ? <button className={classes.length || lessons.length ? '' : 'p-pri'} onClick={() => (classes.length || lessons.length ? setAsk(true) : load())}>İmam hatip ortaokulu örneğini yükle</button>
+          : <div className="p-btns"><button className="p-danger" onClick={load}>Evet, mevcut sınıf/ders/programın yerine yükle</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
+        {!ask5 ? <button onClick={() => setAsk5(true)}>Hazır 5–8. sınıf programını ekle</button>
+          : <div className="p-btns"><button className="p-danger" onClick={load5}>Evet, 5/A–8/B programını yaz</button><button onClick={() => setAsk5(false)}>Vazgeç</button></div>}
+        <small>Hazır program: gerçek 5/A–8/B ders programı (8 şube). Bu sınıfların mevcut programının yerine yazılır. Örnek düğmesi: 5–8. sınıf A/B şubeleri, tüm dersler (kısaltmalı) ve rastgele örnek program.</small>
+      </div>
+      </Katman></div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NumIn } from './common.jsx'
+import { Katman } from './kp/ortak.jsx'
 
 import { buildBell, guessGen, hhmm, joinBell, nextLesson, parseBell, setGap, tmin, LUNCH_MIN } from '../lib/bell.js'
 export { hhmm, joinBell, parseBell, tmin }
@@ -36,9 +37,10 @@ export function BellEditor({ value, set }) {
             </div>}
           </div>)
       })}
-      {!L.length && <p className="p-hint">Henüz ders saati yok. Aşağıdaki ayarları girip "Sonraki dersi ekle" ile tek tek ekleyin ya da hepsini birden oluşturun.</p>}
-      <div className="p-gen">
-        <b>⏰ Zil ayarları</b>
+      {!L.length && <p className="p-hint">Henüz ders saati yok. Aşağıdan hepsini birden oluşturun ya da tek tek ekleyin.</p>}
+      <div className="p-btns"><button className="p-tam" onClick={add}>+ Sonraki dersi ekle</button></div>
+      <small>{L.length ? 'Sıradaki: ' + (() => { const x = nextLesson(L, gen); return x.n + ' ' + x.s + ' – ' + x.e })() + (gen.a > 0 && L.length === gen.a ? ' (öğle arasından sonra)' : '') : 'İlk ders ' + gen.s + ' başlar.'}</small>
+      <div className="p-katmanlar p-ic"><Katman ikon="zil" renk="turuncu" baslik="Süreler ve toplu oluşturma" alt={gen.d + ' dk ders, ' + gen.b + ' dk teneffüs' + (gen.a > 0 ? ', ' + gen.a + '. dersten sonra öğle' : '')} acik={!L.length}>
         <div className="p-g2">
           <div className="p-fld"><label>İlk ders başlangıcı</label><input type="time" value={gen.s} onChange={(e) => e.target.value && setGen({ ...gen, s: e.target.value })} /></div>
           <div className="p-fld"><label>Ders süresi (dk)</label><NumIn inputMode="numeric" value={gen.d} onChange={num('d', 5, 120)} /></div>
@@ -46,15 +48,13 @@ export function BellEditor({ value, set }) {
           <div className="p-fld"><label>Öğle arası (dk)</label><NumIn inputMode="numeric" value={gen.l} onChange={num('l', 0, 180)} /></div>
           <div className="p-fld"><label>Öğle arası kaçıncı dersten sonra</label><NumIn inputMode="numeric" value={gen.a} onChange={num('a', 0, 12)} /></div>
         </div>
-        <small>{L.length ? 'Sıradaki: ' + (() => { const x = nextLesson(L, gen); return x.n + ' ' + x.s + ' → ' + x.e })() + (gen.a > 0 && L.length === gen.a ? ' (öğle arasından sonra)' : '') : 'İlk ders ' + gen.s + ' başlar.'} Öğle arası istemiyorsanız sırasını 0 yapın.</small>
-        <div className="p-btns"><button className="p-pri" onClick={add}>+ Sonraki dersi ekle</button></div>
+        <small>Öğle arası istemiyorsanız sırasını 0 yapın.</small>
         <div className="p-g2">
           <div className="p-fld"><label>Toplam ders sayısı</label><NumIn inputMode="numeric" value={cnt} onChange={(e) => setCnt(Math.max(1, Math.min(14, +e.target.value || 1)))} /></div>
           <div className="p-fld"><label>&nbsp;</label>{!ask ? <button onClick={() => (L.length ? setAsk(true) : make())}>Hepsini oluştur</button> : null}</div>
         </div>
         {ask && <div className="p-btns"><button className="p-danger" onClick={make}>Evet, mevcut {L.length} dersin yerine {cnt} ders oluştur</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
-        <small>Eklenen derslerin saatini, adını ve aradaki teneffüs sürelerini yukarıdan tek tek değiştirebilirsiniz. Bir teneffüsü değiştirince sonraki dersler de kayar.</small>
-      </div>
+      </Katman></div>
     </div>
   )
 }

@@ -46,7 +46,7 @@ export function UsersEditor({ list, schools, cur, say }) {
   const s = list.slice().sort((a, b) => (SIRA[a.durum] ?? 3) - (SIRA[b.durum] ?? 3) || (b.zaman || 0) - (a.zaman || 0))
   return (
     <div className="p-body">
-      <p className="p-hint">Google ile giriş yapan herkes burada başvuru olarak görünür. Okulunu seçip onaylayın; kişi yalnızca seçtiğiniz okulların panosunu düzenleyip yayınlayabilir. Siz yöneticisiniz, bütün okullara erişirsiniz.</p>
+      <p className="p-hint">Google ile giriş yapan burada görünür. Okulunu seçip onaylayın; yalnız o okulun panosunu düzenler.</p>
       {!s.length && <div className="p-card p-pad">Henüz başvuru yok.</div>}
       {s.map((u) => <UserCard key={u.uid + (u.karar || '')} u={u} schools={schools} cur={cur} say={say} />)}
     </div>
