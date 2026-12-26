@@ -33,7 +33,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.36'
+const SURUM = 'v2.37'
 
 // Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
 function PanoTv({ cfg, dirty, ac }) {
@@ -120,7 +120,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       const sv = await fetchServerConfig().catch(() => null)   // başka cihazdan yapılmış yayını yanlışlıkla ezme
       if (sv && sv.rev && sv.rev !== draft.rev && !(await dlg.onay({ baslik: 'Başka cihazdan daha yeni yayın var', metin: 'Bu ayarlar başka bir cihazdan (ör. telefon/bilgisayar) daha yeni yayınlanmış. Yine de buradakilerle üzerine yazılsın mı?\n\nVazgeçerseniz sayfayı yenileyip güncel hâli açın.', tamam: 'Üzerine yaz', tehlike: true }))) return
       d.rev = Date.now()
-      await saveConfig(d); setDraft(d); setSaved(JSON.stringify(d)); setMsg('Yayınlandı ✓ Pano birkaç saniye içinde güncellenir.') }
+      await saveConfig(d); setDraft(d); setSaved(JSON.stringify(d)); setMsg('Yayınlandı ✓ ' + (mine.length > 1 && here ? here.ad + ': ' : '') + 'Pano birkaç saniye içinde güncellenir.') }
     catch (e) { setMsg('Kaydedilemedi: ' + e.message) }
   }
   const set = (p) => setDraft((d) => ({ ...d, ...p }))
@@ -270,7 +270,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   const ayarSatir = ([k, i, l, sayi, alt, renk]) => (
     <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className={'kp-kutu-ik ' + renk}><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}{alt && <small>{alt}</small>}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
 
-  // Ayarların içindeki sayfa: telefonda okul adı yerine sayfanın adı ve geri düğmesi durur.
+  // Ayarların içindeki sayfa: üstünde sayfanın adı ve geri düğmesi durur.
   const altSayfa = SETT.includes(tab) && !(tab === 'set' && !sub), altAd = altSayfa && (AYAR.flatMap((x) => x[1]).find((x) => x[0] === view) || [])[2]
   return (
     <div className="kp-ui p-kok">
@@ -279,6 +279,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         menu={[{ ad: 'Panoyu önizle', ikon: 'goz', f: () => setShowPv(true) }, { ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
         ek={<>
           <span className={'kp-bas-durum' + (dirty ? '' : ' temiz')}><i />{dirty ? 'Yayınlanmamış değişiklik var' : 'Pano güncel'}</span>
+          {mine.length > 1 && <button type="button" className="kp-ikonbtn p-bas-okul" onClick={okulDegistir} aria-label={'Okul: ' + ((here && here.ad) || '') + '. Değiştirmek için dokunun'} title="Okul değiştir"><Ikon ad="okul" boy={21} /><span>{(here && here.ad) || ''}</span></button>}
           <button type="button" className="kp-ikonbtn p-bas-goz" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
           <button type="button" className="kp-btn kp-btn-birincil kp-bas-yayinla" disabled={!dirty} onClick={publish}><Ikon ad="yukle" boy={18} />Yayınla</button>
         </>} />
@@ -291,13 +292,6 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         </div>
       </nav>
       <main className="p-icerik">
-      <div className={'kp-sayfa-bas p-sayfa-bas' + (altSayfa ? ' p-alt' : '')}>
-        <div style={{ flex: 1, minWidth: 240 }}>
-          {mine.length > 1
-            ? <button type="button" className="kp-okul-dugme" onClick={okulDegistir} aria-label={'Okul: ' + ((here && here.ad) || '') + '. Değiştirmek için dokunun'}><span>{(here && here.ad) || draft.name || 'Okul'}</span><Ikon ad="asagi" boy={20} /></button>
-            : <h1 className="kp-okul-dugme">{(here && here.ad) || String(draft.name || 'Okul').replace(/\n/g, ' ')}</h1>}
-        </div>
-      </div>
       {showPv && (
         <div className="p-modal p-big" onClick={() => setShowPv(false)}>
           <div className="p-mbox" onClick={(e) => e.stopPropagation()}>

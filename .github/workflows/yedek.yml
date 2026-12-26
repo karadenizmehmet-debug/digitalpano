@@ -42,9 +42,9 @@ jobs:
               c.write('\n')
           print('Yedeklenen görsel:', len(belgeler))
           PY
-          # Diğer okullar: okullar listesindeki her okul için yedek/ayarlar-<yol>.json
+          # Diğer okullar: okullar listesindeki her okul için yedek/ayarlar-<kimlik>.json (kimlik: belge adı, adres değişse de aynı)
           curl -fsS -H "$R" "$B/okullar?pageSize=300&key=$K" -o /tmp/okullar.json || echo '{}' > /tmp/okullar.json
-          for Y in $(python3 -c "import json;d=json.load(open('/tmp/okullar.json'));print(' '.join(x['fields']['yol']['stringValue'] for x in d.get('documents',[]) if x.get('fields',{}).get('yol',{}).get('stringValue')))"); do
+          for Y in $(python3 -c "import json;d=json.load(open('/tmp/okullar.json'));a=[x['name'].split('/')[-1] for x in d.get('documents',[])];print(' '.join(k[5:] for k in a if k.startswith('pano-')))"); do
             curl -fsS -H "$R" "$B/config/pano-$Y?key=$K" -o "yedek/ayarlar-$Y.json" && echo "Yedeklendi: $Y" || echo "::warning::$Y yedeklenemedi"
           done
       - name: Değişiklik varsa kaydet

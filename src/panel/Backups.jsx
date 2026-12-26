@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { OKUL } from '../lib/firebase.js'
+import { CFG_ID } from '../lib/firebase.js'
 
 // Firestore REST biçimini (stringValue, mapValue…) düz nesneye çevirir
 export const fsVal = (v) => {
@@ -15,8 +15,8 @@ export const fsVal = (v) => {
 }
 
 export const REPO = 'karadenizmehmet-debug/digitalpano'
-// Ana okul yedek/ayarlar.json, diğerleri yedek/ayarlar-<yol>.json (Yedek iş akışı yazar)
-const FILE = 'yedek/ayarlar' + (OKUL ? '-' + OKUL : '') + '.json'
+// Ana okul yedek/ayarlar.json, diğerleri yedek/ayarlar-<kimlik>.json (Yedek iş akışı yazar; adres değişince dosya adı değişmez)
+const FILE = 'yedek/ayarlar' + CFG_ID.slice(4) + '.json'
 
 export function AutoBackups({ onLoad, say }) {
   const [list, setList] = useState(null), [busy, setBusy] = useState(false)

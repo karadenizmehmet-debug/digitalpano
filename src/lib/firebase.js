@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
-import { cfgIdOf, imageRefs, okulFromPath, replaceRefs } from './okul.js'
+import { adresSahibi, cfgIdOf, eskiAdresler, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
 import { yankiKutusu } from './yanki.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs, getDocsFromServer } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
 // Web yapılandırması gizli değildir (güvenlik Firestore kurallarındadır).
@@ -23,13 +23,15 @@ const auth = getAuth(app)
 // Hangi okul: adres yolundan (digitalpano-84947.web.app/okul2). Kök = ana okul (config/pano).
 const BASE = import.meta.env.BASE_URL || '/'
 export const OKUL = okulFromPath(location.pathname, BASE)
-export const CFG_ID = cfgIdOf(OKUL)
+// Ayar belgesi kimliği: App açılışta okulDinle ile adresten bulup okulAyarla ile yazar (adres sonradan değişmiş olabilir).
+export let CFG_ID = cfgIdOf(OKUL)
+export const okulAyarla = (id) => { CFG_ID = id }
 export const schoolUrl = (yol) => location.origin + BASE + (yol || '')
-const ref = doc(db, 'config', CFG_ID)
+const ref = () => doc(db, 'config', CFG_ID)
 
 // Canlı dinleme: panelden yayınlanınca pano anında güncellenir.
 // cb(data|null, { fromCache }) — fromCache=false: ayarlar sunucudan doğrulandı (panelin yazması ancak bundan sonra güvenli)
-export const listenConfig = (cb) => onSnapshot(ref, { includeMetadataChanges: true },
+export const listenConfig = (cb) => onSnapshot(ref(), { includeMetadataChanges: true },
   (s) => cb(s.exists() ? s.data() : null, { fromCache: s.metadata.fromCache }),
   (e) => console.warn('Firestore:', e.message))
 // Haber başlıkları (config/haber): scripts/haber.mjs yazar, pano canlı dinler.
@@ -37,10 +39,10 @@ export const listenNews = (cb) => onSnapshot(doc(db, 'config', 'haber'),
   (s) => { const d = s.exists() ? s.data() : null; cb(d && Array.isArray(d.items) ? d.items.filter((x) => typeof x === 'string' && x) : []) },
   (e) => console.warn('Firestore haber:', e.message))
 // Sunucudan tek seferlik doğrulanmış okuma (önbellek değil). Panel yalnızca bundan sonra düzenlemeye açılır.
-export const fetchServerConfig = async () => { const s = await getDocFromServer(ref); return s.exists() ? s.data() : null }
+export const fetchServerConfig = async () => { const s = await getDocFromServer(ref()); return s.exists() ? s.data() : null }
 // Bir okulun ayarları, sunucudan tek seferlik (Kilit-Pano ders saatlerini tahtalara gönderirken bir kez okur).
 export const okulAyariOku = async (id) => { const s = await getDocFromServer(doc(db, 'config', id)); return s.exists() ? s.data() : null }
-export const saveConfig = (data) => setDoc(ref, JSON.parse(JSON.stringify(data)))
+export const saveConfig = (data) => setDoc(ref(), JSON.parse(JSON.stringify(data)))
 // Google ile giriş: önce açılır pencere; tarayıcı engellerse sayfa yönlendirmesine geçer.
 export const loginGoogle = async () => {
   const p = new GoogleAuthProvider()
@@ -71,10 +73,30 @@ export const setUserSchools = (uid, okullar) => updateDoc(uref(uid), { okullar }
 export const listenSchools = (cb) => onSnapshot(collection(db, 'okullar'),
   (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
   (e) => { console.warn('Firestore okullar:', e.message); cb([]) })
+// Adresteki okulun kimliğini bulur: cb(id). Liste önbellekten de gelir (internetsiz açılış). Pano ekranında liste hiç gelmezse
+// (ilk açılış + ağ yok) 4 sn sonra adresin kendisi kimlik sayılır; panel bunu yapmaz, yanlış okula yazmasın.
+export function okulDinle(cb, panelMi) {
+  if (!OKUL) { cb('pano'); return () => {} }
+  const t = panelMi ? 0 : setTimeout(() => cb(cfgIdOf(OKUL)), 4000)
+  const un = onSnapshot(collection(db, 'okullar'), { includeMetadataChanges: true }, (s) => {
+    const id = okulBul(s.docs.map((d) => ({ id: d.id, ...d.data() })), OKUL)
+    if (!id && s.metadata.fromCache) return
+    clearTimeout(t); cb(id || cfgIdOf(OKUL))
+  }, (e) => { console.warn('Firestore okullar:', e.message); clearTimeout(t); cb(cfgIdOf(OKUL)) })
+  return () => { clearTimeout(t); un() }
+}
+const okullariOku = async () => (await getDocsFromServer(collection(db, 'okullar'))).docs.map((d) => ({ id: d.id, ...d.data() }))
+// Okulun adresini değiştirir; belge kimliği aynı kalır, eski adresler çalışmaya devam eder.
+export async function setSchoolPath(id, yol) {
+  const l = await okullariOku(), o = l.find((x) => x.id === id), s = adresSahibi(l, yol, id)
+  if (!o) throw new Error('Okul bulunamadı.')
+  if (s) throw new Error('Bu adresi ' + s.ad + ' kullanıyor.')
+  await updateDoc(doc(db, 'okullar', id), { yol, eski: eskiAdresler(o, yol) })
+}
 // Yeni okul: kaynak okulun ayarları kopyalanır (görseller de kopyalanır; biri silinince öbürü etkilenmesin), ad değişir, logo gelmez.
 export async function createSchool(yol, ad, srcId) {
   const id = cfgIdOf(yol)
-  if ((await getDocFromServer(doc(db, 'config', id))).exists()) throw new Error('Bu adreste zaten bir okul var.')
+  if (adresSahibi(await okullariOku(), yol) || (await getDocFromServer(doc(db, 'config', id))).exists()) throw new Error('Bu adreste zaten bir okul var.')
   let src = null
   if (srcId) { const s = await getDocFromServer(doc(db, 'config', srcId)); src = s.exists() ? s.data() : null }
   // Ana okul listede yoksa adıyla birlikte bir kez kaydedilir (diğer okullardan bakınca da adı görünsün)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools } from '../src/lib/okul.js'
+import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools, okulBul, adresSahibi, eskiAdresler } from '../src/lib/okul.js'
 
 test('slugify Türkçe', () => {
   assert.equal(slugify('Karahüyük Ali Akkanat Ortaokulu'), 'karahuyuk-ali-akkanat-ortaokulu')
@@ -40,4 +40,24 @@ test('görsel kimlikleri bul ve değiştir', () => {
 test('userSchools', () => {
   assert.deepEqual(userSchools({ durum: 'onayli' }), ['pano'])
   assert.deepEqual(userSchools({ okullar: ['pano-okul2'] }), ['pano-okul2'])
+})
+
+test('okul adresi değişince kimlik aynı kalır, eski adresler çalışır', () => {
+  const l = [{ id: 'pano', yol: '' }, { id: 'pano-uzun-ad', yol: 'kisa', eski: ['orta'] }, { id: 'pano-b', yol: 'b' }]
+  assert.equal(okulBul(l, ''), 'pano')
+  assert.equal(okulBul(l, 'kisa'), 'pano-uzun-ad')
+  assert.equal(okulBul(l, 'uzun-ad'), 'pano-uzun-ad')
+  assert.equal(okulBul(l, 'orta'), 'pano-uzun-ad')
+  assert.equal(okulBul(l, 'yok'), null)
+  assert.equal(okulBul([], 'yok'), null)
+})
+test('başka okulun şimdiki ya da eski adresi alınamaz, kendi eski adresi alınır', () => {
+  const l = [{ id: 'pano', yol: '' }, { id: 'pano-uzun-ad', yol: 'kisa', eski: ['orta'] }, { id: 'pano-b', yol: 'b' }]
+  for (const y of ['kisa', 'orta', 'uzun-ad']) { assert.equal(adresSahibi(l, y, 'pano-b').id, 'pano-uzun-ad'); assert.equal(adresSahibi(l, y, 'pano-uzun-ad'), null) }
+  assert.equal(adresSahibi(l, 'yeni'), null)
+})
+test('eskiAdresler', () => {
+  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'uzun' }, 'kisa'), [])
+  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'kisa' }, 'yeni'), ['kisa'])
+  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'yeni', eski: ['kisa'] }, 'kisa'), ['yeni'])
 })

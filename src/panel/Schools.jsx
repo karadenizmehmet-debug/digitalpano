@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { Ikon } from './Ikon.jsx'
-import { CFG_ID, createSchool, removeSchool, schoolUrl } from '../lib/firebase.js'
-import { cfgIdOf, slugify, validSlug } from '../lib/okul.js'
+import { CFG_ID, createSchool, removeSchool, schoolUrl, setSchoolPath } from '../lib/firebase.js'
+import { adresSahibi, slugify, validSlug } from '../lib/okul.js'
 
+const kisa = (u) => u.replace(/^https?:\/\//, '')
 const copyText = async (t, say) => { try { await navigator.clipboard.writeText(t); say('Adres kopyalandı ✓') } catch (e) { say('Adres: ' + t) } }
 
-// Yalnızca yönetici: okul ekle / aç / sil. Yeni okul seçilen okulun ayarlarını kopyalar, yalnızca adı değişir.
+// Yalnızca yönetici: okul ekle / aç / adresini değiştir / sil. Yeni okul seçilen okulun ayarlarını kopyalar, yalnızca adı değişir.
 export function SchoolsEditor({ schools, say }) {
   const dlg = useDiyalog()
   const [ad, setAd] = useState(''), [yol, setYol] = useState(''), [elle, setElle] = useState(false)
   const [src, setSrc] = useState(CFG_ID), [busy, setBusy] = useState(false)
   const y = elle ? yol : slugify(ad)
-  const used = schools.some((s) => s.id === cfgIdOf(y))
+  const used = !!adresSahibi(schools, y)
   const okY = validSlug(y) && !used
   const add = async () => {
     setBusy(true); say('Okul hazırlanıyor… (görseller kopyalanıyor)')
@@ -21,11 +22,25 @@ export function SchoolsEditor({ schools, say }) {
     setBusy(false)
   }
   const del = async (s) => {
-    if (!(await dlg.onay({ baslik: '"' + s.ad + '" silinsin mi?', metin: 'Bu okulun bütün pano ayarları silinir ve geri alınamaz. Okulda açık olan pano boş kalır.', tamam: 'Devam', tehlike: true }))) return
-    const yaz = await dlg.sor({ baslik: 'Silmeyi onaylayın', etiket: 'Okulun adresini yazın: ' + s.yol, tamam: 'Okulu sil', tehlike: true })
-    if (yaz === null) return
-    if (String(yaz).trim() !== s.yol) { say('Adres uymadı; silme iptal edildi.'); return }
-    try { await removeSchool(s.id); say('Okul silindi.') } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
+    if (!(await dlg.onay({ baslik: '"' + s.ad + '" silinsin mi?', metin: 'Bu okulun bütün pano ayarları silinir ve geri alınamaz. Okulda açık olan pano boş kalır, bu okula ekli tahtalar listede görünmez.', tamam: 'Devam', tehlike: true }))) return
+    const yaz = await dlg.form({ baslik: 'Silmeyi onaylayın', metin: s.ad, tamam: 'Okulu sil', tehlike: true, alanlar: [{ ad: 'd', tur: 'metin', etiket: 'Onaylamak için sil yazın', zorunlu: true }],
+      dogrula: (v) => (/^s[iıİI]l$/i.test(v.d.trim()) ? '' : 'Silmek için kutuya sil yazın.') })
+    if (!yaz) return
+    const acik = s.id === CFG_ID   // silinince App kimliği yeniden arar; önceden bakılır
+    try { await removeSchool(s.id); if (acik) { location.href = schoolUrl('') + '#/panel'; return } say('Okul silindi ✓') } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
+  }
+  // Yalnız adres değişir; okulun ayarları, yetkileri ve tahtaları aynı kalır, eski adres de açılır.
+  const adresDegistir = async (s) => {
+    const r = await dlg.form({ baslik: 'Adresi değiştir', metin: s.ad, tamam: 'Kaydet',
+      alanlar: [{ ad: 'd', tur: 'metin', etiket: kisa(schoolUrl('')), deger: s.yol, max: 40, zorunlu: true, ipucu: 'Küçük harf, rakam ve tire. Türkçe harf ve boşluk kendiliğinden düzeltilir. Eski adres de çalışmaya devam eder.' }],
+      dogrula: (v) => { const a = slugify(v.d), k = adresSahibi(schools, a, s.id); return !validSlug(a) ? 'Bu adres kullanılamaz, başka bir ad yazın.' : k ? 'Bu adresi ' + k.ad + ' kullanıyor.' : '' } })
+    const a = r && slugify(r.d)
+    if (!a || a === s.yol) return
+    try {
+      await setSchoolPath(s.id, a)
+      if (s.id === CFG_ID) history.replaceState(null, '', schoolUrl(a) + location.hash)
+      say('Adres değişti ✓ ' + kisa(schoolUrl(a)))
+    } catch (e) { say('Adres kaydedilemedi: ' + (e.code || e.message)) }
   }
   return (
     <div className="p-body">
@@ -34,12 +49,13 @@ export function SchoolsEditor({ schools, say }) {
         return (
           <div key={s.id} className="p-card p-pad p-okc">
             <b>{s.ad}{s.id === CFG_ID ? ' · şu an açık' : ''}</b>
-            <small>{u.replace(/^https?:\/\//, '')}</small>
+            <small>{kisa(u)}</small>
             <div className="p-btns">
               <a className="p-btn" href={u} target="_blank" rel="noopener">Pano</a>
               {s.id !== CFG_ID && <a className="p-btn" href={u + '#/panel'}>Paneline geç</a>}
               <button onClick={() => copyText(u, say)}>Adresi kopyala</button>
-              {s.yol && s.id !== CFG_ID && <button className="p-danger" onClick={() => del(s)}>Sil</button>}
+              {s.id !== 'pano' && <button onClick={() => adresDegistir(s)}>Adresi değiştir</button>}
+              {s.id !== 'pano' && <button className="p-danger" onClick={() => del(s)}>Sil</button>}
             </div>
           </div>)
       })}
@@ -47,7 +63,7 @@ export function SchoolsEditor({ schools, say }) {
         <div className="p-fld"><label>Okul adı</label><input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="ör. Karahüyük Ali Akkanat Ortaokulu" /></div>
         <div className="p-fld"><label>Adres</label>
           <input value={y} onChange={(e) => { setElle(true); setYol(e.target.value.toLowerCase()) }} placeholder="ör. karahuyuk" />
-          <small>{y ? schoolUrl(y).replace(/^https?:\/\//, '') : 'Okul adından otomatik oluşur; kısaltabilirsiniz.'}{y && !validSlug(y) ? ' · yalnızca küçük harf, rakam ve tire' : ''}{y && used ? ' · bu adres kullanılıyor' : ''}</small>
+          <small>{y ? kisa(schoolUrl(y)) : 'Okul adından otomatik oluşur; kısaltabilirsiniz.'}{y && !validSlug(y) ? ' · yalnızca küçük harf, rakam ve tire' : ''}{y && used ? ' · bu adres kullanılıyor' : ''}</small>
         </div>
         <div className="p-fld"><label>Ayarlar</label>
           <select value={src} onChange={(e) => setSrc(e.target.value)}>

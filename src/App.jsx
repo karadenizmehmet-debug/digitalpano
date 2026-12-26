@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react'
-import { listenConfig, fetchServerConfig, OKUL } from './lib/firebase.js'
+import { listenConfig, fetchServerConfig, okulAyarla, okulDinle, OKUL } from './lib/firebase.js'
 import Stage from './Stage.jsx'
 
 // Panel kodu yalnızca #/panel açılınca indirilir; pano ekranı (eski PC) onu hiç yüklemez.
@@ -29,7 +29,16 @@ class PanelHata extends Component {
   }
 }
 
+// Önce adresin hangi okula ait olduğu bulunur (adres değişmiş olabilir), sonra o okulun ayarı dinlenir.
 export default function App() {
+  const [id, setId] = useState(null)
+  useEffect(() => okulDinle((x) => { okulAyarla(x); setId(x) }, location.hash.startsWith('#/panel')), [])
+  return id ? <Okul key={id} /> : <Bekle>{location.hash.startsWith('#/panel') ? 'Panel yükleniyor…' : 'Pano yükleniyor…'}</Bekle>
+}
+
+const Bekle = ({ children }) => <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', font: '600 24px sans-serif' }}>{children}</div>
+
+function Okul() {
   const [cfg, setCfg] = useState(null)  // yerleşik varsayılan yok: pano yalnızca Firestore'daki (ya da önbellekteki) ayarla çizilir
   const [loaded, setLoaded] = useState(false)  // ilk veri (önbellek ya da sunucu) geldi
   const [fresh, setFresh] = useState(false)    // sunucudan doğrulanmış güncel ayar
@@ -77,6 +86,6 @@ export default function App() {
     scrollTo(0, 0)
   }, [isPanel])
   // Ayar gelmeden pano çizilmez: eski/varsayılan tasarım hiç görünmez
-  if (!isPanel && !cfg) return <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', font: '600 24px sans-serif' }}>{fresh ? 'Bu adreste kayıtlı pano yok' + (OKUL ? ': /' + OKUL : '') : err ? 'Sunucuya bağlanılıyor…' : 'Pano yükleniyor…'}</div>
+  if (!isPanel && !cfg) return <Bekle>{fresh ? 'Bu adreste kayıtlı pano yok' + (OKUL ? ': /' + OKUL : '') : err ? 'Sunucuya bağlanılıyor…' : 'Pano yükleniyor…'}</Bekle>
   return isPanel ? <PanelHata><Suspense fallback={<div className="pnl"><p>Panel yükleniyor…</p></div>}><Panel cfg={cfg} loaded={loaded} fresh={fresh} err={err} /></Suspense></PanelHata> : <Stage key="display" cfg={cfg} />
 }

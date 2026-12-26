@@ -49,7 +49,6 @@
 .pnl .p-on[data-renk=arduvaz] .p-nav-ik{background:var(--arduvaz)}
 .pnl .p-nav-genis{display:none}
 .pnl .p-nav-rozet{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--kirmizi);color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;margin-left:auto}
-.pnl .p-sayfa-bas{margin-bottom:10px}
 .p-kok .p-yayin-cubuk{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:75;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--amber-z);border:1px solid var(--amber-c);box-shadow:var(--golge)}
 .p-kok .p-yayin-cubuk>i{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
 .p-kok .p-yayin-cubuk>span{flex:1;min-width:0;font-size:13.5px;color:var(--amber-y);line-height:1.3}
@@ -372,8 +371,10 @@ html.p-dark .pnl .p-nav{background:rgba(48,42,52,.8);box-shadow:inset 0 0 0 .5px
 .p-kok{--cam:rgba(255,255,255,.68);--cam-k:rgba(255,255,255,.9);--zemin:#f8eef4;background:radial-gradient(80vmax 60vmax at 0 -5%,#ffc6e0 0,transparent 70%),radial-gradient(70vmax 60vmax at 105% 30%,#ffdcb8 0,transparent 70%),radial-gradient(80vmax 60vmax at 20% 105%,#cfd0ff 0,transparent 70%),var(--zemin);background-attachment:fixed}
 html.p-dark .p-kok{--cam:rgba(255,255,255,.09);--cam-k:rgba(255,255,255,.18);--zemin:#0d060b;background:radial-gradient(80vmax 60vmax at 0 -5%,#5e1240 0,transparent 70%),radial-gradient(70vmax 60vmax at 105% 30%,#5a2c0c 0,transparent 70%),radial-gradient(80vmax 60vmax at 20% 105%,#23246b 0,transparent 70%),var(--zemin);background-attachment:fixed}
 .p-kok .kp-bas{background:transparent;border:0}
-.p-kok .kp-okul-dugme{font-size:22px}
-@media (max-width:899px){.p-kok .p-bas-goz{display:none}.pnl .p-sayfa-bas.p-alt{display:none}}
+/* Okul seçimi üst bantta (v2.37): telefonda yalnız simge, geniş ekranda okulun adıyla */
+.p-kok .kp-bas .p-bas-okul span{display:none}
+@media (min-width:1200px){.p-kok .kp-bas .p-bas-okul{width:auto;max-width:280px;padding:0 14px;gap:8px;border-radius:999px;font-size:14px;font-weight:600}.p-kok .kp-bas .p-bas-okul span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:899px){.p-kok .p-bas-goz{display:none}}
 .pnl .p-card,.pnl .p-ayar-liste,.pnl .p-detail,.pnl .p-mlist,.pnl .p-bl,.pnl .p-mt,.pnl .p-slc,.pnl .kp-katman{background:var(--cam);border:0;border-radius:24px;box-shadow:inset 0 0 0 1px var(--cam-k)}
 .pnl :where(input[type=text],input[type=email],input[type=password],input[type=number],input[type=datetime-local],input[type=time],input[type=date],input:not([type]),textarea,select){background-color:var(--cam-k)}
 html.p-dark .pnl option{background:#241a20;color:#fff}

@@ -67,7 +67,7 @@ body.panelbody{overflow-x:hidden;overflow-y:auto;max-width:100vw;padding:0;backg
 html.p-dark .kp-ui .kp-btn-koyu{background:#e7ecf3;border-color:#e7ecf3;color:#0e131b}
 .kp-ui .kp-btn-koyu:hover{filter:brightness(1.12)}
 .kp-ui .kp-btn-tehlike{background:var(--kirmizi);border-color:var(--kirmizi);color:#fff}
-.kp-ui .kp-btn-tehlike:hover{filter:brightness(.92)}
+.kp-ui .kp-btn-tehlike:hover{background:var(--kirmizi);filter:brightness(.92)}
 .kp-ui :is(.kp-btn-birincil,.kp-btn-koyu,.kp-btn-tehlike) .p-ikon{color:inherit}
 .kp-ui .kp-btn-sade{border-color:transparent;background:transparent}
 .kp-ui .kp-btn-sade:hover{background:var(--cizgi2)}
