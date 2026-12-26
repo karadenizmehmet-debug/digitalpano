@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ZIL_BETIK, betikTur, zilDestekli } from '../../tahta/betikOkul.js'
 import { SONUC_AD } from '../../tahta/betik.js'
-import { onceYazi, tarih } from './ortak.jsx'
+import { Katman, onceYazi, tarih } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
 
@@ -49,15 +49,15 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
           {x.yenidenBaslat && <p className="kp-ipucu" style={{ margin: '6px 0 0' }}>Tahta yeniden başlatma bekliyor.</p>}
         </div></div>
 
-        <div className="kp-bolum"><h3>Bakım</h3><div className="kp-satirlar">
+        <Katman ikon="yenile" baslik="Bakım" alt="Ad, güncelleme"><div className="kp-satirlar">
           <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
           <Satir ikon="yukle" ad="Güncelleme gönder" alt={sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir · yalnız betik yenilenir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
-        </div></div>
+        </div></Katman>
 
-        <div className="kp-bolum tehlike"><h3>Tehlikeli</h3><div className="kp-satirlar kp-tehlikeli">
+        <Katman ikon="cop" renk="kirmizi" baslik="Listeden sil" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
           <Satir ikon="cop" renk="kirmizi" ad="Listeden sil" alt="Tahtadaki betiğe dokunmaz" ok={null} f={() => sil(x, ad)} />
-        </div></div>
+        </div></Katman>
       </div>
     </section>)
 }

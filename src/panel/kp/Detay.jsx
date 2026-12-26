@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.js'
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
-import { AcDugmesi, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { AcDugmesi, DURUM_IKON, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
 import { guncellemeDosyasi } from '../../tahta/toplu.js'
@@ -118,27 +118,22 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
               {db.tur !== 'kilitli' && <button type="button" className="kp-btn kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button>}</>}
         </div>
 
-        <div className="kp-bolum"><h3>Kilitliyken ekranda</h3>
+        <div className="kp-hizli">
+          {[['mesaj', 'Mesaj', 'Mesaj gönder, tahtada 15 sn görünür', mesaj], ['karart', 'Karart', 'Ekranı karart, kilit durumu değişmez', () => kom('ekran-kapat')], ['gunes', 'Uyandır', 'Ekranı uyandır', () => kom('ekran-ac')], ['kalem', 'Ad', 'Adı değiştir, kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle]].map(([ik, ad, uzun, f]) => (
+            <button type="button" key={ad} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{ad}</button>))}
+        </div>
+
+        <Katman ikon="kilit" renk="civit" baslik="Kilit ekranı" alt={(iletim && ILETIM[iletim]) || (ekranOzel === 'pano' ? 'Hep pano' : ekranOzel === 'sade' ? 'Sade ekran' : 'Okulun ayarı: ' + (genelMod === 'sade' ? 'sade ekran' : 'dijital pano'))}>
           <div className="kp-secenekler" role="radiogroup" aria-label="Bu tahtanın kilit ekranı">
             {[['', 'Okulun genel ayarı', 'Şu an: ' + (genelMod === 'sade' ? 'sade ekran' : 'dijital pano')], ['pano', 'Bu tahtada hep pano', ''], ['sade', 'Bu tahtada sade ekran', 'Yalnız okul adı ve saat']].map(([m, ad, alt]) => (
               <label key={m} className={ekranOzel === m ? 'secili' : ''}><input type="radio" name={'ekran-' + t.id} checked={ekranOzel === m} onChange={() => ekranSec(m)} /><span>{ad}{alt && <small>{alt}</small>}</span></label>))}
           </div>
-          {iletim && <p className="kp-ipucu" role="status" style={{ margin: '8px 0 0' }}>{ILETIM[iletim]}</p>}
-        </div>
-
-        <div className="kp-bolum"><h3>Ekran ve mesaj</h3>
-          <div className="kp-satirlar">
-            {satir('mesaj', 'camgobegi', 'Mesaj gönder', 'Tahtada 15 sn görünür', mesaj, 'sag')}
-            {satir('karart', '', 'Ekranı karart', 'Kilit durumu değişmez', () => kom('ekran-kapat'))}
-            {satir('tahta', '', 'Ekranı uyandır', '', () => kom('ekran-ac'))}
-          </div>
-        </div>
+        </Katman>
 
         <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} />
 
-        <div className="kp-bolum"><h3>Bakım</h3>
+        <Katman ikon="yenile" baslik="Bakım" alt="USB bellek, açılış kaydı, güncelleme, yeniden başlatma">
           <div className="kp-satirlar">
-            {satir('kalem', '', 'Adı değiştir', 'Kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle, 'sag')}
             {satir('usb', 'mor', 'USB bellek tanıt', 'Belleği önce bu tahtaya takın', usbTanit, 'sag')}
             {satir('qr', '', 'Yeniden kuruldu, QR okut', 'Pardus baştan kurulduysa: ad ve ayarlar kalır', yenidenKur, 'sag')}
             <button type="button" className="kp-satir" aria-expanded={!!kayitlar} onClick={kayitGetir}><span className="kp-kutu-ik"><Ikon ad="liste" boy={19} /></span><span className="kp-satir-ad"><b>Açılış kaydı</b><small>Son 30 açılış: kim, ne zaman, nasıl</small></span><span className="kp-ok-ikon"><Ikon ad={kayitlar ? 'asagi' : 'sag'} boy={18} /></span></button>
@@ -150,15 +145,15 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             <BetikPaket t={t} d={d} b={b} kasa={kasa} say={say} durumYaz={durumYaz} />
             {satir('yenile', '', 'Yeniden başlat', 'Onay sorar', () => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' }))}
           </div>
-        </div>
+        </Katman>
 
-        <div className="kp-bolum tehlike"><h3>Tehlikeli</h3>
+        <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Her biri önce onay sorar" sinif="tehlike">
           <div className="kp-satirlar kp-tehlikeli">
             {satir('guc', 'kirmizi', 'Tahtayı kapat', 'Uzaktan yeniden açılamaz', () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. Uzaktan yeniden açılamaz; biri gidip açmalı.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
             {satir('yenile', 'kirmizi', 'Fabrika ayarları', 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır', fabrika, null, 'kirmizi')}
             {satir('cop', 'kirmizi', 'Listeden sil', 'Yeniden eklemek için kurulum QR\'ı gerekir', async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }, null, 'kirmizi')}
           </div>
-        </div>
+        </Katman>
       </div>
     </section>)
 }
