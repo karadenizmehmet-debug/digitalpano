@@ -10,18 +10,20 @@ export const validSlug = (s) => typeof s === 'string' && s.length <= 40 && /^[a-
 // Ana okul (adres kökü) eski belgeyi kullanır: config/pano. Diğerleri config/pano-<yol>.
 export const cfgIdOf = (yol) => (yol ? 'pano-' + yol : 'pano')
 // Okulun adresi (okullar/{id}.yol) sonradan değişebilir; belge kimliği (id) hiç değişmez: yetkiler, tahtalar ve yedekler ona bağlı.
-// Adres -> okul kimliği. İlk adres (kimlikteki) ve sonraki eski adresler (eski[]) çalışmaya devam eder. Bulunamazsa null.
+// Adres -> okul kimliği; yalnız şimdiki adres açılır, eskisi kapanır. Bulunamazsa ''.
 export const okulBul = (liste, yol) => {
   if (!yol) return 'pano'
-  const l = liste || []
-  const x = l.filter((o) => o.yol === yol)[0] || l.filter((o) => o.id === cfgIdOf(yol))[0] || l.filter((o) => (o.eski || []).indexOf(yol) >= 0)[0]
-  return x ? x.id : null
+  const x = (liste || []).filter((o) => o.yol === yol)[0]
+  return x ? x.id : ''
 }
-// Bu adresi (şimdiki ya da eski adresi olarak) kullanan başka okul; yoksa null.
-export const adresSahibi = (liste, yol, haricId) => (liste || []).filter((o) => o.id !== haricId && okulBul([o], yol) === o.id)[0] || null
-// Adres değişince saklanacak eski adresler. Kimlikteki ilk adres zaten çalıştığı için yazılmaz.
-export const eskiAdresler = (okul, yeni) => (okul.eski || []).concat(okul.yol || [])
-  .filter((y, i, a) => y !== yeni && cfgIdOf(y) !== okul.id && a.indexOf(y) === i)
+// Bu adresi kullanan başka okul; yoksa null.
+export const adresSahibi = (liste, yol, haricId) => (liste || []).filter((o) => o.id !== haricId && o.yol === yol)[0] || null
+// Yeni okulun kimliği: adresi değişmiş eski bir okul bu kimliği tutuyorsa sonuna sayı eklenir.
+export const bosKimlik = (dolu, yol) => {
+  let id = cfgIdOf(yol)
+  for (let n = 2; dolu.indexOf(id) >= 0; n++) id = cfgIdOf(yol.slice(0, 36) + '-' + n)
+  return id
+}
 export const okulFromPath = (path, base) => {
   let p = path || '/'
   if (base && p.indexOf(base) === 0) p = p.slice(base.length)

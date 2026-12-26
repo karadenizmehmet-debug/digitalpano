@@ -29,10 +29,10 @@ export function SchoolsEditor({ schools, say }) {
     const acik = s.id === CFG_ID   // silinince App kimliği yeniden arar; önceden bakılır
     try { await removeSchool(s.id); if (acik) { location.href = schoolUrl('') + '#/panel'; return } say('Okul silindi ✓') } catch (e) { say('Silinemedi: ' + (e.code || e.message)) }
   }
-  // Yalnız adres değişir; okulun ayarları, yetkileri ve tahtaları aynı kalır, eski adres de açılır.
+  // Yalnız adres değişir; okulun ayarları, yetkileri ve tahtaları aynı kalır, eski adres kapanır.
   const adresDegistir = async (s) => {
     const r = await dlg.form({ baslik: 'Adresi değiştir', metin: s.ad, tamam: 'Kaydet',
-      alanlar: [{ ad: 'd', tur: 'metin', etiket: kisa(schoolUrl('')), deger: s.yol, max: 40, zorunlu: true, ipucu: 'Küçük harf, rakam ve tire. Türkçe harf ve boşluk kendiliğinden düzeltilir. Eski adres de çalışmaya devam eder.' }],
+      alanlar: [{ ad: 'd', tur: 'metin', etiket: kisa(schoolUrl('')), deger: s.yol, max: 40, zorunlu: true, ipucu: 'Küçük harf, rakam ve tire. Türkçe harf ve boşluk kendiliğinden düzeltilir. Eski adres kapanır; onu açan ekran varsa yeni adresi açın.' }],
       dogrula: (v) => { const a = slugify(v.d), k = adresSahibi(schools, a, s.id); return !validSlug(a) ? 'Bu adres kullanılamaz, başka bir ad yazın.' : k ? 'Bu adresi ' + k.ad + ' kullanıyor.' : '' } })
     const a = r && slugify(r.d)
     if (!a || a === s.yol) return

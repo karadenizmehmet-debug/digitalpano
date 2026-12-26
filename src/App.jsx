@@ -32,7 +32,13 @@ class PanelHata extends Component {
 // Önce adresin hangi okula ait olduğu bulunur (adres değişmiş olabilir), sonra o okulun ayarı dinlenir.
 export default function App() {
   const [id, setId] = useState(null)
-  useEffect(() => okulDinle((x) => { okulAyarla(x); setId(x) }, location.hash.startsWith('#/panel')), [])
+  // Panel okulu bir kez bulur: açık okulun adresi panelden değiştirilince düzenleme ekranı kapanmasın. Pano canlı dinler.
+  useEffect(() => {
+    let bitti = false
+    const un = okulDinle((x) => { if (bitti) return; if (x) okulAyarla(x); setId(x); if (x && location.hash.startsWith('#/panel')) bitti = true })
+    return () => un()
+  }, [])
+  if (id === '') return <Bekle>{'Bu adreste kayıtlı pano yok: /' + OKUL}</Bekle>
   return id ? <Okul key={id} /> : <Bekle>{location.hash.startsWith('#/panel') ? 'Panel yükleniyor…' : 'Pano yükleniyor…'}</Bekle>
 }
 

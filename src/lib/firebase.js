@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { adresSahibi, cfgIdOf, eskiAdresler, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
+import { adresSahibi, bosKimlik, cfgIdOf, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
 import { yankiKutusu } from './yanki.js'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs, getDocsFromServer } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
@@ -73,30 +73,26 @@ export const setUserSchools = (uid, okullar) => updateDoc(uref(uid), { okullar }
 export const listenSchools = (cb) => onSnapshot(collection(db, 'okullar'),
   (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
   (e) => { console.warn('Firestore okullar:', e.message); cb([]) })
-// Adresteki okulun kimliğini bulur: cb(id). Liste önbellekten de gelir (internetsiz açılış). Pano ekranında liste hiç gelmezse
-// (ilk açılış + ağ yok) 4 sn sonra adresin kendisi kimlik sayılır; panel bunu yapmaz, yanlış okula yazmasın.
-export function okulDinle(cb, panelMi) {
+// Adresteki okulun kimliğini bulur: cb(id); bu adreste okul yoksa cb(''). Liste önbellekten de gelir (internetsiz açılış).
+export function okulDinle(cb) {
   if (!OKUL) { cb('pano'); return () => {} }
-  const t = panelMi ? 0 : setTimeout(() => cb(cfgIdOf(OKUL)), 4000)
-  const un = onSnapshot(collection(db, 'okullar'), { includeMetadataChanges: true }, (s) => {
+  return onSnapshot(collection(db, 'okullar'), { includeMetadataChanges: true }, (s) => {
     const id = okulBul(s.docs.map((d) => ({ id: d.id, ...d.data() })), OKUL)
-    if (!id && s.metadata.fromCache) return
-    clearTimeout(t); cb(id || cfgIdOf(OKUL))
-  }, (e) => { console.warn('Firestore okullar:', e.message); clearTimeout(t); cb(cfgIdOf(OKUL)) })
-  return () => { clearTimeout(t); un() }
+    if (id || !s.metadata.fromCache) cb(id)
+  }, (e) => console.warn('Firestore okullar:', e.message))
 }
 const okullariOku = async () => (await getDocsFromServer(collection(db, 'okullar'))).docs.map((d) => ({ id: d.id, ...d.data() }))
-// Okulun adresini değiştirir; belge kimliği aynı kalır, eski adresler çalışmaya devam eder.
+// Okulun adresini değiştirir; belge kimliği aynı kalır, eski adres kapanır.
 export async function setSchoolPath(id, yol) {
   const l = await okullariOku(), o = l.find((x) => x.id === id), s = adresSahibi(l, yol, id)
   if (!o) throw new Error('Okul bulunamadı.')
   if (s) throw new Error('Bu adresi ' + s.ad + ' kullanıyor.')
-  await updateDoc(doc(db, 'okullar', id), { yol, eski: eskiAdresler(o, yol) })
+  await updateDoc(doc(db, 'okullar', id), { yol })
 }
 // Yeni okul: kaynak okulun ayarları kopyalanır (görseller de kopyalanır; biri silinince öbürü etkilenmesin), ad değişir, logo gelmez.
 export async function createSchool(yol, ad, srcId) {
-  const id = cfgIdOf(yol)
-  if (adresSahibi(await okullariOku(), yol) || (await getDocFromServer(doc(db, 'config', id))).exists()) throw new Error('Bu adreste zaten bir okul var.')
+  const l = await okullariOku(), id = bosKimlik(l.map((x) => x.id), yol)
+  if (adresSahibi(l, yol) || (await getDocFromServer(doc(db, 'config', id))).exists()) throw new Error('Bu adreste zaten bir okul var.')
   let src = null
   if (srcId) { const s = await getDocFromServer(doc(db, 'config', srcId)); src = s.exists() ? s.data() : null }
   // Ana okul listede yoksa adıyla birlikte bir kez kaydedilir (diğer okullardan bakınca da adı görünsün)

@@ -33,7 +33,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.37'
+const SURUM = 'v2.37.1'
 
 // Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
 function PanoTv({ cfg, dirty, ac }) {

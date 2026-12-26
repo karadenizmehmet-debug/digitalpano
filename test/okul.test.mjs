@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools, okulBul, adresSahibi, eskiAdresler } from '../src/lib/okul.js'
+import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools, okulBul, adresSahibi, bosKimlik } from '../src/lib/okul.js'
 
 test('slugify Türkçe', () => {
   assert.equal(slugify('Karahüyük Ali Akkanat Ortaokulu'), 'karahuyuk-ali-akkanat-ortaokulu')
@@ -42,22 +42,18 @@ test('userSchools', () => {
   assert.deepEqual(userSchools({ okullar: ['pano-okul2'] }), ['pano-okul2'])
 })
 
-test('okul adresi değişince kimlik aynı kalır, eski adresler çalışır', () => {
+test('okul adresi değişince kimlik aynı kalır, eski adres kapanır', () => {
   const l = [{ id: 'pano', yol: '' }, { id: 'pano-uzun-ad', yol: 'kisa', eski: ['orta'] }, { id: 'pano-b', yol: 'b' }]
   assert.equal(okulBul(l, ''), 'pano')
   assert.equal(okulBul(l, 'kisa'), 'pano-uzun-ad')
-  assert.equal(okulBul(l, 'uzun-ad'), 'pano-uzun-ad')
-  assert.equal(okulBul(l, 'orta'), 'pano-uzun-ad')
-  assert.equal(okulBul(l, 'yok'), null)
-  assert.equal(okulBul([], 'yok'), null)
+  for (const y of ['uzun-ad', 'orta', 'yok']) assert.equal(okulBul(l, y), '')
+  assert.equal(adresSahibi(l, 'kisa', 'pano-b').id, 'pano-uzun-ad')
+  assert.equal(adresSahibi(l, 'kisa', 'pano-uzun-ad'), null)
+  assert.equal(adresSahibi(l, 'uzun-ad'), null)
 })
-test('başka okulun şimdiki ya da eski adresi alınamaz, kendi eski adresi alınır', () => {
-  const l = [{ id: 'pano', yol: '' }, { id: 'pano-uzun-ad', yol: 'kisa', eski: ['orta'] }, { id: 'pano-b', yol: 'b' }]
-  for (const y of ['kisa', 'orta', 'uzun-ad']) { assert.equal(adresSahibi(l, y, 'pano-b').id, 'pano-uzun-ad'); assert.equal(adresSahibi(l, y, 'pano-uzun-ad'), null) }
-  assert.equal(adresSahibi(l, 'yeni'), null)
-})
-test('eskiAdresler', () => {
-  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'uzun' }, 'kisa'), [])
-  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'kisa' }, 'yeni'), ['kisa'])
-  assert.deepEqual(eskiAdresler({ id: 'pano-uzun', yol: 'yeni', eski: ['kisa'] }, 'kisa'), ['yeni'])
+test('boşalan adrese yeni okul eklenince eski okulun belgesi ezilmez', () => {
+  assert.equal(bosKimlik(['pano', 'pano-a'], 'b'), 'pano-b')
+  assert.equal(bosKimlik(['pano', 'pano-a'], 'a'), 'pano-a-2')
+  assert.equal(bosKimlik(['pano-a', 'pano-a-2'], 'a'), 'pano-a-3')
+  assert.ok(bosKimlik(['pano-' + 'x'.repeat(40)], 'x'.repeat(40)).length <= 45)
 })
