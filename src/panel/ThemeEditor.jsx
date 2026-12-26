@@ -53,20 +53,19 @@ export function ThemeEditor({ draft, set, setDraft }) {
           </div>
         </div>)}
       <div className="p-body"><div className="p-card p-pad">
-        <div className="p-h">Tema ve renkler</div>
         <div className="p-fld"><label>Renk paleti</label>
           <button className="p-pick" onClick={() => setPk('pal')}>
             <span className="p-sw">{[1, 2, 3].map((n) => <i key={n} style={{ background: THEMES[draft.theme || 0][n] }} />)}</span>
-            <b>{THEMES[draft.theme || 0][0]}</b><em>Değiştir ›</em>
+            <b>{THEMES[draft.theme || 0][0]}</b><em>Değiştir</em>
           </button>
         </div>
-        <div className="p-btns"><button onClick={() => { chooseDesign(0); set({ theme: 0 }) }}>Varsayılana dön (Klasik tasarım, Sade palet)</button></div>
         <div className="p-fld"><label>Tasarım</label>
           <button className="p-pick" onClick={() => setPk('dsg')}>
-            <span className="p-sw"><Ikon ad="resim" boy={20} /></span><b>{DESIGNS[draft.design || 0][0]}</b><em>Değiştir ›</em>
+            <span className="p-sw"><Ikon ad="resim" boy={20} /></span><b>{DESIGNS[draft.design || 0][0]}</b><em>Değiştir</em>
           </button>
           <small>Tasarım yalnızca görünümü değiştirir, bilgileriniz aynen kalır. İstediğiniz zaman eskisine dönebilirsiniz.</small>
         </div>
+        <button className="p-duz" onClick={() => { chooseDesign(0); set({ theme: 0 }) }}>Varsayılana dön (Klasik tasarım, Sade palet)</button>
       </div></div>
     </>
   )

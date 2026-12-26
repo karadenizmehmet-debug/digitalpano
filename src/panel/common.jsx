@@ -89,4 +89,7 @@ export const isoD = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffse
 
 export const endOf = (x) => { if (!x.d) return null; const d = new Date((x.on || isoD(new Date())) + 'T00:00:00'); d.setDate(d.getDate() + x.d); return d }
 
+// Yayın süresi dolmuş mu (manşet, duyuru, öne çıkan)
+export const deadOf = (x) => { const e = endOf(x); return !!e && e <= new Date(isoD(new Date()) + 'T00:00:00') }
+
 export const trD = (d) => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })

@@ -13,21 +13,19 @@ export function Tiles({ mods, go }) {
     </button>))}</div>
 }
 
+// v2.35: açık olanlar üstte, kapalılar ayrı grupta. Anahtar panoda gösterir, karta dokununca ayarı açılır.
 export function ModList({ mods, go, toggle, pre = [] }) {
-  return <div className="p-mgrid">{pre.map((r) => (
-    <div key={r.t} className="p-mt" onClick={r.go}>
-      <span className="p-mti"><Ikon ad={r.i} boy={26} /></span>
-      <b>{r.t}</b>
-      <small>Aç ›</small>
-    </div>))}{mods.map((m, i) => (
+  const kart = (m, i) => (
     <div key={m.id} className={'p-mt' + (m.active ? '' : ' p-off')} onClick={() => go(m.id)}>
-      <span className="p-mti"><Ikon ad={MOD_IKON[m.type] || 'modul'} boy={26} /></span>
-      <b>{m.title || registry[m.type]?.label}</b>
+      <span className="p-mti"><Ikon ad={MOD_IKON[m.type] || 'modul'} boy={22} /></span>
       <label className="p-sw" onClick={(e) => e.stopPropagation()}>
-        <input type="checkbox" checked={m.active} onChange={(e) => toggle(i, e.target.checked)} /><i />
+        <input type="checkbox" checked={m.active} aria-label={(m.title || registry[m.type]?.label) + ': panoda göster'} onChange={(e) => toggle(i, e.target.checked)} /><i />
       </label>
-      <small>{m.active ? 'Aktif' : 'Pasif'}</small>
-    </div>))}</div>
+      <button type="button" className="p-mt-ad" onClick={(e) => { e.stopPropagation(); go(m.id) }}>{m.title || registry[m.type]?.label}</button>
+    </div>)
+  const grup = (ad, acik) => { const l = mods.map((m, i) => [m, i]).filter(([m]) => !!m.active === acik); return !!l.length && <><p className="p-grup">{ad}</p><div className="p-mgrid">{l.map(([m, i]) => kart(m, i))}</div></> }
+  return <>{grup('Panoda görünen', true)}{grup('Kapalı', false)}
+    {!!pre.length && <div className="p-ayar-liste p-ek-ayar">{pre.map((r) => <button type="button" key={r.t} className="p-ayar-satir" onClick={r.go}><span className="p-ayar-ik"><Ikon ad={r.i} boy={20} /></span><span className="p-ayar-ad">{r.t}</span><Ikon ad="sag" boy={18} /></button>)}</div>}</>
 }
 
 export function ModEditor({ m, upd, del, move, say, root, setRoot, open, setOpen, noBack }) {
@@ -46,8 +44,8 @@ export function ModEditor({ m, upd, del, move, say, root, setRoot, open, setOpen
         </div>
       ) : (
         <div className="p-dh">
-          {noBack ? <b className="p-dh-baslik"><span className="p-dh-ik"><Ikon ad="manset" boy={20} /></span>Manşet haber</b> : <button className="p-back" onClick={() => setOpen(null)}><Ikon ad="geri" boy={16} />Modüller</button>}
-          <label className="p-chk p-on-off"><input type="checkbox" checked={m.active} onChange={(e) => upd({ active: e.target.checked })} /> Panoda göster</label>
+          {noBack ? <h2 className="p-dh-baslik">Manşet</h2> : <button className="p-back" onClick={() => setOpen(null)}><Ikon ad="geri" boy={16} />Modüller</button>}
+          <span className="p-on-off"><small>Panoda göster</small><label className="p-sw"><input type="checkbox" aria-label="Panoda göster" checked={m.active} onChange={(e) => upd({ active: e.target.checked })} /><i /></label></span>
         </div>
       )}
       {open && (

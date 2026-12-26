@@ -32,7 +32,17 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.34'
+const SURUM = 'v2.35'
+
+// Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
+function PanoTv({ cfg, dirty, ac }) {
+  return (
+    <section className="p-tv" aria-label="Pano önizlemesi">
+      <div className="p-tv-ekran"><div className="stg-pv" aria-hidden="true"><Stage preview cfg={cfg} /></div>
+        <button type="button" className="p-tv-ac" onClick={ac} aria-label="Önizlemeyi büyüt" title="Büyüt" /></div>
+      <p className={dirty ? 'p-tv-taslak' : ''}><i />{dirty ? 'Taslak, Yayınla deyince panoya gider' : 'Yayındaki hâli'}</p>
+    </section>)
+}
 
 function PanelIc({ cfg, loaded, fresh, err }) {
   const dlg = useDiyalog()
@@ -236,7 +246,6 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     location.href = schoolUrl(x.yol) + '#/panel'
   }
   const git = (k) => {
-    if (k === 'thk') { setBolum('tahtalar'); window.scrollTo(0, 0); return }
     if (['news', 'duy', 'fsa', 'al'].includes(k)) setTab(k)
     else if (k === 'set') { setTab('set'); setSub(null); setOpenId(null) }
     else if (k === 'mods' || k === 'lay') { setTab(k); setOpenId(null) }
@@ -244,24 +253,26 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     window.scrollTo(0, 0)
   }
   const ANA = [['news', 'manset', 'Manşet', 'civit'], ['duy', 'duyuru', 'Duyuru', 'gok'], ['fsa', 'yildiz', 'Öne çıkan', 'mor'], ['al', 'acil', 'Acil', 'kirmizi'], ['set', 'ayarlar', 'Ayarlar', 'arduvaz']]
-  const PANO_AYAR = [['gen', 'okul', 'Genel'], ['thm', 'tema', 'Tema ve renkler'], ['mods', 'modul', 'Modüller'], ['lay', 'duzen', 'Düzen'], ['sd', 'takvim', 'Özel günler']]
-  const YONETIM = (admin ? [['usr', 'kisiler', 'Kullanıcılar', pend], ['okl', 'okul', 'Okullar']] : []).concat([['bak', 'yedek', 'Yedek']]).concat(admin ? [['thk', 'tahta', 'Kilit-Pano (Tahtalar)']] : [])
+  const PANO_AYAR = [['gen', 'okul', 'Genel', 0, 'Okul adı, logo, slogan, gece modu'], ['thm', 'tema', 'Tema ve renkler', 0, 'Renk paleti ve tasarım'], ['mods', 'modul', 'Modüller', 0, 'Saat, hava, zil, nöbet ve diğerleri'], ['lay', 'duzen', 'Düzen', 0, 'Modüllerin ekrandaki yeri'], ['sd', 'takvim', 'Özel günler', 0, 'Bayram ve anma ekranları']]
+  const YONETIM = (admin ? [['usr', 'kisiler', 'Kullanıcılar', pend], ['okl', 'okul', 'Okullar']] : []).concat([['bak', 'yedek', 'Yedek']])   // Tahtalar'a üst banttan geçilir
   const secili = (k) => (k === 'set' ? tab === 'set' && !sub : k === 'mods' || k === 'lay' ? tab === k : ['news', 'duy', 'fsa', 'al'].includes(k) ? tab === k : tab === 'set' && sub === k)
   const anaSecili = (k) => (k === 'set' ? SETT.includes(tab) : tab === k)
   const navOge = ([k, i, l, sayi], renk) => (
     <button key={k} className={'p-nav-oge' + (secili(k) ? ' p-on' : '')} data-renk={renk || 'arduvaz'} onClick={() => git(k)} aria-current={secili(k) ? 'page' : undefined}>
       <span className="p-nav-ik"><Ikon ad={i} boy={18} /></span><span className="p-nav-ad">{l}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}</button>)
-  const ayarSatir = ([k, i, l, sayi]) => (
-    <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className={'p-ayar-ik' + (k === 'thk' ? ' civit' : '')}><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
+  const ayarSatir = ([k, i, l, sayi, alt]) => (
+    <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className="p-ayar-ik"><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}{alt && <small>{alt}</small>}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
 
+  // Ayarların içindeki sayfa: telefonda okul adı yerine sayfanın adı ve geri düğmesi durur.
+  const altSayfa = SETT.includes(tab) && !(tab === 'set' && !sub), altAd = altSayfa && (PANO_AYAR.concat(YONETIM).find((x) => x[0] === view) || [])[2]
   return (
     <div className="kp-ui p-kok">
       <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
         dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
-        menu={[{ ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
+        menu={[{ ad: 'Panoyu önizle', ikon: 'goz', f: () => setShowPv(true) }, { ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
         ek={<>
           <span className={'kp-bas-durum' + (dirty ? '' : ' temiz')}><i />{dirty ? 'Yayınlanmamış değişiklik var' : 'Pano güncel'}</span>
-          <button type="button" className="kp-ikonbtn" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
+          <button type="button" className="kp-ikonbtn p-bas-goz" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
           <button type="button" className="kp-btn kp-btn-birincil kp-bas-yayinla" disabled={!dirty} onClick={publish}><Ikon ad="yukle" boy={18} />Yayınla</button>
         </>} />
       <div className="pnl p-cerceve">
@@ -272,16 +283,15 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           <p className="p-nav-grup">Pano ayarları</p>
           {PANO_AYAR.map((x) => navOge(x))}
           <p className="p-nav-grup">Yönetim</p>
-          {YONETIM.map((x) => navOge(x, x[0] === 'thk' ? 'civit' : null))}
+          {YONETIM.map((x) => navOge(x))}
         </div>
       </nav>
       <main className="p-icerik">
-      <div className="kp-sayfa-bas p-sayfa-bas">
+      <div className={'kp-sayfa-bas p-sayfa-bas' + (altSayfa ? ' p-alt' : '')}>
         <div style={{ flex: 1, minWidth: 240 }}>
           {mine.length > 1
             ? <button type="button" className="kp-okul-dugme" onClick={okulDegistir} aria-label={'Okul: ' + ((here && here.ad) || '') + '. Değiştirmek için dokunun'}><span>{(here && here.ad) || draft.name || 'Okul'}</span><Ikon ad="asagi" boy={20} /></button>
             : <h1 className="kp-okul-dugme">{(here && here.ad) || String(draft.name || 'Okul').replace(/\n/g, ' ')}</h1>}
-          <span className="kp-sayfa-alt">Panoyu düzenliyorsunuz · <a href="#/" target="_blank" rel="noopener">panoyu yeni sekmede aç</a></span>
         </div>
       </div>
       {showPv && (
@@ -299,11 +309,12 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         <small>Hoş geldin</small><b>{uname || user.displayName || user.email}</b>
         {here && schools.length > 1 ? <span>{here.ad}</span> : null}
       </div></div>}
+      {(tab === 'news' || tab === 'duy') && <PanoTv cfg={draft} dirty={dirty} ac={() => setShowPv(true)} />}
       {tab === 'news' && (() => { const i = draft.mods.findIndex((x) => x.type === 'slides'); const m = draft.mods[i]; return (
-        <div className="p-body">
-          <p className="p-hint"><Ikon ad="resim" boy={18} />Manşet alanı sabit boyuttadır: <b>{slideFor(draft.design).w} × {slideFor(draft.design).h} piksel</b>. Görselleri bu ölçüde hazırlarsanız tam oturur.</p>
+        <div className="p-body p-manset">
           {m ? <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(sd) => moveMod(i, sd)} say={setMsg} root={draft} setRoot={set} open setOpen={() => {}} noBack />
             : <div className="p-card p-pad">Manşet haber modülü yok. Ayarlar > Modüller'den "Manşet haber" ekleyin.</div>}
+          <p className="p-olcu">Görsel ölçüsü: {slideFor(draft.design).w} × {slideFor(draft.design).h} piksel</p>
         </div>) })()}
       {tab === 'fsa' && <div className="p-body"><FsaEditor draft={draft} set={set} say={setMsg} /></div>}
       {tab === 'duy' && (
@@ -319,9 +330,9 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           <div className="p-ayar-liste">{YONETIM.map(ayarSatir)}</div>
         </div>
       )}
-      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => git('set')}><Ikon ad="geri" boy={16} />Ayarlar</button></div>}
+      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => git('set')} aria-label="Ayarlara dön"><Ikon ad="geri" boy={20} /></button><h2>{altAd}</h2></div>}
       {view === 'gen' && (
-        <div className="p-body">
+        <div className="p-body p-genel"><div className="p-card p-pad">
           <div className="p-fld"><label>Okul adı</label><textarea rows={2} value={draft.name || ''} onChange={(e) => set({ name: e.target.value })} placeholder={'Karahüyük Ali Akkanat\nOrtaokulu'} />
             <small>Enter ile alt satıra geçin: üst satır okul adı büyük, alt satır okul türü daha küçük yazılır.</small></div>
           <div className="p-fld"><label>Okul logosu</label>
@@ -342,6 +353,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
             <small>Başlığın solunda görünür, otomatik küçültülür.</small>
           </div>
           <div className="p-fld"><label>Slogan</label><input value={draft.slogan || ''} onChange={(e) => set({ slogan: e.target.value })} /></div>
+          </div><div className="p-card p-pad">
           <div className="p-fld"><label>Gece modu</label>
             <select value={draft.nmMode || 'auto'} onChange={(e) => set({ nmMode: e.target.value })}>
               <option value="auto">Otomatik (ders saatlerine göre)</option>
@@ -357,16 +369,16 @@ function PanelIc({ cfg, loaded, fresh, err }) {
               <label className="p-chk"><input type="checkbox" checked={draft.nmWe !== false} onChange={(e) => set({ nmWe: e.target.checked })} /> Hafta sonu gece modu</label>
             </div>
           )}
-        </div>
+        </div></div>
       )}
       {view === 'thm' && <ThemeEditor draft={draft} set={set} setDraft={setDraft} />}
       {view === 'mods' && (
         <div className="p-body">
-          {!openId && <><ModList pre={[{ i: 'duyuru', t: 'Duyurular', s: 'Kayan yazı', go: () => { setTab('duy'); window.scrollTo(0, 0) } }, { i: 'acil', t: 'Acil duyuru', s: 'Tam ekran uyarı', go: () => { setTab('al'); window.scrollTo(0, 0) } }, { i: 'manset', t: 'RSS', s: 'Kayan yazı haberleri', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
+          {!openId && <><ModList pre={[{ i: 'manset', t: 'Haber kaynakları (RSS)', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
           {openId === 'news' && <RssEditor draft={draft} set={set} back={() => setOpenId(null)} />}
           {draft.mods.map((m, i) => openId === m.id && <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(s) => moveMod(i, s)} say={setMsg} root={draft} setRoot={set} open={openId === m.id} setOpen={setOpenId} />)}
-          {!openId && <div className="p-card p-pad"><div className="p-h">Yeni modül ekle</div>
-            <select value="" onChange={(e) => { if (e.target.value) { addMod(e.target.value); window.scrollTo(0, 0) } }}>
+          {!openId && <div className="p-card p-pad p-yeni-mod"><label className="p-h" htmlFor="p-yeni-mod">Yeni modül ekle</label>
+            <select id="p-yeni-mod" value="" onChange={(e) => { if (e.target.value) { addMod(e.target.value); window.scrollTo(0, 0) } }}>
               <option value="">Seçin…</option>
               {Object.values(registry).map((R) => <option key={R.type} value={R.type}>{R.label}</option>)}
             </select>
