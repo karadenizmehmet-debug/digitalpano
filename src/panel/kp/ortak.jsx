@@ -184,6 +184,15 @@ export function Bos({ baslik, metin, children }) {
   return <div className="kp-bos"><b>{baslik}</b>{metin && <p>{metin}</p>}{children}</div>
 }
 
+// Seyrek kullanılan bölüm (v2.34): kapalı durur, başlığında özet yazar; dokununca açılır.
+export function Katman({ ikon, renk = '', baslik, alt, altTur = '', sinif = '', children }) {
+  return (
+    <details className={'kp-katman ' + sinif}>
+      <summary><span className={'kp-kutu-ik ' + renk}><Ikon ad={ikon} boy={19} /></span><span className="kp-satir-ad"><b>{baslik}</b>{alt && <small className={altTur} role="status">{alt}</small>}</span><Ikon ad="asagi" boy={18} /></summary>
+      <div className="kp-katman-ic">{children}</div>
+    </details>)
+}
+
 export function Imza() {
   return <p className="kp-imza"><b>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
 }

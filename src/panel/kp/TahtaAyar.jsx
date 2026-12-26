@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI } from '../../tahta/protokol.js'
 import { sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
-import { bagli, tarih, useDiyalog } from './ortak.jsx'
+import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
@@ -101,8 +101,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     if (await kom('ayar-sifirla', { tur: 'betik' })) say(t.ad + ': sıfırlama ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
   }
   return (
-    <div className="kp-bolum"><h3>Tahta ayarları</h3>
-      <p className={'kp-betik-ozet ' + oz.tur} role="status">{oz.yazi}</p>
+    <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ve sistem" alt={oz.yazi} altTur={'kp-oz-' + oz.tur}>
       <div className="kp-satirlar">
         <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
         <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
@@ -112,7 +111,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
         <Satir ikon="yenile" ad="Sıfırla (betik)" alt="Betiğin yaptığı ayarlar geri alınır" f={sifirla} ok="sag" />
       </div>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
-    </div>)
+    </Katman>)
 }
 
 // Yer imi düzenleyici: satır satır ad + adres; gönderirken tahtanın da kullandığı denetimden geçer.
