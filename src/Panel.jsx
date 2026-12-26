@@ -14,6 +14,7 @@ import { LayoutEditor } from './panel/LayoutEditor.jsx'
 import { UsersEditor } from './panel/Users.jsx'
 import { SchoolsEditor } from './panel/Schools.jsx'
 import { userSchools } from './lib/okul.js'
+import { izinliBirlestir, seviye, yazilirAlanlar } from './lib/yetki.js'
 import Stage from './Stage.jsx'
 import { CFG_ID, fetchServerConfig, isAdmin, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
 import { minHOf, registry, wantH } from './lib/registry.js'
@@ -33,7 +34,10 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.38'
+const SURUM = 'v2.39'
+
+// Yalnız görme yetkisi olan menü: içindeki bütün girişler ve düğmeler kapalı çizilir.
+const Sar = ({ salt, children }) => (salt ? <fieldset className="p-salt" disabled><p className="p-salt-not"><Ikon ad="goz" boy={18} />Bu menüyü yalnız görebilirsiniz.</p>{children}</fieldset> : children)
 
 // Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
 function PanoTv({ cfg, dirty, ac }) {
@@ -48,10 +52,10 @@ function PanoTv({ cfg, dirty, ac }) {
 function PanelIc({ cfg, loaded, fresh, err }) {
   const dlg = useDiyalog()
   const [user, setUser] = useState(undefined), [uname, setUname] = useState('')
-  const [draft, setDraft] = useState(null)
+  const [draft, setDraft0] = useState(null)
   const [msg, setMsg] = useState('')
-  const [tab, setTab] = useState('news')
-  const [sub, setSub] = useState(null)
+  const [tab0, setTab] = useState('news')
+  const [sub0, setSub] = useState(null)
   // Yönetici girişte seçer: Pano mu, Tahtalar (Kilit-Pano) mı; içeriden öbürüne geçilebilir.
   const [bolum, setBolum] = useState('secim')
   const [openId, setOpenId] = useState(null)
@@ -96,10 +100,12 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   const mine = admin ? schools : schools.filter((x) => me && me.durum === 'onayli' && userSchools(me).indexOf(x.id) >= 0)
   const here = schools.find((x) => x.id === CFG_ID)
   const ok = !!user && (admin || (!!me && me.durum === 'onayli' && userSchools(me).indexOf(CFG_ID) >= 0))
+  // Menü yetkileri (v2.39): yönetici ve sınırsız kullanıcıda null
+  const yetki = admin ? null : (me && me.yetki) || null, sev = (k) => seviye(yetki, k), alanlar = yazilirAlanlar(yetki), yazar = !alanlar || alanlar.length > 0
   const pend = (users || []).filter((u) => u.durum === 'bekliyor').length
   useEffect(() => { if (ok && fresh && !draft) { const d0 = JSON.parse(JSON.stringify(cfg || { name: '', mods: [], sd: [], al: { on: false } }))  /* belge yoksa boş başla */; (d0.mods || []).forEach((m) => { if (m.type === 'slides' && m.title === 'Hoş Geldiniz') m.title = 'Manşet Haber' }); const off = new Set(d0.offered || []);  // yeni hazır modüller bir kez, KAPALI olarak listeye eklenir
-      ['word', 'task', 'history'].forEach((t) => { if (off.has(t)) return; off.add(t); const R = registry[t]; if (R && !(d0.mods || []).some((m) => m.type === t)) d0.mods.push({ id: 'm' + t, type: t, title: R.label, active: false, x: 380, y: 124, w: 440, h: R.minH || 150, color: '#0f9b8e', fs: 100, data: JSON.parse(JSON.stringify(R.def || {})) }) })
-      d0.offered = [...off]; setDraft(d0); setSaved(JSON.stringify(cfg || {})) } }, [ok, cfg, draft, fresh])
+      if (sev('mods') === 'yaz') ['word', 'task', 'history'].forEach((t) => { if (off.has(t)) return; off.add(t); const R = registry[t]; if (R && !(d0.mods || []).some((m) => m.type === t)) d0.mods.push({ id: 'm' + t, type: t, title: R.label, active: false, x: 380, y: 124, w: 440, h: R.minH || 150, color: '#0f9b8e', fs: 100, data: JSON.parse(JSON.stringify(R.def || {})) }) })
+      d0.offered = [...off]; setDraft0(d0); setSaved(JSON.stringify(cfg || {})) } }, [ok, cfg, draft, fresh])
 
   const doGoogle = async () => {
     setMsg('')
@@ -115,13 +121,14 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   }
   const publish = async () => {
     try {
-      const d = { ...draft }
+      let d = { ...draft }
       if (d.al && d.al.on && d.al.pend) d.al = { ...d.al, at: Date.now(), pend: 0 }  // başlangıç anı yayın anıdır
       const sv = await fetchServerConfig().catch(() => null)   // başka cihazdan yapılmış yayını yanlışlıkla ezme
       if (sv && sv.rev && sv.rev !== draft.rev && !(await dlg.onay({ baslik: 'Başka cihazdan daha yeni yayın var', metin: 'Bu ayarlar başka bir cihazdan (ör. telefon/bilgisayar) daha yeni yayınlanmış. Yine de buradakilerle üzerine yazılsın mı?\n\nVazgeçerseniz sayfayı yenileyip güncel hâli açın.', tamam: 'Üzerine yaz', tehlike: true }))) return
       d.rev = Date.now()
-      await saveConfig(d); setDraft(d); setSaved(JSON.stringify(d)); setMsg('Yayınlandı ✓ ' + (mine.length > 1 && here ? here.ad + ': ' : '') + 'Pano birkaç saniye içinde güncellenir.') }
-    catch (e) { setMsg('Kaydedilemedi: ' + e.message) }
+      if (alanlar) { if (!sv) throw new Error('Sunucuya ulaşılamadı, bağlantınızı kontrol edin.'); d = izinliBirlestir(sv, d, alanlar) }
+      await saveConfig(d); setDraft0(d); setSaved(JSON.stringify(d)); setMsg('Yayınlandı ✓ ' + (mine.length > 1 && here ? here.ad + ': ' : '') + 'Pano birkaç saniye içinde güncellenir.') }
+    catch (e) { setMsg('Kaydedilemedi: ' + (e.code === 'permission-denied' ? 'bu değişiklik için yetkiniz yok.' : e.message)) }
   }
   const set = (p) => setDraft((d) => ({ ...d, ...p }))
   const updMod = (i, p) => setDraft((d) => {
@@ -159,7 +166,12 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   }
 
   const dirty = !!draft && JSON.stringify(draft) !== saved
+  // Gizli menü açık kalamaz: ilk görünen menüye düşer
+  const tab = tab0 !== 'set' && sev(tab0) === 'yok' ? ['news', 'duy', 'fsa', 'al'].find((k) => sev(k) !== 'yok') || 'set' : tab0
+  const sub = sub0 && sub0 !== 'usr' && sub0 !== 'okl' && sev(sub0) === 'yok' ? null : sub0
   const view = tab === 'set' ? sub : tab
+  const salt = !!view && !!yetki && sev(view) !== 'yaz'
+  const setDraft = (f) => { if (!salt) setDraft0(f) }
   // Girişten sonra bir kez "Hoş geldin" karşılaması (sayfa yenilemelerinde tekrar çıkmaz)
   const [hg, setHg] = useState(false)
   useEffect(() => {
@@ -253,7 +265,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     else { setTab('set'); setSub(k) }
     window.scrollTo(0, 0)
   }
-  const ANA = [['news', 'manset', 'Manşet', 'civit'], ['duy', 'duyuru', 'Duyuru', 'gok'], ['fsa', 'yildiz', 'Öne çıkan', 'mor'], ['al', 'acil', 'Acil', 'kirmizi'], ['set', 'ayarlar', 'Ayarlar', 'arduvaz']]
+  const ANA = [['news', 'manset', 'Manşet', 'civit'], ['duy', 'duyuru', 'Duyuru', 'gok'], ['fsa', 'yildiz', 'Öne çıkan', 'mor'], ['al', 'acil', 'Acil', 'kirmizi']].filter((x) => sev(x[0]) !== 'yok')
   // Ayarlar üç grupta (v2.36): [anahtar, simge, ad, sayı, o anki değer, renk]
   const acikMod = draft.mods.filter((m) => m.active).length
   const AYAR = [
@@ -262,6 +274,8 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     ['Okul', [['gen', 'okul', 'Genel', 0, 'Okul adı, logo, slogan, gece modu', 'civit']]
       .concat(admin ? [['usr', 'kisiler', 'Kullanıcılar', pend, pend ? pend + ' kişi onay bekliyor' : 'Paneli kimler düzenleyebilir', 'yesil'], ['okl', 'okul', 'Okullar', 0, schools.length + ' okul', 'civit']] : [])
       .concat([['bak', 'yedek', 'Yedek', 0, 'İndir ya da geri yükle', '']])]]   // Tahtalar'a üst banttan geçilir
+    .map(([g, l]) => [g, l.filter((x) => x[0] === 'usr' || x[0] === 'okl' || sev(x[0]) !== 'yok')]).filter((x) => x[1].length)
+  if (AYAR.length) ANA.push(['set', 'ayarlar', 'Ayarlar', 'arduvaz'])
   const secili = (k) => (k === 'set' ? tab === 'set' && !sub : k === 'mods' || k === 'lay' ? tab === k : ['news', 'duy', 'fsa', 'al'].includes(k) ? tab === k : tab === 'set' && sub === k)
   const anaSecili = (k) => (k === 'set' ? SETT.includes(tab) : tab === k)
   const navOge = ([k, i, l, sayi], renk) => (
@@ -278,7 +292,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         okul={mine.length > 1 ? { ad: (here && here.ad) || '', sec: okulDegistir } : null}
         dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
         menu={[{ ad: 'Panoyu önizle', ikon: 'goz', f: () => setShowPv(true) }, { ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
-        ek={<>
+        ek={yazar && <>
           <span className={'kp-bas-durum' + (dirty ? '' : ' temiz')}><i />{dirty ? 'Yayınlanmamış değişiklik var' : 'Pano güncel'}</span>
           <button type="button" className="kp-ikonbtn p-bas-goz" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
           <button type="button" className="kp-btn kp-btn-birincil kp-bas-yayinla" disabled={!dirty} onClick={publish}><Ikon ad="yukle" boy={18} />Yayınla</button>
@@ -287,7 +301,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       <nav className="p-nav" aria-label="Pano paneli bölümleri">
         {ANA.map(([k, i, l, r]) => <button key={k} className={'p-nav-ana' + (anaSecili(k) ? ' p-on' : '')} data-renk={r} onClick={() => git(k)} aria-current={anaSecili(k) ? 'page' : undefined}><span className="p-nav-ik"><Ikon ad={i} boy={20} /></span><span className="p-nav-ad">{l}</span></button>)}
         <div className="p-nav-genis">
-          {ANA.slice(0, 4).map(([k, i, l, r]) => navOge([k, i, l], r))}
+          {ANA.filter((x) => x[0] !== 'set').map(([k, i, l, r]) => navOge([k, i, l], r))}
           {AYAR.map(([g, l]) => <Fragment key={g}><p className="p-nav-grup">{g}</p>{l.map((x) => navOge(x))}</Fragment>)}
         </div>
       </nav>
@@ -308,6 +322,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         {here && schools.length > 1 ? <span>{here.ad}</span> : null}
       </div></div>}
       {(tab === 'news' || tab === 'duy') && <PanoTv cfg={draft} dirty={dirty} ac={() => setShowPv(true)} />}
+      <Sar salt={salt && tab !== 'set' && tab !== 'mods'} key={'s1' + tab}>
       {tab === 'news' && (() => { const i = draft.mods.findIndex((x) => x.type === 'slides'); const m = draft.mods[i]; return (
         <div className="p-body p-manset">
           {m ? <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(sd) => moveMod(i, sd)} say={setMsg} root={draft} setRoot={set} open setOpen={() => {}} noBack />
@@ -320,12 +335,14 @@ function PanelIc({ cfg, loaded, fresh, err }) {
           <AnnEditor draft={draft} set={set} />
         </div>
       )}
+      </Sar>
       {tab === 'set' && !sub && (
         <div className="p-body p-ayarlar">
           {AYAR.map(([g, l]) => <Fragment key={g}><p className="p-ayar-grup">{g}</p><div className="p-ayar-liste">{l.map(ayarSatir)}</div></Fragment>)}
         </div>
       )}
-      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => git('set')} aria-label="Ayarlara dön"><Ikon ad="geri" boy={20} /></button><h2>{altAd}</h2></div>}
+      {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId && !salt) && <div className="p-sub"><button onClick={() => (openId && tab === 'mods' ? setOpenId(null) : git('set'))} aria-label="Geri"><Ikon ad="geri" boy={20} /></button><h2>{altAd}</h2></div>}
+      <Sar salt={salt && tab !== 'news' && tab !== 'duy' && tab !== 'fsa' && tab !== 'al' && !(view === 'mods' && !openId) && view !== 'bak'} key={'s2' + view}>
       {view === 'gen' && (
         <div className="p-body p-genel"><div className="p-card p-pad">
           <div className="p-fld"><label>Okul adı</label><textarea rows={2} value={draft.name || ''} onChange={(e) => set({ name: e.target.value })} placeholder={'Karahüyük Ali Akkanat\nOrtaokulu'} />
@@ -368,10 +385,10 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       {view === 'thm' && <ThemeEditor draft={draft} set={set} setDraft={setDraft} />}
       {view === 'mods' && (
         <div className="p-body">
-          {!openId && <><ModList pre={[{ i: 'manset', t: 'Haber kaynakları (RSS)', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={(i, v) => updMod(i, { active: v })} /></>}
+          {!openId && <><ModList pre={[{ i: 'manset', t: 'Haber kaynakları (RSS)', go: () => { setOpenId('news'); window.scrollTo(0, 0) } }]} mods={draft.mods} go={setOpenId} toggle={salt ? null : (i, v) => updMod(i, { active: v })} /></>}
           {openId === 'news' && <RssEditor draft={draft} set={set} back={() => setOpenId(null)} />}
           {draft.mods.map((m, i) => openId === m.id && <ModEditor key={m.id} m={m} upd={(p) => updMod(i, p)} del={() => delMod(i)} move={(s) => moveMod(i, s)} say={setMsg} root={draft} setRoot={set} open={openId === m.id} setOpen={setOpenId} />)}
-          {!openId && <div className="p-card p-pad p-yeni-mod"><label className="p-h" htmlFor="p-yeni-mod">Yeni modül ekle</label>
+          {!openId && !salt && <div className="p-card p-pad p-yeni-mod"><label className="p-h" htmlFor="p-yeni-mod">Yeni modül ekle</label>
             <select id="p-yeni-mod" value="" onChange={(e) => { if (e.target.value) { addMod(e.target.value); window.scrollTo(0, 0) } }}>
               <option value="">Seçin…</option>
               {Object.values(registry).map((R) => <option key={R.type} value={R.type}>{R.label}</option>)}
@@ -387,10 +404,11 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       {view === 'bak' && (
         <div className="p-body p-yedek">
           <div className="p-two"><button className="p-pri" onClick={download}>Yedeği indir</button>
-            <label className="p-fbtn">Yedeği yükle<input type="file" accept="application/json" hidden onChange={upload} /></label></div>
-          <AutoBackups say={setMsg} onLoad={(c) => { setDraft(c); setMsg('Yedek taslağa yüklendi. Kontrol edin, sonra Yayınla\'ya basın.') }} />
+            {!salt && <label className="p-fbtn">Yedeği yükle<input type="file" accept="application/json" hidden onChange={upload} /></label>}</div>
+          {!salt && <AutoBackups say={setMsg} onLoad={(c) => { setDraft(c); setMsg('Yedek taslağa yüklendi. Kontrol edin, sonra Yayınla\'ya basın.') }} />}
         </div>
       )}
+      </Sar>
       </main>
       </div>
       {dirty && <div className="p-yayin-cubuk" role="region" aria-label="Yayınlanmamış değişiklik">

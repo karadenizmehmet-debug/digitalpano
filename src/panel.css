@@ -488,3 +488,17 @@ html.p-dark .pnl option{background:#241a20;color:#fff}
 @media (min-width:900px){.pnl .p-detail,.pnl .p-rss,.pnl .p-genel,.pnl .p-yedek{max-width:760px}}
 .pnl .p-on-off small{white-space:nowrap}.pnl .p-dh-geri .p-dh-baslik{font-size:22px;line-height:1.2}
 @media (max-width:599px){.pnl .p-dh-geri+.p-on-off small{display:none}}
+
+/* Menü yetkileri (v2.39) */
+.pnl .p-yetki small{display:block;margin-top:10px}
+.pnl .p-yetki-satir{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--cizgi2)}
+.pnl .p-yetki .p-chips{margin:0 0 8px}
+.pnl .p-yetki-satir>span{flex:1;min-width:0;font-size:15px;line-height:1.2}
+.pnl .p-yetki-satir .kp-seg button{min-height:40px;padding:0 9px;font-size:13px;border:0;border-radius:10px;background:none;color:var(--yazi2)}
+.pnl .p-yetki-satir .kp-seg button[aria-pressed=true]{background:var(--yuz);color:var(--yazi);font-weight:600}
+.pnl .p-yetki-satir .kp-seg button[data-s=yaz][aria-pressed=true]{background:#15803d;color:#fff}
+.pnl .p-salt{margin:0;padding:0;border:0;min-width:0}
+.pnl .p-salt :is(input,select,textarea,button,label){cursor:default}.pnl .p-salt .p-back{display:none}
+.pnl .p-salt :is(button:disabled,.p-sw,.p-fbtn){opacity:.45}
+.pnl .p-salt-not{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;color:var(--soluk)}
+@media (min-width:900px){.pnl .p-icerik:has(>.p-tv)>.p-salt{grid-column:1;grid-row:2}}

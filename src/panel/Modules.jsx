@@ -20,7 +20,7 @@ export function ModList({ mods, go, toggle, pre = [] }) {
     <div key={m.id} className={'p-mt' + (m.active ? '' : ' p-off')} onClick={() => go(m.id)}>
       <span className="p-mti"><Ikon ad={MOD_IKON[m.type] || 'modul'} boy={22} /></span>
       <label className="p-sw" onClick={(e) => e.stopPropagation()}>
-        <input type="checkbox" checked={m.active} aria-label={(m.title || registry[m.type]?.label) + ': panoda göster'} onChange={(e) => toggle(i, e.target.checked)} /><i />
+        <input type="checkbox" checked={m.active} disabled={!toggle} aria-label={(m.title || registry[m.type]?.label) + ': panoda göster'} onChange={(e) => toggle(i, e.target.checked)} /><i />
       </label>
       <button type="button" className="p-mt-ad" onClick={(e) => { e.stopPropagation(); go(m.id) }}>{m.title || registry[m.type]?.label}</button>
     </div>)

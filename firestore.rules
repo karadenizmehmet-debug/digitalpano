@@ -10,10 +10,17 @@ service cloud.firestore {
     // okullar alanı yoksa yalnızca ana okul (config/pano)
     function okulYetki(id) { return onayli() && id in get(kayit()).data.get('okullar', ['pano']); }
 
+    // Menü yetkisi sınırlı kullanıcı (alanlar listesi varsa) yalnız o ayar alanlarını değiştirebilir (src/lib/yetki.js).
+    function alanYetki() {
+      return !('alanlar' in get(kayit()).data)
+        || (resource != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(get(kayit()).data.alanlar));
+    }
+
     // Her okulun ayarı: config/pano (ana okul), config/pano-<yol> (diğerleri). Herkes okur.
     match /config/{id} {
       allow read: if true;
-      allow write: if admin() || okulYetki(id);
+      allow create, update: if admin() || (okulYetki(id) && alanYetki());
+      allow delete: if admin();
     }
     // Görseller okullar arasında ortak koleksiyonda (kimlikler benzersiz).
     match /images/{id} {

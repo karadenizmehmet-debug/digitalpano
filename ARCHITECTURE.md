@@ -100,6 +100,7 @@ Duyuru yokken kayan yazıda (varsayılan: Konya MEM duyuruları, `src/lib/newsDe
 - Diğer herkes ilk girişte `kullanicilar/{uid}` kaydını `durum: 'bekliyor'` olarak açar ve "Onay bekleniyor" ekranını görür.
 - Yönetici Ayarlar > 👥 Kullanıcılar'dan **Onayla / Reddet / Yetkiyi kaldır / Sil** yapar. Karar canlı dinlenir; onaylanan kişinin paneli kendiliğinden açılır.
 - Kurallar: `config/*` ve `images/*` herkese açık okunur, yazma `admin() || onayli()`. `kullanicilar` kayıtlarını yalnızca yönetici ve kişinin kendisi okur; durumu yalnızca yönetici değiştirir.
+- **Menü yetkileri (v2.39):** `src/lib/yetki.js`. `kullanicilar/{uid}.yetki` = menü başına `yok/gor/yaz` (alan yoksa hepsi `yaz`), `alanlar` = yazabildiği ayar alanları (kural bunu denetler). Panel gizli menüyü çizmez, `gor` menüsünü `Sar` ile kapalı çizer, yayında yalnız izinli alanları yazar. Yeni ayar alanı eklenince `MENULER` güncellenir. `mods` alanını birkaç menü paylaşır; kural bunları birbirinden ayıramaz.
 - `firestore.rules` otomatik yayınlanmaz (Deploy yalnızca hosting). Değişince Firebase Console > Firestore > Rules'a elle yapıştırılır.
 
 ## Çoklu okul (v1.5)

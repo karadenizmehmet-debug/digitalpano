@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app'
 import { adresSahibi, bosKimlik, cfgIdOf, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
+import { sadelestir, yazilirAlanlar } from './yetki.js'
 import { yankiKutusu } from './yanki.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs, getDocsFromServer } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs, getDocsFromServer, deleteField } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth'
 
 // Web yapılandırması gizli değildir (güvenlik Firestore kurallarındadır).
@@ -68,6 +69,12 @@ export const listenUsers = (cb, onErr) => onSnapshot(collection(db, 'kullanicila
   (e) => { console.warn('Firestore kullanicilar:', e.message); if (onErr) onErr(e.code || e.message) })
 export const setUserStatus = (uid, durum, extra) => updateDoc(uref(uid), { durum, karar: Date.now(), ...(extra || {}) })
 export const setUserSchools = (uid, okullar) => updateDoc(uref(uid), { okullar })
+// Menü yetkileri (lib/yetki.js). alanlar'ı firestore.rules denetler; sınırsızda iki alan da silinir.
+export const yetkiAlanlari = (yetki) => {
+  const y = sadelestir(yetki), a = yazilirAlanlar(y)
+  return { yetki: y || deleteField(), alanlar: a || deleteField() }
+}
+export const setUserYetki = (uid, yetki) => updateDoc(uref(uid), yetkiAlanlari(yetki))
 
 // Okul listesi (okullar/{ayar belgesi kimliği}): { ad, yol, zaman }. Herkes okur, yalnızca yönetici yazar.
 export const listenSchools = (cb) => onSnapshot(collection(db, 'okullar'),

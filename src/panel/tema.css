@@ -227,3 +227,5 @@ html.p-dark{--zemin:#060407;--yuz:#1c191e;--yuz2:#272329;--cizgi:#332e37;--cizgi
 .kp-ui .kp-bas-okul span{display:none}
 @media (min-width:1200px){.kp-ui .kp-bas .kp-bas-okul{width:auto;max-width:280px;padding:0 14px;gap:8px;border-radius:999px;font-size:14px;font-weight:600}.kp-ui .kp-bas-okul span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media (max-width:400px){.kp-ui .kp-marka{gap:4px}.kp-ui .kp-marka b{font-size:17px}.kp-ui .kp-marka small{font-size:11px}.kp-ui .kp-bas .kp-ikonbtn,.kp-ui .kp-gecis{width:37px}}
+/* Pano | Tahtalar geçişi olmayan kullanıcıda simgeler sağda kalsın */
+@media (min-width:900px){.kp-ui .kp-bas:not(:has(.kp-orta)) .kp-marka{flex:1}}
