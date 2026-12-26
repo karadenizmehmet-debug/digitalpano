@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useDiyalog } from './kp/ortak.jsx'
+import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { Ikon } from './Ikon.jsx'
-import { DUR, ICO, NumIn, TONES, Thumb, endOf, isoD, shrink, trD } from './common.jsx'
+import { DUR, NumIn, TONES, Thumb, deadOf, endOf, isoD, shrink, trD } from './common.jsx'
 import { registry } from '../lib/registry.js'
 import { TRANS } from '../lib/trans.js'
 import { removeImage, saveImage } from '../lib/firebase.js'
@@ -52,7 +52,7 @@ export function SlideCard({ x, i, upd, mv, del, withSec, say }) {
         </>}
         {withSec && <div className="p-fld"><label>Ekranda kalma süresi (sn) — boşsa genel süre</label><NumIn min="2" value={x.sec || ''} onChange={(ev) => upd(i, { sec: +ev.target.value || 0 })} /></div>}
         <DurBar x={x} upd={(p) => upd(i, p)} />
-        <div className="p-btns"><button onClick={() => mv(i, -1)} aria-label="Yukarı taşı">↑ Yukarı</button><button onClick={() => mv(i, 1)} aria-label="Aşağı taşı">↓ Aşağı</button><button className="p-danger" style={{ marginLeft: 'auto' }} onClick={() => del(i)}><Ikon ad="cop" boy={18} />Sil</button></div>
+        <div className="p-btns"><button onClick={() => mv(i, -1)} aria-label="Yukarı taşı">Yukarı</button><button onClick={() => mv(i, 1)} aria-label="Aşağı taşı">Aşağı</button><button className="p-danger" style={{ marginLeft: 'auto' }} onClick={() => del(i)}><Ikon ad="cop" boy={18} />Sil</button></div>
       </>}
     </div>
   )
@@ -88,10 +88,12 @@ export function SlidesEditor({ value, set, say, withSec }) {
     } catch (er) { setDlg({ ...f, busy: false }); say('Eklenemedi: ' + er.message) }
   }
   const dd = (p) => setDlg({ ...dlg, ...p })
+  const eski = L.filter(deadOf).length
+  const kart = (x, i) => <SlideCard key={i} x={x} i={i} upd={upd} mv={mv} del={del} withSec={withSec} say={say} />
   return (
     <div className="p-sl">
       <div className="p-two">
-        <button onClick={() => setDlg({ kind: 'img', name: '', file: null, d: 7 })}><Ikon ad="resim" boy={20} />Görsel ekle</button>
+        <button className="p-pri" onClick={() => setDlg({ kind: 'img', name: '', file: null, d: 7 })}><Ikon ad="resim" boy={20} />Görsel ekle</button>
         <button onClick={() => setDlg({ kind: 'txt', t: '', s: '', tone: 'b', fs: 100, d: 7 })}><Ikon ad="yazi" boy={20} />Yazı ekle</button>
       </div>
       {dlg && (
@@ -119,8 +121,9 @@ export function SlidesEditor({ value, set, say, withSec }) {
           </div>
         </div>
       )}
-      {L.length > 0 && <div className="p-h2">Eklenenler ({L.length})</div>}
-      {L.map((x, i) => <SlideCard key={i} x={x} i={i} upd={upd} mv={mv} del={del} withSec={withSec} say={say} />)}
+      {L.map((x, i) => !deadOf(x) && kart(x, i))}
+      {!L.length && <p className="p-bos">Henüz bir şey eklenmedi.</p>}
+      {eski > 0 && <details className="p-eski"><summary>Süresi dolanlar ({eski})<Ikon ad="asagi" boy={18} /></summary><div className="p-sl">{L.map((x, i) => deadOf(x) && kart(x, i))}</div></details>}
     </div>
   )
 }
@@ -128,29 +131,33 @@ export function SlidesEditor({ value, set, say, withSec }) {
 export function FsaEditor({ draft, set, say }) {
   const f = draft.fsa || { on: true, every: 15, sec: 10, items: [] }
   const put = (p) => set({ fsa: { ...f, ...p } })
-  const sm = draft.mods.find((m) => m.type === 'slides')
+  const sm = draft.mods.find((m) => m.type === 'slides'), ms = (sm && sm.data?.imgs) || [], diger = draft.mods.filter((m) => m.type !== 'slides')
+  const isaret = (n) => (n ? n + ' işaretli' : 'İşaretli yok')
   const tick = (i, v) => set({ mods: draft.mods.map((m) => (m === sm ? { ...m, data: { ...m.data, imgs: m.data.imgs.map((x, k) => (k === i ? { ...x, full: v } : x)) } } : m)) })
   return (
-    <div className="p-card p-pad">
-      <div className="p-h">Öne çıkan duyurular</div>
-      <p className="p-hint">Eklediğiniz görsel veya yazılar belirli aralıkla panoyu tam ekran kaplar, sırayla gösterilir, sonra pano normale döner. Aşağıdaki listelerden manşet öğelerini ve modülleri de işaretleyip bu ekranda gösterebilirsiniz.</p>
-      <label className="p-chk"><input type="checkbox" checked={f.on !== false} onChange={(e) => put({ on: e.target.checked })} /> Öne çıkan duyurular açık</label>
-      <div className="p-pos">
-        <div className="p-fld"><label>Her … dakikada bir gir</label><NumIn min="1" value={f.every ?? 15} onChange={(e) => put({ every: +e.target.value })} /></div>
-        <div className="p-fld"><label>Her öğe … sn kalsın</label><NumIn min="2" value={f.sec || 10} onChange={(e) => put({ sec: +e.target.value })} /></div>
-      </div>
-      <div className="p-fld"><label>Geçiş efekti</label><select value={f.trans || ''} onChange={(e) => put({ trans: e.target.value })}>{TRANS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>
-      <div className="p-btns"><button className={f.now ? 'p-danger' : ''} onClick={() => put({ now: !f.now })}>{f.now ? 'Sürekli tam ekranı kapat' : 'Şimdi sürekli tam ekran yap'}</button></div>
+    <div className="p-one">
+      <div className="p-dh"><h2 className="p-dh-baslik">Öne çıkan</h2><span className="p-on-off"><small>{f.on !== false ? 'Açık' : 'Kapalı'}</small><label className="p-sw"><input type="checkbox" aria-label="Öne çıkan duyurular açık" checked={f.on !== false} onChange={(e) => put({ on: e.target.checked })} /><i /></label></span></div>
+      <p className="p-hint">Buradakiler belirli aralıkla panoyu tam ekran kaplar, sonra pano normale döner.</p>
       <SlidesEditor value={f.items || []} set={(items) => put({ items })} say={say} withSec />
-      {sm && <>
-        <div className="p-h2">Manşetteki öğeler</div>
-        <p className="p-hint">İşaretlediğiniz öğeler yukarıdaki süre ve aralıkla tam ekran gösterilir. Manşette de görünmeye devam ederler.</p>
-        {(sm.data?.imgs || []).length === 0 && <p className="p-hint">Manşette öğe yok.</p>}
-        {(sm.data?.imgs || []).map((x, i) => <label key={i} className="p-chk"><input type="checkbox" checked={!!x.full} onChange={(e) => tick(i, e.target.checked)} /> {x.img || x.src ? '🖼️ ' + (x.name || 'Görsel') : '📝 ' + (x.t || 'Yazılı duyuru')}</label>)}
-      </>}
-      <div className="p-h2">Modüller</div>
-      <p className="p-hint">İşaretlediğiniz modüller de aynı süre, aralık ve geçiş efektiyle tam ekran gösterilir. Panoda pasif olan bir modül de işaretlenebilir; o zaman yalnızca tam ekranda görünür.</p>
-      {draft.mods.filter((m) => m.type !== 'slides').map((m) => <label key={m.id} className="p-chk"><input type="checkbox" checked={!!m.fsFull} onChange={(e) => set({ mods: draft.mods.map((q) => (q.id === m.id ? { ...q, fsFull: e.target.checked } : q)) })} /> {(ICO[m.type] || '🧩') + ' ' + (m.title || registry[m.type]?.label || m.type)}{m.active ? '' : ' (panoda pasif)'}</label>)}
+      <div className="p-katmanlar">
+      <Katman ikon="saat" renk="civit" baslik="Sıklık ve süre" alt={(f.every ?? 15) + ' dakikada bir, her öğe ' + (f.sec || 10) + ' sn'}>
+        <div className="p-pos">
+          <div className="p-fld"><label>Her … dakikada bir gir</label><NumIn min="1" value={f.every ?? 15} onChange={(e) => put({ every: +e.target.value })} /></div>
+          <div className="p-fld"><label>Her öğe … sn kalsın</label><NumIn min="2" value={f.sec || 10} onChange={(e) => put({ sec: +e.target.value })} /></div>
+        </div>
+        <div className="p-fld"><label>Geçiş efekti</label><select value={f.trans || ''} onChange={(e) => put({ trans: e.target.value })}>{TRANS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>
+      </Katman>
+      {sm && <Katman ikon="manset" renk="mor" baslik="Manşetten göster" alt={isaret(ms.filter((x) => x.full).length)}>
+        <p className="p-hint">İşaretlenenler manşette de görünmeye devam eder.</p>
+        {!ms.length && <p className="p-hint">Manşette öğe yok.</p>}
+        {ms.map((x, i) => <label key={i} className="p-chk"><input type="checkbox" checked={!!x.full} onChange={(e) => tick(i, e.target.checked)} /> {x.img || x.src ? (x.name || 'Görsel') : (x.t || 'Yazılı duyuru')}</label>)}
+      </Katman>}
+      <Katman ikon="modul" renk="camgobegi" baslik="Modüllerden göster" alt={isaret(diger.filter((m) => m.fsFull).length)}>
+        <p className="p-hint">Panoda kapalı bir modül de işaretlenebilir; o zaman yalnız tam ekranda görünür.</p>
+        {diger.map((m) => <label key={m.id} className="p-chk"><input type="checkbox" checked={!!m.fsFull} onChange={(e) => set({ mods: draft.mods.map((q) => (q.id === m.id ? { ...q, fsFull: e.target.checked } : q)) })} /> {m.title || registry[m.type]?.label || m.type}{m.active ? '' : ' (panoda kapalı)'}</label>)}
+      </Katman>
+      </div>
+      <button className={'p-tam ' + (f.now ? 'p-danger' : '')} onClick={() => put({ now: !f.now })}>{f.now ? 'Sürekli tam ekranı kapat' : 'Şimdi sürekli tam ekran yap'}</button>
     </div>
   )
 }
