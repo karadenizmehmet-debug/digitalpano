@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useDiyalog } from './kp/ortak.jsx'
+import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { Ikon } from './Ikon.jsx'
 import { CFG_ID, createSchool, removeSchool, schoolUrl } from '../lib/firebase.js'
 import { cfgIdOf, slugify, validSlug } from '../lib/okul.js'
@@ -29,7 +29,6 @@ export function SchoolsEditor({ schools, say }) {
   }
   return (
     <div className="p-body">
-      <p className="p-hint">Her okulun kendi adresi ve kendi ayarları vardır. Kullanıcıları hangi okulda düzenleyebileceklerini seçerek Kullanıcılar ekranından onaylarsınız.</p>
       {schools.map((s) => {
         const u = schoolUrl(s.yol)
         return (
@@ -44,22 +43,21 @@ export function SchoolsEditor({ schools, say }) {
             </div>
           </div>)
       })}
-      <div className="p-card p-pad">
-        <div className="p-h">Yeni okul ekle</div>
+      <div className="p-katmanlar"><Katman ikon="arti" renk="yesil" baslik="Yeni okul ekle" alt="Bu okulun ayarlarını kopyalayabilir">
         <div className="p-fld"><label>Okul adı</label><input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="ör. Karahüyük Ali Akkanat Ortaokulu" /></div>
         <div className="p-fld"><label>Adres</label>
           <input value={y} onChange={(e) => { setElle(true); setYol(e.target.value.toLowerCase()) }} placeholder="ör. karahuyuk" />
-          <small>{y ? schoolUrl(y).replace(/^https?:\/\//, '') : 'Okul adından otomatik oluşur; kısaltabilirsiniz.'}{y && !validSlug(y) ? ' · yalnızca küçük harf, rakam ve tire' : ''}{used ? ' · bu adres kullanılıyor' : ''}</small>
+          <small>{y ? schoolUrl(y).replace(/^https?:\/\//, '') : 'Okul adından otomatik oluşur; kısaltabilirsiniz.'}{y && !validSlug(y) ? ' · yalnızca küçük harf, rakam ve tire' : ''}{y && used ? ' · bu adres kullanılıyor' : ''}</small>
         </div>
         <div className="p-fld"><label>Ayarlar</label>
           <select value={src} onChange={(e) => setSrc(e.target.value)}>
             {schools.map((s) => <option key={s.id} value={s.id}>Kopyala: {s.ad}</option>)}
             <option value="">Boş başla</option>
           </select>
-          <small>Kopyalanan okulun tasarım, modül ve görselleri gelir; okul adı değişir. Logo gelmez, Genel ayarlar'dan yeni okulun logosunu yükleyin. Acil duyuru kapalı gelir.</small>
+          <small>Tasarım, modüller ve görseller gelir. Logo gelmez, Genel'den yükleyin. Acil duyuru kapalı gelir.</small>
         </div>
         <div className="p-btns"><button className="p-pri" disabled={busy || !ad.trim() || !okY} onClick={add}>{busy ? 'Ekleniyor…' : 'Okulu ekle'}</button></div>
-      </div>
+      </Katman></div>
     </div>
   )
 }

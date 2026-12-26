@@ -467,4 +467,26 @@ html.p-dark .pnl option{background:#241a20;color:#fff}
 .pnl .p-mbox :where(input:not([type=color]):not([type=checkbox]),textarea,select){background-color:var(--yuz2)}
 .pnl .p-al-durum.acik .p-danger{color:#b91c1c}
 @media (max-width:899px){.p-kok .kp-bildirim-yer.yukari{bottom:calc(154px + env(safe-area-inset-bottom))}}
-@media (min-width:900px){.pnl .p-sub{margin-left:0}.pnl .p-sub button{display:none}}
+@media (min-width:900px){.pnl .p-icerik>.p-sub{margin-left:0}.pnl .p-icerik>.p-sub button{display:none}}
+
+/* ===== Ayarlar (v2.36): önce içerik, seyrek işler kapalı bölümde · Mehmet Karadeniz, 2026-2027 ===== */
+.pnl .kp-kutu-ik.mavi{background:var(--mavi-z);color:var(--mavi-yazi)}.pnl .kp-kutu-ik.yesil{background:var(--yesil-z);color:var(--yesil-y)}
+.pnl .p-ayar-grup{margin:22px 4px 10px!important}.pnl .p-ayar-grup:first-child{margin-top:4px!important}
+.pnl .p-body:not(.p-manset) .p-detail,.pnl .p-body:not(.p-manset) .p-dbody{padding:0;border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+.pnl .p-body:not(.p-manset) .p-detail .p-dh,.pnl .p-rss .p-dh{padding:0 2px 14px 0}
+.pnl .p-dh-geri{display:flex;align-items:center;gap:4px;min-width:0;margin-left:-8px}.pnl .p-dh .p-back{width:44px;min-height:44px;padding:0;color:var(--yazi);flex:none}
+.pnl .p-body:not(.p-manset) .p-detail .p-dbody>.p-fld{margin:0 0 14px;padding:16px;border-radius:24px;background:var(--cam);box-shadow:inset 0 0 0 1px var(--cam-k)}
+.pnl .p-body:not(.p-manset) .p-detail .p-dbody>.p-fld>label{font-size:16px;font-weight:600;color:var(--yazi);margin-bottom:4px}
+.pnl .p-dbody>.p-chk{padding:10px 16px;margin:0 0 14px;border-radius:24px;background:var(--cam)}
+.pnl .p-seg button:not(.p-on){background:var(--cam-k);color:var(--yazi)}.pnl .p-seg3{grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0 14px;padding:4px;border-radius:24px;background:var(--cizgi2)}
+.pnl .p-seg3 button{padding:0 6px;min-height:42px}.pnl .p-seg3 button:not(.p-on){background:none}
+.pnl .p-bl{margin-top:6px;padding:8px 8px 10px 14px;border-radius:20px;background:var(--cam-k);box-shadow:none}.pnl .p-bn{font-size:16px!important}.pnl .p-bx{width:40px;padding:0;background:none;color:var(--silik)}
+.pnl .p-bt{margin-top:0}.pnl .p-bt input[type=time]{padding:8px 4px;font-size:16px;background:var(--yuz2)}
+.pnl .p-dgt td:first-child{background:var(--yuz);border-radius:10px;padding-left:8px}
+.pnl .p-chip{background:var(--mavi-z)}
+.pnl .p-adv{border:0;border-radius:18px;background:var(--cam-k)}
+.pnl .p-yedek .p-two>*{min-height:56px}.pnl .p-yedek>.p-fld{padding:16px;border-radius:24px;background:var(--cam)}
+.pnl .p-rss .p-card{gap:0}
+@media (min-width:900px){.pnl .p-detail,.pnl .p-rss,.pnl .p-genel,.pnl .p-yedek{max-width:760px}}
+.pnl .p-on-off small{white-space:nowrap}.pnl .p-dh-geri .p-dh-baslik{font-size:22px;line-height:1.2}
+@media (max-width:599px){.pnl .p-dh-geri+.p-on-off small{display:none}}

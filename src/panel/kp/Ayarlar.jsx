@@ -4,7 +4,7 @@ import { okulAyariOku, tahtaAyarIslem } from '../../lib/firebase.js'
 import { acikAnahtar, anaBirlestir, dersIletim, dersSaatiKoy } from '../../tahta/onay.js'
 import { sifreOzeti } from '../../tahta/ogretmen.js'
 import { b64, indir, rastgele } from './yardim.js'
-import { Imza } from './ortak.jsx'
+import { Imza, Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 // Bütün tahtaların kilit ekranı: pano ya da sade (okul adı + saat). Tahta ayrıntısında tek tahtaya özel seçilebilir.
@@ -15,11 +15,11 @@ function KilitEkrani({ ayar, say }) {
     return { ...a, ekran: { ...x, surum: (x.surum || 0) + 1, varsayilan: mod } }
   }).then(() => say('Kilit ekranı: ' + (mod === 'sade' ? 'sade' : 'pano') + '. Tahtalar bağlanınca uygulanır.'), (er) => say('Olmadı: ' + (er.code || er.message)))
   return (
-    <section className="kp-bolum"><h2><span className="kp-kutu-ik civit"><Ikon ad="tahta" boy={16} /></span>Kilit ekranı</h2><div className="kp-yuzey ic">
-      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Pano: kilitliyken dijital pano görünür; pano açılamazsa (internet ya da Firebase sorunu) tahta kendiliğinden sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih; Firebase hiç okunmaz.</p>
+    <Katman sinif="dolgu" ikon="tahta" renk="civit" baslik="Kilit ekranı" alt={((e.varsayilan || 'pano') === 'sade' ? 'Sade ekran' : 'Dijital pano') + (ozelSayi ? ', ' + ozelSayi + ' tahtada özel' : '')}>
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Pano: kilitliyken dijital pano görünür, açılamazsa sade ekrana geçer. Sade: yalnız okul adı, saat ve tarih.</p>
       <div className="kp-seg" role="group" aria-label="Bütün tahtaların kilit ekranı">{[['pano', 'Pano'], ['sade', 'Sade']].map(([m, ad]) => <button type="button" key={m} aria-pressed={(e.varsayilan || 'pano') === m} onClick={() => sec(m)}>{ad}</button>)}</div>
       {!!ozelSayi && <p className="kp-ipucu" style={{ marginTop: 8 }}>{ozelSayi} tahtada özel ayar var (tahta ayrıntısından değiştirilir).</p>}
-    </div></section>)
+    </Katman>)
 }
 
 // Sade ekranın ders saatleri: "Gönder" deyince panodaki zil sayacından bir kez okunur, tahtalara imzalı komutla gider ve orada saklanır.
@@ -38,12 +38,12 @@ function DersSaatleri({ ayar, okul, okulAdi, surumler, say }) {
   }
   const i = d && dersIletim(d, surumler)
   return (
-    <section className="kp-bolum"><h2><span className="kp-kutu-ik camgobegi"><Ikon ad="zil" boy={16} /></span>Ders saatleri</h2><div className="kp-yuzey ic">
-      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Sade ekranda kaçıncı ders, teneffüs ya da öğle arası olduğu ve sıradakine kalan süre yazar. Saatler {okulAdi} panosundaki zil sayacından alınır. Zil saatleri değişince panoda yayınlayın, sonra burada bir kez gönderin.</p>
+    <Katman sinif="dolgu" ikon="zil" renk="camgobegi" baslik="Ders saatleri" alt={!d ? 'Henüz gönderilmedi' : L[0].slice(0, 5) + ' – ' + L[L.length - 1].slice(6, 11) + (surumler.length ? ', ' + i.alan + ' / ' + surumler.length + ' tahta aldı' : '')}>
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Sade ekranda dersi ve kalan süreyi gösterir. Saatler {okulAdi} panosundaki zil sayacından alınır: zil saatleri değişince önce panoda yayınlayın, sonra burada bir kez gönderin.</p>
       {d && <p style={{ margin: '0 0 4px' }}><b>{L.length} satır</b> · {L[0].slice(0, 5)} – {L[L.length - 1].slice(6, 11)}</p>}
       {d && surumler.length > 0 && <p className="kp-ipucu" role="status" style={{ margin: '0 0 12px' }}>{i.alan} / {surumler.length} tahta aldı.{i.bekleyen ? ' ' + i.bekleyen + ' tahta panel açıkken bağlanınca alacak.' : ''}{i.eski ? ' ' + i.eski + ' tahta önce 1.0.18 sürümüne güncellenmeli.' : ''}</p>}
       <button type="button" className={'kp-btn' + (d ? '' : ' kp-btn-birincil')} disabled={surer} onClick={gonder}>{surer ? 'Gönderiliyor…' : 'Ders saatlerini tahtalara gönder'}</button>
-    </div></section>)
+    </Katman>)
 }
 
 // QR / kodla açılışta tahtadaki varsayılan süre ve öğretmenin seçebileceği en uzun süre (bütün okullar).
@@ -61,18 +61,18 @@ function Sureler({ ayar, say }) {
   }
   const degisti = String(s.varsayilan) !== v || String(s.azami) !== a || kp !== String(k)
   return (
-    <section className="kp-bolum"><h2><span className="kp-kutu-ik camgobegi"><Ikon ad="saat" boy={16} /></span>Açık kalma süreleri</h2><div className="kp-yuzey ic">
-      <p className="kp-ipucu" style={{ marginBottom: 12 }}>Öğretmen QR ya da kodla açınca tahta, QR'ın altında seçilen süre kadar açık kalır. USB ile açılan tahta bellek çekilince kilitlenir; yönetici şifresi süresiz açar.</p>
+    <Katman sinif="dolgu" ikon="saat" renk="yesil" baslik="Açık kalma süreleri" alt={s.varsayilan + ' dk, en uzun ' + s.azami + ' dk' + (Number(kp) ? ', ' + kp + ' dk kilitli kalırsa kapanır' : '')}>
+      <p className="kp-ipucu" style={{ marginBottom: 12 }}>QR ya da kodla açılan tahta bu süre kadar açık kalır. USB ile açılan bellek çekilince kilitlenir, yönetici şifresi süresiz açar.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Varsayılan (dk)</span><input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} /></label>
         <label className="kp-alan"><span>En uzun (dk)</span><input inputMode="numeric" value={a} onChange={(e) => setA(e.target.value)} /></label>
       </div>
-      <p className="kp-ipucu" style={{ margin: '12px 0' }}>Kilitli kalan tahta bu süre boyunca açılmazsa kendiliğinden kapanır; her kilitlenişte süre baştan başlar ve tahtanın sağ altında geri sayım görünür. 0 yazarsanız kapanmaz.</p>
+      <p className="kp-ipucu" style={{ margin: '12px 0' }}>Tahta bu kadar süre kilitli kalırsa kendiliğinden kapanır. 0 yazarsanız kapanmaz.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>Kilitliyken kapanma (dk)</span><input inputMode="numeric" value={k} onChange={(e) => setK(e.target.value)} /></label>
       </div>
       <button type="button" className={'kp-btn' + (degisti ? ' kp-btn-birincil' : '')} onClick={kaydet}>Süreleri kaydet</button>
-    </div></section>)
+    </Katman>)
 }
 
 function YoneticiSifre({ ayar, say }) {
@@ -84,15 +84,14 @@ function YoneticiSifre({ ayar, say }) {
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   return (
-    <div className="kp-yuzey ic" style={{ marginBottom: 12 }}>
-      <div className="kp-bolum-bas"><h2 style={{ fontSize: 14.5 }}>Yönetici şifresi</h2>{ayar.yonetici ? <span className="kp-etiket yesil">Tanımlı</span> : <span className="kp-etiket turuncu">Tanımlı değil</span>}</div>
+    <Katman sinif="dolgu" ikon="yasak" renk="kirmizi" baslik="Yönetici şifresi" alt={ayar.yonetici ? 'Tanımlı' : 'Tanımlı değil'} altTur={ayar.yonetici ? '' : 'kp-oz-uyari'}>
       <p className="kp-ipucu" style={{ marginBottom: 12 }}>Tahtadaki tuş takımına yazınca her tahtayı süresiz açar. Yalnızca siz bilin; kalabalıkta yazmayın.</p>
       <div className="kp-yanyana" style={{ maxWidth: 460 }}>
         <label className="kp-alan"><span>{ayar.yonetici ? 'Yeni şifre' : 'Şifre'} (10–12 rakam)</span><input inputMode="numeric" type="password" autoComplete="new-password" value={s1} onChange={(e) => setS1(e.target.value)} /></label>
         <label className="kp-alan"><span>Tekrar</span><input inputMode="numeric" type="password" autoComplete="new-password" value={s2} onChange={(e) => setS2(e.target.value)} /></label>
       </div>
       <button type="button" className={'kp-btn' + (s1 && s2 ? ' kp-btn-birincil' : '')} onClick={kaydet}>Şifreyi kaydet</button>
-    </div>)
+    </Katman>)
 }
 
 // Başka cihazda oluşturulmuş okul anahtarlarını bu cihaza ekler (bu cihazdaki anahtarlar silinmez).
@@ -110,14 +109,14 @@ async function yedektenEkle(dosya, { kasa, kasaKaydet, ayar, say, okulAdi }) {
 export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSurumleri = [], say, kilitle }) {
   const okulAdi = (id) => ((schools.find((x) => x.id === id) || {}).ad || id)
   return (
-    <div>
+    <div className="kp-ayar-sayfa">
+      <h2 className="kp-bolum-bas">Tahtalar</h2>
       <Sureler ayar={ayar} say={say} />
       <KilitEkrani ayar={ayar} say={say} />
       <DersSaatleri ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} surumler={dersSurumleri} say={say} />
-      <section className="kp-bolum"><h2><span className="kp-kutu-ik kirmizi"><Ikon ad="anahtar" boy={16} /></span>Güvenlik</h2>
+      <h2 className="kp-bolum-bas">Güvenlik</h2>
         <YoneticiSifre ayar={ayar} say={say} />
-        <div className="kp-yuzey ic" style={{ marginBottom: 12 }}>
-          <h2 style={{ fontSize: 14.5, marginBottom: 6 }}>Anahtar yedeği</h2>
+        <Katman sinif="dolgu" ikon="anahtar" renk="turuncu" baslik="Anahtar yedeği" alt="Yeni cihaza aktarmak için indir ya da ekle">
           <p className="kp-ipucu" style={{ marginBottom: 12 }}>Panel anahtarı ve okul ana anahtarları. Yeni bir cihaza aktarmak için gerekir. <b>Şifresiz bir dosyadır:</b> güvenli bir yerde saklayın, kimseyle paylaşmayın.</p>
           <label className="kp-alan"><span>Panelin açık anahtarı (tahta kurulumunda kullanılır, gizli değildir)</span><input readOnly className="kp-mono" value={acikAnahtar(kasa.gizli)} onFocus={(e) => e.target.select()} /></label>
           <div className="kp-eylemler">
@@ -126,13 +125,11 @@ export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSuruml
               <input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedektenEkle(f, { kasa, kasaKaydet, ayar, say, okulAdi }) }} /></label>
           </div>
           <p className="kp-ipucu" style={{ marginTop: 8 }}>"Bu okulun ana anahtarı başka bir cihazda oluşturulmuş" uyarısı çıkarsa: o cihazdan yedeği indirip burada ekleyin. Bu cihazdaki anahtarlar silinmez.</p>
-        </div>
-        <div className="kp-yuzey ic">
-          <h2 style={{ fontSize: 14.5, marginBottom: 6 }}>Bu cihazda panel anahtarı</h2>
+        </Katman>
+        <Katman sinif="dolgu" ikon="kilit" baslik="Bu cihazı kilitle" alt="Panel anahtarının parolası yeniden sorulur">
           <p className="kp-ipucu" style={{ marginBottom: 12 }}>Kilitleyince bu cihaz parolayı unutur; bir dahaki girişte yeniden sorulur. Anahtar cihazda şifreli kalır.</p>
           <button type="button" className="kp-btn" onClick={kilitle}><Ikon ad="kilit" boy={18} />Panel anahtarını kilitle</button>
-        </div>
-      </section>
+        </Katman>
       <Imza />
     </div>)
 }

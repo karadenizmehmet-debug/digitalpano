@@ -185,9 +185,10 @@ export function Bos({ baslik, metin, children }) {
 }
 
 // Seyrek kullanılan bölüm (v2.34): kapalı durur, başlığında özet yazar; dokununca açılır.
-export function Katman({ ikon, renk = '', baslik, alt, altTur = '', sinif = '', children }) {
+export function Katman({ ikon, renk = '', baslik, alt, altTur = '', sinif = '', acik = false, children }) {
+  const [ilk] = useState(!!acik)   // yalnız ilk çizimde: sonra kullanıcının açıp kapattığı kalır
   return (
-    <details className={'kp-katman ' + sinif}>
+    <details className={'kp-katman ' + sinif} open={ilk}>
       <summary><span className={'kp-kutu-ik ' + renk}><Ikon ad={ikon} boy={19} /></span><span className="kp-satir-ad"><b>{baslik}</b>{alt && <small className={altTur} role="status">{alt}</small>}</span><Ikon ad="asagi" boy={18} /></summary>
       <div className="kp-katman-ic">{children}</div>
     </details>)

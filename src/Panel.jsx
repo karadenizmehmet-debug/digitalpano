@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useState } from 'react'
 import { AlertEditor } from './panel/Account.jsx'
 import { AnnEditor } from './panel/AnnEditor.jsx'
 import { AutoBackups } from './panel/Backups.jsx'
 import { FsaEditor } from './panel/Slides.jsx'
 import { NumIn, Thumb, shrink } from './panel/common.jsx'
 import { ModEditor, ModList } from './panel/Modules.jsx'
+import { DESIGNS, THEMES } from './lib/themes.js'
 import { RssEditor } from './panel/RssEditor.jsx'
 import { reflow, slideFor } from './lib/reflow.js'
 import { SpecialEditor } from './panel/SpecialEditor.jsx'
@@ -22,7 +23,7 @@ import '@fontsource/ibm-plex-sans/600.css'
 import './panel/tema.css'
 import './panel.css'
 import { Ikon } from './panel/Ikon.jsx'
-import { Bildirim, DiyalogSaglayici, UstBant, basHarf, okulSor, useDiyalog } from './panel/kp/ortak.jsx'
+import { Bildirim, DiyalogSaglayici, Katman, UstBant, basHarf, okulSor, useDiyalog } from './panel/kp/ortak.jsx'
 
 // Tahta Kilit ekranı yalnızca açılınca indirilir (PeerJS ve kripto kodu panel yüklemesini büyütmesin)
 const TahtalarEditor = lazy(() => import('./panel/Tahtalar.jsx').then((m) => ({ default: m.TahtalarEditor })))
@@ -32,7 +33,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.35'
+const SURUM = 'v2.36'
 
 // Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
 function PanoTv({ cfg, dirty, ac }) {
@@ -253,18 +254,24 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     window.scrollTo(0, 0)
   }
   const ANA = [['news', 'manset', 'Manşet', 'civit'], ['duy', 'duyuru', 'Duyuru', 'gok'], ['fsa', 'yildiz', 'Öne çıkan', 'mor'], ['al', 'acil', 'Acil', 'kirmizi'], ['set', 'ayarlar', 'Ayarlar', 'arduvaz']]
-  const PANO_AYAR = [['gen', 'okul', 'Genel', 0, 'Okul adı, logo, slogan, gece modu'], ['thm', 'tema', 'Tema ve renkler', 0, 'Renk paleti ve tasarım'], ['mods', 'modul', 'Modüller', 0, 'Saat, hava, zil, nöbet ve diğerleri'], ['lay', 'duzen', 'Düzen', 0, 'Modüllerin ekrandaki yeri'], ['sd', 'takvim', 'Özel günler', 0, 'Bayram ve anma ekranları']]
-  const YONETIM = (admin ? [['usr', 'kisiler', 'Kullanıcılar', pend], ['okl', 'okul', 'Okullar']] : []).concat([['bak', 'yedek', 'Yedek']])   // Tahtalar'a üst banttan geçilir
+  // Ayarlar üç grupta (v2.36): [anahtar, simge, ad, sayı, o anki değer, renk]
+  const acikMod = draft.mods.filter((m) => m.active).length
+  const AYAR = [
+    ['İçerik', [['mods', 'modul', 'Modüller', 0, acikMod + ' açık, ' + (draft.mods.length - acikMod) + ' kapalı', 'mor'], ['sd', 'takvim', 'Özel günler', 0, (draft.sd || []).length ? (draft.sd || []).length + ' gün kayıtlı' : 'Bayram ve anma ekranları', 'turuncu']]],
+    ['Görünüm', [['thm', 'tema', 'Tema ve renkler', 0, DESIGNS[draft.design || 0][0] + ' tasarım, ' + THEMES[draft.theme || 0][0] + ' palet', 'mavi'], ['lay', 'duzen', 'Düzen', 0, 'Modüllerin ekrandaki yeri', 'camgobegi']]],
+    ['Okul', [['gen', 'okul', 'Genel', 0, 'Okul adı, logo, slogan, gece modu', 'civit']]
+      .concat(admin ? [['usr', 'kisiler', 'Kullanıcılar', pend, pend ? pend + ' kişi onay bekliyor' : 'Paneli kimler düzenleyebilir', 'yesil'], ['okl', 'okul', 'Okullar', 0, schools.length + ' okul', 'civit']] : [])
+      .concat([['bak', 'yedek', 'Yedek', 0, 'İndir ya da geri yükle', '']])]]   // Tahtalar'a üst banttan geçilir
   const secili = (k) => (k === 'set' ? tab === 'set' && !sub : k === 'mods' || k === 'lay' ? tab === k : ['news', 'duy', 'fsa', 'al'].includes(k) ? tab === k : tab === 'set' && sub === k)
   const anaSecili = (k) => (k === 'set' ? SETT.includes(tab) : tab === k)
   const navOge = ([k, i, l, sayi], renk) => (
     <button key={k} className={'p-nav-oge' + (secili(k) ? ' p-on' : '')} data-renk={renk || 'arduvaz'} onClick={() => git(k)} aria-current={secili(k) ? 'page' : undefined}>
       <span className="p-nav-ik"><Ikon ad={i} boy={18} /></span><span className="p-nav-ad">{l}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}</button>)
-  const ayarSatir = ([k, i, l, sayi, alt]) => (
-    <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className="p-ayar-ik"><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}{alt && <small>{alt}</small>}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
+  const ayarSatir = ([k, i, l, sayi, alt, renk]) => (
+    <button key={k} className="p-ayar-satir" onClick={() => git(k)}><span className={'kp-kutu-ik ' + renk}><Ikon ad={i} boy={20} /></span><span className="p-ayar-ad">{l}{alt && <small>{alt}</small>}</span>{sayi ? <span className="p-nav-rozet">{sayi}</span> : null}<Ikon ad="sag" boy={18} /></button>)
 
   // Ayarların içindeki sayfa: telefonda okul adı yerine sayfanın adı ve geri düğmesi durur.
-  const altSayfa = SETT.includes(tab) && !(tab === 'set' && !sub), altAd = altSayfa && (PANO_AYAR.concat(YONETIM).find((x) => x[0] === view) || [])[2]
+  const altSayfa = SETT.includes(tab) && !(tab === 'set' && !sub), altAd = altSayfa && (AYAR.flatMap((x) => x[1]).find((x) => x[0] === view) || [])[2]
   return (
     <div className="kp-ui p-kok">
       <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
@@ -280,10 +287,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
         {ANA.map(([k, i, l, r]) => <button key={k} className={'p-nav-ana' + (anaSecili(k) ? ' p-on' : '')} data-renk={r} onClick={() => git(k)} aria-current={anaSecili(k) ? 'page' : undefined}><span className="p-nav-ik"><Ikon ad={i} boy={20} /></span><span className="p-nav-ad">{l}</span></button>)}
         <div className="p-nav-genis">
           {ANA.slice(0, 4).map(([k, i, l, r]) => navOge([k, i, l], r))}
-          <p className="p-nav-grup">Pano ayarları</p>
-          {PANO_AYAR.map((x) => navOge(x))}
-          <p className="p-nav-grup">Yönetim</p>
-          {YONETIM.map((x) => navOge(x))}
+          {AYAR.map(([g, l]) => <Fragment key={g}><p className="p-nav-grup">{g}</p>{l.map((x) => navOge(x))}</Fragment>)}
         </div>
       </nav>
       <main className="p-icerik">
@@ -324,17 +328,14 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       )}
       {tab === 'set' && !sub && (
         <div className="p-body p-ayarlar">
-          <p className="p-ayar-grup">Pano ayarları</p>
-          <div className="p-ayar-liste">{PANO_AYAR.map(ayarSatir)}</div>
-          <p className="p-ayar-grup">Yönetim</p>
-          <div className="p-ayar-liste">{YONETIM.map(ayarSatir)}</div>
+          {AYAR.map(([g, l]) => <Fragment key={g}><p className="p-ayar-grup">{g}</p><div className="p-ayar-liste">{l.map(ayarSatir)}</div></Fragment>)}
         </div>
       )}
       {SETT.includes(tab) && !(tab === 'set' && !sub) && !(tab === 'mods' && openId) && <div className="p-sub"><button onClick={() => git('set')} aria-label="Ayarlara dön"><Ikon ad="geri" boy={20} /></button><h2>{altAd}</h2></div>}
       {view === 'gen' && (
         <div className="p-body p-genel"><div className="p-card p-pad">
           <div className="p-fld"><label>Okul adı</label><textarea rows={2} value={draft.name || ''} onChange={(e) => set({ name: e.target.value })} placeholder={'Karahüyük Ali Akkanat\nOrtaokulu'} />
-            <small>Enter ile alt satıra geçin: üst satır okul adı büyük, alt satır okul türü daha küçük yazılır.</small></div>
+            <small>Üst satır büyük, alt satır küçük yazılır.</small></div>
           <div className="p-fld"><label>Okul logosu</label>
             <div className="p-slr">
               {(draft.logoId || draft.logo) ? <><Thumb x={{ src: draft.logo, img: draft.logoId }} /><button onClick={() => { if (draft.logoId) removeImage(draft.logoId).catch(() => {}); set({ logoId: '', logo: '' }) }}>Kaldır</button></>
@@ -350,17 +351,16 @@ function PanelIc({ cfg, loaded, fresh, err }) {
                   } catch (er) { setMsg('Logo yüklenemedi: ' + er.message) }
                 }} /></label>}
             </div>
-            <small>Başlığın solunda görünür, otomatik küçültülür.</small>
           </div>
           <div className="p-fld"><label>Slogan</label><input value={draft.slogan || ''} onChange={(e) => set({ slogan: e.target.value })} /></div>
-          </div><div className="p-card p-pad">
-          <div className="p-fld"><label>Gece modu</label>
+          </div><Katman ikon="ay" renk="civit" baslik="Gece modu" alt={{ auto: 'Otomatik, ders saatlerine göre', day: 'Her zaman normal', night: 'Her zaman gece' }[draft.nmMode || 'auto']}>
+          <div className="p-fld"><label>Ne zaman</label>
             <select value={draft.nmMode || 'auto'} onChange={(e) => set({ nmMode: e.target.value })}>
               <option value="auto">Otomatik (ders saatlerine göre)</option>
               <option value="day">Her zaman normal</option>
               <option value="night">Her zaman gece modu</option>
             </select>
-            <small>Otomatik: ilk dersten önce ve son dersten sonra ekran kararır, yalnızca saat görünür. Acil duyuru ve özel gün "şimdi aç" bunun üstünde görünür.</small>
+            <small>Gece ekran kararır, yalnız saat görünür. Acil duyuru yine çıkar.</small>
           </div>
           {(draft.nmMode || 'auto') === 'auto' && (
             <div className="p-pos">
@@ -369,7 +369,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
               <label className="p-chk"><input type="checkbox" checked={draft.nmWe !== false} onChange={(e) => set({ nmWe: e.target.checked })} /> Hafta sonu gece modu</label>
             </div>
           )}
-        </div></div>
+        </Katman></div>
       )}
       {view === 'thm' && <ThemeEditor draft={draft} set={set} setDraft={setDraft} />}
       {view === 'mods' && (
@@ -391,9 +391,8 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       {view === 'usr' && admin && <UsersEditor list={users} schools={schools} cur={CFG_ID} say={setMsg} />}
       {view === 'okl' && admin && <SchoolsEditor schools={schools} say={setMsg} />}
       {view === 'bak' && (
-        <div className="p-body">
-          <p>Ayarları dosya olarak indirip saklayabilir, gerektiğinde geri yükleyebilirsiniz.</p>
-          <div className="p-btns"><button onClick={download}>Yedeği indir</button>
+        <div className="p-body p-yedek">
+          <div className="p-two"><button className="p-pri" onClick={download}>Yedeği indir</button>
             <label className="p-fbtn">Yedeği yükle<input type="file" accept="application/json" hidden onChange={upload} /></label></div>
           <AutoBackups say={setMsg} onLoad={(c) => { setDraft(c); setMsg('Yedek taslağa yüklendi. Kontrol edin, sonra Yayınla\'ya basın.') }} />
         </div>

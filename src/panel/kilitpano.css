@@ -456,3 +456,7 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
   .kp-app .kp-secim-cubuk{left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px;border:0;border-radius:28px;flex-wrap:wrap;box-shadow:0 14px 34px -10px rgba(20,20,70,.55)}
 }
 @media (min-width:900px){.kp-app .kp-nav{border:0;background:none}.kp-app .kp-nav button{min-height:48px;border-radius:24px;font-size:15.5px;font-weight:600}.kp-app .kp-nav button:hover{background:var(--cam)}.kp-app .kp-nav button .kp-nav-ik,.kp-app .kp-nav [data-sekme] .kp-nav-ik{background:none!important;color:inherit!important}.kp-app .kp-nav button[aria-selected=true]{background:var(--cam-k);color:var(--yazi)}.kp-app .kp-secim-cubuk{border:0;border-radius:32px}}
+
+/* Ayarlar sekmesi (v2.36): kapalı bölümler, başlıkta o anki değer */
+.kp-app .kp-ayar-sayfa{max-width:720px}.kp-app .kp-ayar-sayfa .kp-bolum-bas{margin:4px 4px 10px}.kp-app .kp-katman+.kp-bolum-bas{margin-top:22px!important}
+.kp-app .kp-katman.dolgu>.kp-katman-ic{padding:16px}

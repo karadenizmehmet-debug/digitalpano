@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useDiyalog } from './kp/ortak.jsx'
+import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { Ikon } from './Ikon.jsx'
 import { AYET, SOZ } from '../lib/quotesData.js'
 import { listOf, parseQ, todayIx } from '../modules/quote.jsx'
@@ -35,7 +35,7 @@ export function QuoteEditor({ data, set }) {
         </div>
         <small>Seçtiğin bölümden her gün otomatik bir tanesi gösterilir.</small>
       </div>
-      <div className="p-h2">Listeyi düzenle</div>
+      <div className="p-h2">Hangi listeyi düzenliyorsun</div>
       <div className="p-seg">
         <button className={which === 'soz' ? 'p-on' : ''} onClick={() => { setWhich('soz'); setEd(-1); setAll(false) }}>Sözler</button>
         <button className={which === 'ayet' ? 'p-on' : ''} onClick={() => { setWhich('ayet'); setEd(-1); setAll(false) }}>Ayet / Hadis</button>
@@ -45,16 +45,6 @@ export function QuoteEditor({ data, set }) {
         <textarea rows={2} value={t} onChange={(e) => setT(e.target.value)} placeholder="Metin" />
         <div className="p-slr"><input value={a} onChange={(e) => setA(e.target.value)} placeholder="Söyleyen / kaynak (isteğe bağlı)" style={{ flex: 1 }} />
           <button className="p-pri" disabled={!t.trim()} onClick={() => { put([[clean(t), clean(a)], ...Q]); setT(''); setA('') }}>+ Ekle</button></div>
-      </div>
-      <details className="p-adv"><summary>Toplu ekle</summary>
-        <textarea rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'Her satıra bir tane yazın:\nSöz|Söyleyen\n\nExcel\'den iki sütunu (söz, söyleyen) kopyalayıp yapıştırabilirsiniz.'} />
-        <div className="p-btns"><button className="p-pri" disabled={!bulk.trim()} onClick={addBulk}>Toplu ekle</button></div>
-        <small>Aynı metinden zaten varsa tekrar eklenmez.</small>
-      </details>
-      <div className="p-fld">
-        {!ask ? <button onClick={() => setAsk(true)}>Hazır {which === 'ayet' ? 'ayet ve hadis' : 'söz'} listesini ekle</button>
-          : <div className="p-btns"><button className="p-pri" onClick={loadBase}>Evet, eksikleri ekle</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
-        <small>Hazır liste 100 kayıttır. Listede olanlar silinmez, sadece eksikler eklenir.</small>
       </div>
       <div className="p-h2">Liste ({Q.length})</div>
       {shown.map((i) => (
@@ -70,6 +60,17 @@ export function QuoteEditor({ data, set }) {
           </>}
         </div>))}
       {Q.length > 6 && <button onClick={() => setAll(!all)}>{all ? 'Daha az göster' : 'Tümünü göster (' + Q.length + ')'}</button>}
+      <div className="p-katmanlar p-ic"><Katman ikon="liste" renk="camgobegi" baslik="Toplu ekle, hazır liste" alt="Excel'den yapıştır ya da 100 hazır kayıt ekle">
+      
+        <textarea rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'Her satıra bir tane yazın:\nSöz|Söyleyen\n\nExcel\'den iki sütunu (söz, söyleyen) kopyalayıp yapıştırabilirsiniz.'} />
+        <div className="p-btns"><button className="p-pri" disabled={!bulk.trim()} onClick={addBulk}>Toplu ekle</button></div>
+        <small>Aynı metinden zaten varsa tekrar eklenmez.</small>
+      <div className="p-fld">
+        {!ask ? <button onClick={() => setAsk(true)}>Hazır {which === 'ayet' ? 'ayet ve hadis' : 'söz'} listesini ekle</button>
+          : <div className="p-btns"><button className="p-pri" onClick={loadBase}>Evet, eksikleri ekle</button><button onClick={() => setAsk(false)}>Vazgeç</button></div>}
+        <small>Hazır liste 100 kayıttır. Listede olanlar silinmez, sadece eksikler eklenir.</small>
+      </div>
+      </Katman></div>
     </div>
   )
 }
