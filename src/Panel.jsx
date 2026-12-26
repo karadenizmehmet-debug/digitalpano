@@ -33,7 +33,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.37.1'
+const SURUM = 'v2.38'
 
 // Okuldaki ekranın küçüğü (v2.35): taslağın o anki hâlini canlı gösterir, dokununca büyür.
 function PanoTv({ cfg, dirty, ac }) {
@@ -275,11 +275,11 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   return (
     <div className="kp-ui p-kok">
       <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
+        okul={mine.length > 1 ? { ad: (here && here.ad) || '', sec: okulDegistir } : null}
         dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
         menu={[{ ad: 'Panoyu önizle', ikon: 'goz', f: () => setShowPv(true) }, { ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}
         ek={<>
           <span className={'kp-bas-durum' + (dirty ? '' : ' temiz')}><i />{dirty ? 'Yayınlanmamış değişiklik var' : 'Pano güncel'}</span>
-          {mine.length > 1 && <button type="button" className="kp-ikonbtn p-bas-okul" onClick={okulDegistir} aria-label={'Okul: ' + ((here && here.ad) || '') + '. Değiştirmek için dokunun'} title="Okul değiştir"><Ikon ad="okul" boy={21} /><span>{(here && here.ad) || ''}</span></button>}
           <button type="button" className="kp-ikonbtn p-bas-goz" aria-label="Yayınlamadan önce önizle" title="Önizle" onClick={() => setShowPv(true)}><Ikon ad="goz" boy={20} /></button>
           <button type="button" className="kp-btn kp-btn-birincil kp-bas-yayinla" disabled={!dirty} onClick={publish}><Ikon ad="yukle" boy={18} />Yayınla</button>
         </>} />

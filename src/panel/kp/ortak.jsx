@@ -152,9 +152,11 @@ export function AcDugmesi({ ac, etiket = 'Aç', birincil, buyuk }) {
   const [yer, setYer] = useState(null), acik = !!yer, kok = useRef(null), menu = useRef(null)
   const menuAc = () => {
     if (acik) return setYer(null)
-    const r = kok.current.getBoundingClientRect(), boy = SURELER.length * 42 + 10, altPay = window.innerWidth < 900 ? 84 : 8   // telefonda alt menü
+    const r = kok.current.getBoundingClientRect(), boy = SURELER.length * 46 + 12, altPay = window.innerWidth < 900 ? 84 : 8   // telefonda alt menü
     const yukari = r.bottom + 4 + boy > window.innerHeight - altPay && r.top - 4 - boy > 0
-    setYer({ position: 'fixed', zIndex: 250, left: 'auto', right: Math.max(8, document.documentElement.clientWidth - r.right), ...(yukari ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4, bottom: 'auto' }) })
+    // Sol sütundaki dar kartta menü sağa hizalanınca ekranın solundan taşar; orada düğmenin soluna hizalanır.
+    const yatay = r.right < 260 ? { left: Math.max(8, r.left), right: 'auto' } : { left: 'auto', right: Math.max(8, document.documentElement.clientWidth - r.right) }
+    setYer({ position: 'fixed', zIndex: 250, ...yatay, ...(yukari ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4, bottom: 'auto' }) })
   }
   useEffect(() => {
     if (!acik) return
@@ -169,7 +171,7 @@ export function AcDugmesi({ ac, etiket = 'Aç', birincil, buyuk }) {
       window.removeEventListener('scroll', kapat, true); window.removeEventListener('resize', kapat)
     }
   }, [acik])
-  const sinif = 'kp-btn' + (birincil ? ' kp-btn-birincil' : '') + (buyuk ? ' kp-btn-buyuk' : '')
+  const sinif = 'kp-btn kp-btn-ac' + (birincil ? ' kp-btn-birincil' : '') + (buyuk ? ' kp-btn-buyuk' : '')
   return (
     <span className="kp-bolunmus" ref={kok} onClick={(e) => e.stopPropagation()}>
       <button type="button" className={sinif} onClick={() => ac(VARSAYILAN_SURE)}>{etiket} · {sureAdi(VARSAYILAN_SURE)}</button>
@@ -224,7 +226,8 @@ export function HesapMenu({ kullanici = {}, ogeler = [] }) {
     </span>)
 }
 
-export function UstBant({ marka, surum, bolum, bolumSec, dark, temaDegistir, paylas, kullanici, menu, ek }) {
+// okul: { ad, sec } verilirse okul simgesi çıkar (telefonda yalnız simge, geniş ekranda okulun adıyla).
+export function UstBant({ marka, surum, bolum, bolumSec, okul, dark, temaDegistir, paylas, kullanici, menu, ek }) {
   const oteki = bolum === 'pano' ? 'tahtalar' : 'pano'
   return (
     <header className="kp-bas">
@@ -234,6 +237,7 @@ export function UstBant({ marka, surum, bolum, bolumSec, dark, temaDegistir, pay
         <button type="button" aria-pressed={bolum === 'tahtalar'} onClick={() => bolum !== 'tahtalar' && bolumSec('tahtalar')}>Tahtalar</button>
       </div></div>}
       {bolumSec && <button type="button" className="kp-gecis" onClick={() => bolumSec(oteki)} aria-label={oteki === 'pano' ? 'Pano paneline geç' : 'Tahtalara geç'}><Ikon ad="degis" boy={16} /><span>{oteki === 'pano' ? 'Pano' : 'Tahtalar'}</span></button>}
+      {okul && <button type="button" className="kp-ikonbtn kp-bas-okul" onClick={okul.sec} aria-label={'Okul: ' + okul.ad + '. Değiştirmek için dokunun'} title="Okul değiştir"><Ikon ad="okul" boy={21} /><span>{okul.ad}</span></button>}
       {ek}
       <button type="button" className="kp-ikonbtn" onClick={temaDegistir} aria-label={dark ? 'Gündüz moduna geç' : 'Gece moduna geç'} title={dark ? 'Gündüz modu' : 'Gece modu'}><Ikon ad={dark ? 'gunes' : 'ay'} boy={20} /></button>
       <button type="button" className="kp-ikonbtn" onClick={paylas} aria-label="Uygulamayı paylaş" title="Paylaş"><Ikon ad="paylas" boy={20} /></button>
@@ -241,7 +245,7 @@ export function UstBant({ marka, surum, bolum, bolumSec, dark, temaDegistir, pay
     </header>)
 }
 
-// Okul seçimi: başlıktaki okul adına dokununca liste (select yerine; uzun adlar kesilmez).
+// Okul seçimi: üst banttaki okul simgesine dokununca liste (select yerine; uzun adlar kesilmez).
 export async function okulSor(dlg, schools, okul) {
   return dlg.sec({ baslik: 'Okul seçin', tamam: 'Seç', deger: okul, secenekler: schools.map((s) => ({ deger: s.id, ad: s.ad })) })
 }

@@ -348,11 +348,10 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app{--cam:rgba(255,255,255,.68);--cam-k:rgba(255,255,255,.9);--zemin:#ecebf7;background:radial-gradient(80vmax 60vmax at 0 -5%,#c9ccff 0,transparent 70%),radial-gradient(70vmax 60vmax at 105% 30%,#ffd0e6 0,transparent 70%),radial-gradient(80vmax 60vmax at 20% 105%,#c4f0e2 0,transparent 70%),var(--zemin);background-attachment:fixed}
 html.p-dark .kp-app{--cam:rgba(255,255,255,.09);--cam-k:rgba(255,255,255,.18);--zemin:#08080f;background:radial-gradient(80vmax 60vmax at 0 -5%,#262a7a 0,transparent 70%),radial-gradient(70vmax 60vmax at 105% 30%,#5b1540 0,transparent 70%),radial-gradient(80vmax 60vmax at 20% 105%,#0b4a3c 0,transparent 70%),var(--zemin);background-attachment:fixed}
 .kp-app .kp-bas{background:transparent;border:0}
-.kp-app .kp-okul-dugme{font-size:22px}
 .kp-app .kp-yuzey,.kp-app .kp-satirlar,.kp-app .kp-tablo-kap,.kp-app .kp-detay,.kp-app .kp-toplu-guncel,.kp-app .kp-secenekler,.kp-app .kp-bos,.kp-app .kp-kasa,.kp-app .kp-yeni-surum,.kp-app .kp-katman{background:var(--cam);border:0;border-radius:24px;box-shadow:inset 0 0 0 1px var(--cam-k)}
 .kp-app .kp-satir{background:none}.kp-app .kp-kutu-ik{border-radius:50%}
 .kp-app .kp-satir:disabled{opacity:.5;cursor:default}
-.kp-app .kp-onay-bekler{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:2px;color:var(--amber-y);font-size:15px;font-weight:600}
+.kp-app .kp-onay-bekler{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin:0 0 8px;color:var(--amber-y);font-size:15px;font-weight:600}
 
 /* Süzgeç: tek satır, sayı yanında */
 .kp-app .kp-serit{display:flex;gap:4px;margin:0 0 12px;padding:4px;background:var(--cam);border:0;border-radius:22px;overflow:visible;box-shadow:inset 0 0 0 1px var(--cam-k);max-width:520px}
@@ -442,7 +441,7 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-katman-ic{border-top:1px solid var(--cizgi)}
 .kp-app .kp-katman-ic :is(.kp-satirlar,.kp-secenekler){background:none;box-shadow:none;border-radius:0}
 .kp-app .kp-detay .kp-bolum>h3{text-transform:none;letter-spacing:0;font-size:14px;margin-left:4px}
-@media (max-width:1199px){.kp-app .kp-govde:has(.kp-ikili.detayli)>.kp-sayfa-bas{display:none}}
+@media (max-width:1199px){.kp-app .kp-govde:has(.kp-ikili.detayli)>.kp-onay-bekler{display:none}}
 @media (max-width:599px){.kp-app .kp-detay{margin:0}}
 
 /* Alt sekmeler: yüzen cam çubuk */

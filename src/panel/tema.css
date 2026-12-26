@@ -176,15 +176,8 @@ html.p-dark .kp-ui .kp-bildirim.iyi .p-ikon{color:#15803d}
   .kp-ui .kp-bas-durum,.kp-ui .kp-bas-yayinla{display:inline-flex}
 }
 
-/* Sayfa başlığı: okul adı kesilmez, iki satıra sarar */
-.kp-ui .kp-sayfa-bas{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:0 0 14px}
-.kp-ui .kp-okul-dugme{display:flex;align-items:flex-start;justify-content:flex-start;gap:6px;flex:1;min-width:240px;min-height:0;padding:0;border:0;border-radius:0;background:none;text-align:left;font-size:20px;font-weight:600;line-height:1.3;color:var(--yazi)}
-.kp-ui button.kp-okul-dugme:hover{background:none;color:var(--mavi-yazi)}
-.kp-ui .kp-okul-dugme .p-ikon{margin-top:4px;color:var(--soluk)}
-.kp-ui h1.kp-okul-dugme{margin:0}
-.kp-ui .kp-sayfa-alt{display:block;margin-top:2px;font-size:13.5px;color:var(--soluk)}
+.kp-ui .kp-sayfa-alt{display:block;margin:0 0 12px;font-size:13.5px;color:var(--soluk)}
 .kp-ui .kp-sayfa-alt em{font-style:normal;font-weight:500;color:var(--amber-y)}
-@media (min-width:900px){.kp-ui .kp-okul-dugme{font-size:22px}}
 
 /* Simge kutuları: bölüm (açık zeminli) ve durum (dolu) */
 .kp-ui .kp-ik{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;flex:none;background:var(--gri-z);color:var(--gri)}
@@ -221,5 +214,16 @@ html.p-dark{--zemin:#060407;--yuz:#1c191e;--yuz2:#272329;--cizgi:#332e37;--cizgi
 .kp-ui .kp-seg{border:0;background:var(--cizgi);border-radius:12px;padding:3px}.kp-ui .kp-seg button{border:0;border-radius:10px;min-height:36px}.kp-ui .kp-seg button[aria-pressed=true]{background:var(--yuz);color:var(--yazi);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.14)}html.p-dark .kp-ui .kp-seg button[aria-pressed=true]{background:#625a68}
 .kp-ui .kp-dlg{border-radius:32px 32px 0 0;padding:24px 22px calc(20px + env(safe-area-inset-bottom))}.kp-ui .kp-dlg h2{font-size:22px;font-weight:700;letter-spacing:-.4px}.kp-ui .kp-radyo{border:0;background:var(--yuz2);border-radius:18px;padding:14px}.kp-ui .kp-radyo.secili{box-shadow:inset 0 0 0 2px var(--mavi)}
 .kp-ui .kp-bildirim{border-radius:22px;padding:10px 8px 10px 18px;font-size:15px}.kp-ui .kp-ik{border-radius:50%}
-.kp-ui .kp-okul-dugme{font-size:28px;font-weight:750;letter-spacing:-.8px;line-height:1.12}
 @media (min-width:600px){.kp-ui .kp-dlg{border-radius:28px}}
+
+/* Aç yeşil, Kilitle kırmızı (v2.38): her yerde aynı renk, bakınca belli olsun */
+.kp-ui .kp-btn-ac{background:#15803d!important;color:#fff!important}
+.kp-ui .kp-btn-kilitle{background:#dc2626!important;color:#fff!important}
+.kp-ui :is(.kp-btn-ac,.kp-btn-kilitle):hover{filter:brightness(.92)}
+.kp-ui :is(.kp-btn-ac,.kp-btn-kilitle) .p-ikon{color:#fff!important}
+.kp-ui .kp-bolunmus>.kp-btn-ac.kp-ok{border-left:1px solid rgba(255,255,255,.4)!important;margin-left:0}
+
+/* Okul seçimi üst bantta: telefonda yalnız simge, geniş ekranda okulun adıyla */
+.kp-ui .kp-bas-okul span{display:none}
+@media (min-width:1200px){.kp-ui .kp-bas .kp-bas-okul{width:auto;max-width:280px;padding:0 14px;gap:8px;border-radius:999px;font-size:14px;font-weight:600}.kp-ui .kp-bas-okul span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:400px){.kp-ui .kp-marka{gap:4px}.kp-ui .kp-marka b{font-size:17px}.kp-ui .kp-marka small{font-size:11px}.kp-ui .kp-bas .kp-ikonbtn,.kp-ui .kp-gecis{width:37px}}

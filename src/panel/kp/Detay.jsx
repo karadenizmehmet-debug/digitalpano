@@ -112,10 +112,10 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
             : !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" disabled={!!d.deneniyor} onClick={dene}>{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
             : acik
-            ? <><button type="button" className="kp-btn kp-btn-koyu kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Şimdi kilitle</button>
+            ? <><button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Şimdi kilitle</button>
               <AcDugmesi etiket="Yeni süre" buyuk ac={ac} /></>
             : <><AcDugmesi birincil buyuk ac={ac} />
-              {db.tur !== 'kilitli' && <button type="button" className="kp-btn kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button>}</>}
+              {db.tur !== 'kilitli' && <button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button>}</>}
         </div>
 
         <div className="kp-hizli">
