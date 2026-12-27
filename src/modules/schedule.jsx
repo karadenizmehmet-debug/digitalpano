@@ -2,6 +2,8 @@ import { useRef, useState, useEffect } from 'react'
 import { ortulu, bellRows, bellOf } from '../lib/util.js'
 import { IHO_CLASSES, IHO_LESSONS, ihoProgram } from '../lib/ihoSample.js'
 export const DAYN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma']
+// Panelle aynı kısaltmalar; ilk üç harf alınınca Pazartesi 'Paz' (pazar) gibi okunuyordu
+export const DAYK = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum']
 // Hafta sonu Pazartesi'yi gösterir
 export const dayIdx = (d) => { const g = d.getDay(); return g === 0 || g === 6 ? 0 : g - 1 }
 // Günlük ders sayısı: varsayılan Pzt–Per 7, Cuma 8
@@ -45,7 +47,7 @@ export default function Schedule({ data, now, cfg }) {
     <div className="tb" ref={ref}>
       <table>
         <tbody>
-          <tr><th title={DAYN[di]}>{DAYN[di].slice(0, 3)}</th>{names.map((x, k) => <th key={k} className={c(k)}>{x.replace('. Ders', '.')}</th>)}</tr>
+          <tr><th title={DAYN[di]}>{DAYK[di]}</th>{names.map((x, k) => <th key={k} className={c(k)}>{x.replace('. Ders', '.')}</th>)}</tr>
           {cl.map((s) => <tr key={s}><td><b>{s}</b></td>{names.map((_, k) => <td key={k} className={c(k)}>{sh(data.prog?.[s]?.[di]?.[k])}</td>)}</tr>)}
         </tbody>
         {dup && <tbody aria-hidden>
