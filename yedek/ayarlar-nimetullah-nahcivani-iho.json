@@ -1,8 +1,11 @@
 {
   "name": "projects/digitalpano-84947/databases/(default)/documents/config/pano-nimetullah-nahcivani-iho",
   "fields": {
-    "sd": {
-      "arrayValue": {}
+    "rev": {
+      "integerValue": "1797414215617"
+    },
+    "name": {
+      "stringValue": "Nimetullah Nahçivani İmam Hatip Ortaokulu"
     },
     "mods": {
       "arrayValue": {}
@@ -16,11 +19,8 @@
         }
       }
     },
-    "rev": {
-      "integerValue": "1797414215617"
-    },
-    "name": {
-      "stringValue": "Nimetullah Nahçivani İmam Hatip Ortaokulu"
+    "sd": {
+      "arrayValue": {}
     }
   },
   "createTime": "2026-12-16T09:43:35.496582Z",
