@@ -22,7 +22,8 @@ export function surumListesiCoz(ham) {
 // En yeni sürümün gerisindeki tahta sayısı. Kilitli: kilit sürümü, kilitsiz: betik sürümü. Sürümü bilinmeyen sayılmaz.
 export function eskiSayisi(yeni, kilitliler, durumlar, kilitsizler) {
   if (!yeni) return 0
-  return kilitliler.filter((t) => { const s = (durumlar[t.id] || {}).surum; return SURUM.test(s || '') && surumKarsilastir(s, yeni.surum) < 0 }).length
+  // Yeni sürümü almış, kilitlenmeyi bekleyen tahta eski sayılmaz (v2.43).
+  return kilitliler.filter((t) => { const d = durumlar[t.id] || {}, s = d.bekleyenSurum || d.surum; return SURUM.test(s || '') && surumKarsilastir(s, yeni.surum) < 0 }).length
     + kilitsizler.filter((b) => SURUM.test(b.betik || '') && surumKarsilastir(b.betik, yeni.betik) < 0).length
 }
 

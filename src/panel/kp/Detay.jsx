@@ -6,7 +6,7 @@ import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
-import { guncellemeDosyasi } from '../../tahta/toplu.js'
+import { acikkenAlir, guncellemeDosyasi } from '../../tahta/toplu.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
@@ -38,11 +38,11 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     if (gd.hata && !/olmalı\.$/.test(gd.hata)) return say(gd.hata)
     const surum = gd.surum ? gd.surum : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
     if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
-    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.', tamam: 'Gönder' }))) return
+    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. ' + (d.kilitli === false && acikkenAlir(d.surum) ? 'Tahta açık: paketi şimdi alır, kilitlenince kurar.' : 'Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.'), tamam: 'Gönder' }))) return
     try {
       const buf = await tar.arrayBuffer()
       const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
-      say(t.ad + ': güncelleme ' + (r.ok ? 'kuruldu, kilit ekranı yeni sürümle yeniden açılıyor ✓' : 'reddedildi'))
+      say(t.ad + ': güncelleme ' + (r.ok && r.veri && r.veri.bekliyor ? 'tahtada, kilitlenince kurulacak ✓' : r.ok ? 'kuruldu, kilit ekranı yeni sürümle yeniden açılıyor ✓' : 'reddedildi'))
     } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
     durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
   }

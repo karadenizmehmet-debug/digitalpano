@@ -10,7 +10,7 @@ import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisi
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
+import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
@@ -62,7 +62,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
         if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, baslatildi: null, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
-        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now(), betik: o.durum.betik || null, ag: o.durum.ag || null }
+        if (o.tur === 'durum') return { ...x, durum: 'bağlı', kilitli: o.durum.kilitli, surum: o.durum.surum, bekleyenSurum: o.durum.bekleyenSurum || null, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now(), betik: o.durum.betik || null, ag: o.durum.ag || null }
         if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
         if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
         return x
@@ -422,7 +422,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     let sonuc = 'hata'
     try {
       const r = await b.guncellemeGonder(buf, manifesto, (p) => setDurumlar((x) => ({ ...x, [id]: { ...(x[id] || {}), ilerleme: Math.round(p * 100) } })))
-      sonuc = r.ok ? 'kuruldu' : 'reddedildi'
+      sonuc = !r.ok ? 'reddedildi' : r.veri && r.veri.bekliyor ? 'alindi' : 'kuruldu'
     } catch (e) {}
     setDurumlar((x) => ({ ...x, [id]: { ...(x[id] || {}), ilerleme: null } }))
     topluYaz((x) => topluSonucYaz(x, o, no, id, sonuc))
@@ -524,7 +524,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
     const toplam = hedef.length + (kilitsizde ? kilitsizler.length : 0)
     if (!(await dlg.onay({ baslik: toplam + ' tahtaya v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
-      metin: (hedef.length ? parca.join(', ') + '. Kilitli tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Ders sürerken açık olan tahtaya dokunulmaz. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' : '')
+      metin: (hedef.length ? parca.join(', ') + '. Kilitli tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Açık tahta paketi şimdi alır, kilitlenince kurar (v' + ACIKKEN_ALIR + ' öncesi, kilitlenince alır); ders bölünmez. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' : '')
         + (kilitsizde ? (hedef.length ? ' ' : '') + kilitsizler.length + ' kilitsiz tahta dosyadaki Tahta Ayar betiğini alır: açık olan hemen, kapalı olan açılışta.' : '') }))) return
     let kilitsiz = [], betikSurum = null
     if (kilitsizde) {
@@ -766,12 +766,13 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                       <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {o.kuruldu + o.guncel + ks.filter(ksTamam).length} / {is.ids.length + ks.length} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
                       {g && <div><small>{g.ad} gönderiliyor{yuzde != null ? ' · %' + yuzde : ''}</small><div className="kp-ilerleme"><i style={{ width: (yuzde || 0) + '%' }} /></div></div>}
                       {!g && !!o.sirada && topluGonderen(isler) && <small className="kp-soluk kp-blok">Sırada: başka okuldaki gönderim bitince başlar.</small>}
-                      {!!hal('acik').length && <small className="kp-soluk kp-blok">Kilitlenince güncellenecek: {hal('acik').map(adi).join(', ')}</small>}
+                      {!!hal('alindi').length && <small className="kp-blok">Paket tahtada, kilitlenince kurulacak: {hal('alindi').map(adi).join(', ')} (panel açık kalmasa da olur)</small>}
+                      {!!hal('acik').length && <small className="kp-soluk kp-blok">Kilitlenince güncellenecek: {hal('acik').map(adi).join(', ')}. Panel açık olmalı.</small>}
                       {!!eskiler.length && <small className="kp-soluk kp-blok">Bağlanınca güncellenecek: {eskiler.map((id) => adi(id) + ' (v' + surumlu[id].surum + ')').join(', ')}. Panel açık olmalı.</small>}
                       {!!belirsiz.length && <small className="kp-soluk kp-blok">Şu an bağlı değil, sürümü bilinmiyor: {belirsiz.map(adi).join(', ')}. Bağlanınca bakılır, eskiyse güncellenir.</small>}
                       {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, surumlu[id], is))).map(adi).join(', ')}</small>}
                       {tamam.length + ks.length > ksBekleyen.length && <small className="kp-blok">Güncel: {[...tamam.map(adi), ...ks.filter(ksTamam).map((b) => b.ad)].join(', ')}</small>}
-                      {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Açılınca güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (kendisi alır, panel açık kalmasa da olur)</small>}
+                      {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Kendisi güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (açıksa birkaç dakikada, kapalıysa açılınca; panel açık kalmasa da olur)</small>}
                       <div className="kp-eylemler">{o.bitti
                         ? <button type="button" className="kp-btn" onClick={topluKapat}>Kapat</button>
                         : <button type="button" className="kp-btn kp-btn-sade kp-btn-kirmizi" onClick={topluDurdur}>Durdur</button>}</div>

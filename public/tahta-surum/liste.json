@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.51",
+      "betik": "2.10.0",
+      "boyut": 1010099,
+      "sha256": "b50452cbb71603d06c4bd07695720ba94b6122b89939fc4e8bfebaf8b46155f7",
+      "tarih": "28 Aralık 2026",
+      "not": "Bundan sonraki güncellemeleri tahta açıkken de alır, kilitlenince kurar; ders bölünmez."
+    },
+    {
       "surum": "1.0.50",
       "betik": "2.10.0",
       "boyut": 1009827,
@@ -15,14 +23,6 @@
       "sha256": "f30d747e2428664103486c4fad83ca5093574af818051afc87cde20d43d8d089",
       "tarih": "28 Aralık 2026",
       "not": "Kilitsiz tahta bağlantı kopunca panele daha çabuk yanıt verir (betik 2.9.2)."
-    },
-    {
-      "surum": "1.0.48",
-      "betik": "2.9.1",
-      "boyut": 1008244,
-      "sha256": "96a2df55a5e27284503794b76254acc3fba905c4a2ea3998db02d5db1247c8e4",
-      "tarih": "28 Aralık 2026",
-      "not": "Kilidi kaldırılan tahta panel listesine hemen girer; katılmadan önce gönderilmiş sistem güncellemesi başlamaz (betik 2.9.1)."
     }
   ]
 }

@@ -60,8 +60,9 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
 // betik (1.0.24): Tahta Ayar betiği { surum, yol, son: { islem, sonuc, zaman }, bekleyen: [islem] }. Betik kurulu
 // değilse surum null; bildirmeyen eski tahtada betik null.
 // ag (1.0.46): uzaktan başlatma için { mac, ip: '10.0.0.5/24' | null, wol: 'acik' | 'destek-yok' | 'hata' | null }. Eski tahtada null.
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null, betik = null, ag = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb, betik, ag }, tahtaGizli)
+// bekleyenSurum (1.0.51): tahta açıkken alınıp hazırlanmış, kilitlenince geçilecek sürüm. Yoksa ve eski tahtada null.
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null, betik = null, ag = null, bekleyenSurum = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb, betik, ag, bekleyenSurum }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

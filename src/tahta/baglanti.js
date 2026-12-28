@@ -372,7 +372,8 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     const r = await komut(komutAdi, { manifesto })
     // Kurulunca tahtadaki kilit yeni sürümle yeniden açılır, eski oturum ölür. Bağlantı hemen baştan kurulur:
     // yoksa panel eski oturuma komut gönderip (Aç gibi) yanıt bekler, sürüm de eski görünür (v2.14.2).
-    if (r.ok && komutAdi === 'guncelle' && kanal === k && bagli) koptu()
+    // Tahta açıksa (kilit 1.0.51+) yalnız hazırlar, yeniden açılmaz: bağlantı sürer.
+    if (r.ok && komutAdi === 'guncelle' && !(r.veri && r.veri.bekliyor) && kanal === k && bagli) koptu()
     return r
   }
   // Sayfa yeniden görünür olunca / internet dönünce: bağlı değilse beklemeden dene, bağlıysa ama sessizse yeniden kur.

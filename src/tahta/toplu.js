@@ -1,5 +1,6 @@
 // Kilit-Pano: toplu güncelleme sırası (saf). Mehmet Karadeniz, 2026-2027
-// Paket bir kez seçilir; panel açık kaldıkça tahtalara sırayla gider. Açık (ders sürüyor) tahta kilitlenince,
+// Paket bir kez seçilir; panel açık kaldıkça tahtalara sırayla gider. Açık (ders sürüyor) tahta paketi hemen alır, kilitlenince
+// kurar (kilit 1.0.51+); daha eski açık tahtaya kilitlenince gönderilir,
 // kapalı tahta bağlanınca alır. Aynı ya da yeni sürümdeki tahta atlanır.
 
 export function surumKarsilastir(a, b) {
@@ -17,15 +18,23 @@ export function guncellemeDosyasi(ad, boyut) {
   return m ? { surum: m[1] } : { hata: 'Dosya adı tahta-kilit-X.Y.Z.tar.gz olmalı.' }
 }
 
-// Bir tahtanın toplu güncellemedeki yeri: kuruldu | hata | gonderiliyor | guncel | acik | bagli-degil | sirada
+// Açıkken alıp kilitlenince kurabilen ilk sürüm (v2.43)
+export const ACIKKEN_ALIR = '1.0.51'
+export const acikkenAlir = (surum) => /^\d+\.\d+\.\d+$/.test(surum || '') && surumKarsilastir(surum, ACIKKEN_ALIR) >= 0
+
+// Bir tahtanın toplu güncellemedeki yeri: alindi (paket tahtada, kilitlenince kurulur) | kuruldu | hata | gonderiliyor | guncel | acik | bagli-degil | sirada
 export function topluHal(id, d, is) {
   if (is.sonuc[id] === 'kuruldu') return 'kuruldu'
   if (is.gonderen === id) return 'gonderiliyor'
   // Tahtanın bildirdiği sürüm yazılan sonuçtan üstündür: yanıt yolda kaybolmuş ama güncelleme kurulmuş olabilir.
   if (d && d.surum && surumKarsilastir(d.surum, is.surum) >= 0) return 'guncel'
+  const bagli = !!d && d.durum === 'bağlı'
+  if (bagli && d.bekleyenSurum && surumKarsilastir(d.bekleyenSurum, is.surum) >= 0) return 'alindi'
+  // Tahta kilitlendi, bekleyen sürüm yok ve hâlâ eski sürümde: yeni sürüm açılmamış, geri dönülmüş.
+  if (is.sonuc[id] === 'alindi' && bagli && d.kilitli && d.surum && !d.bekleyenSurum) return 'hata'
   if (is.sonuc[id]) return is.sonuc[id]
-  if (!d || !(d.durum === 'bağlı')) return 'bagli-degil'
-  if (!d.kilitli) return 'acik'
+  if (!bagli) return 'bagli-degil'
+  if (!d.kilitli && !acikkenAlir(d.surum)) return 'acik'
   return 'sirada'
 }
 
@@ -54,13 +63,13 @@ export function topluSonucYaz(isler, okul, no, id, sonuc) {
 
 // Özet: { kuruldu, guncel, hata, acik, bagliDegil, sirada, bitti }
 export function topluOzet(is, durumlar) {
-  const o = { kuruldu: 0, guncel: 0, hata: 0, acik: 0, bagliDegil: 0, sirada: 0, gonderiliyor: 0 }
+  const o = { kuruldu: 0, guncel: 0, hata: 0, acik: 0, bagliDegil: 0, sirada: 0, gonderiliyor: 0, alindi: 0 }
   for (const id of is.ids) {
     const h = topluHal(id, durumlar[id], is)
     if (h === 'kuruldu') o.kuruldu++; else if (h === 'guncel') o.guncel++; else if (h === 'hata' || h === 'reddedildi') o.hata++
-    else if (h === 'acik') o.acik++; else if (h === 'bagli-degil') o.bagliDegil++; else if (h === 'gonderiliyor') o.gonderiliyor++; else o.sirada++
+    else if (h === 'acik') o.acik++; else if (h === 'bagli-degil') o.bagliDegil++; else if (h === 'gonderiliyor') o.gonderiliyor++; else if (h === 'alindi') o.alindi++; else o.sirada++
   }
-  o.bitti = o.kuruldu + o.guncel + o.hata === is.ids.length
+  o.bitti = o.kuruldu + o.guncel + o.hata + o.alindi === is.ids.length
   return o
 }
 

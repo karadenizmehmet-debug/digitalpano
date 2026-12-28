@@ -391,3 +391,15 @@ test('toplu güncelleme (v2.30.1): kapalı tahtayı bekleyen iş yeni sürümü 
   assert.equal(topluYenilenir(null), true)
   assert.equal(topluYenilenir({ ...is, gonderen: 'b' }), false)
 })
+
+test('toplu güncelleme: açık tahta 1.0.51+ ise paketi hemen alır, kilitlenince kurar', () => {
+  const is = { surum: '1.0.52', ids: ['a', 'b'], sonuc: {}, gonderen: null }, d = (o) => ({ durum: 'bağlı', surum: '1.0.51', kilitli: false, bekleyenSurum: null, ...o })
+  assert.equal(topluSiradaki(is, { a: d({ surum: '1.0.50' }), b: d() }), 'b')                    // eski açık tahta kilidi bekler
+  const al = { ...is, ids: ['b'], sonuc: { b: 'alindi' } }
+  assert.equal(topluHal('b', d({ bekleyenSurum: '1.0.52' }), is), 'alindi')
+  assert.equal(topluHal('b', d({ bekleyenSurum: '1.0.51' }), { ...is, surum: '1.0.53' }), 'sirada')   // daha yeni paket yeniden gider
+  assert.equal(topluHal('b', { durum: 'ulaşılamıyor' }, al), 'alindi')
+  assert.equal(topluHal('b', d({ surum: '1.0.52', kilitli: true }), al), 'guncel')
+  assert.equal(topluHal('b', d({ kilitli: true }), al), 'hata')                                    // yeni sürüm açılmadı, geri dönüldü
+  assert.deepEqual([topluOzet(al, { b: d({ bekleyenSurum: '1.0.52' }) }).alindi, topluOzet(al, { b: d({ bekleyenSurum: '1.0.52' }) }).bitti], [1, true])
+})
