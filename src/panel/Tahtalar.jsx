@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -366,6 +366,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       if (Object.keys(g).length) await tahtaAyarIslem((a) => ({ ...a, aglar: { ...(a.aglar || {}), ...g } }))
     })().catch(() => {})
   }, [kasa, betikler, betikAcik, ayar])
+  // Kilit ile betik arasında geçen tahtanın son görülen hâli saklanır (v2.41.1): tahta kapalıyken de doğru bölümde dursun.
+  // Firestore'a yalnız hâl değişince yazılır.
+  const modYazilan = useRef({})
+  useEffect(() => {
+    if (!kasa || !ayarGeldi.current || !betikler.length) return
+    const g = modFarki((liste || []).filter((t) => t.okul === okul), betikler, durumlar, betikAcik, ayar.tahtaMod)
+    for (const id of Object.keys(g)) { if (modYazilan.current[id] === g[id]) delete g[id]; else modYazilan.current[id] = g[id] }
+    if (Object.keys(g).length) tahtaAyarIslem((x) => ({ ...x, tahtaMod: { ...(x.tahtaMod || {}), ...g } })).catch(() => {})
+  }, [kasa, liste, betikler, durumlar, betikAcik, ayar, okul])
   const okulAdi0 = (schools.find((x) => x.id === okul) || { ad: okul }).ad
   const bg = useBetikGonder({ okul, okulAdi: okulAdi0, kasa, ayar, say, tahtalar: betikler, yukle: betikYukle })
   // Tahta ayarları (v2.16): önce deneme tahtası, sonra sırayla öteki tahtalar; ilk hatada durur.
@@ -451,7 +460,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   if (!kasa) return <>{ust}<main className="kp-govde"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></main>{bildirim}</>
 
   const kasaKaydet = async (k) => { localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), parola.current)); setKasaDurum(k) }
-  const tumu = liste || [], buOkul = tumu.filter((t) => t.okul === okul)
+  const tumu = liste || []
+  // Kilidi kaldırılıp betiğe geçen tahta yalnız Kilitsiz bölümünde görünür (v2.41.1).
+  const { kilitliler: buOkul, kilitsizler } = modAyir(tumu.filter((t) => t.okul === okul), betikler, durumlar, betikAcik, ayar.tahtaMod)
   const okulAdi = (schools.find((s) => s.id === okul) || { ad: okul }).ad
   const adlar = {}
   basvurular.forEach((b) => { if (b.no) adlar[b.okul + ':' + b.no] = b.ad })
@@ -459,7 +470,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const kayit = (id, k) => { if (k) baglar.current[id] = k; else delete baglar.current[id] }
   const durumYaz = (id, f) => setDurumlar((x) => ({ ...x, [id]: f(x[id] || { durum: 'bağlanıyor' }) }))
   const surumlu = sonSurumEkle(liste || [], durumlar, ayar.surumler)   // sürümü bu oturumda görülmemiş tahtaya son bilinen sürüm
-  const eskiTahta = eskiSayisi(surumler[0], (liste || []).filter((t) => t.okul === okul), surumlu, betikler)
+  const eskiTahta = eskiSayisi(surumler[0], buOkul, surumlu, kilitsizler)
   const dur = (id) => durumlar[id] || { durum: 'bağlanıyor' }
   const kaydet = (yeni) => saveTahtalar(yeni).then(() => say('Kaydedildi ✓')).catch((e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   const secililer = buOkul.filter((t) => secili[t.id])
@@ -500,18 +511,18 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const gd = guncellemeDosyasi(tar.name, tar.size)
     if (gd.hata) return say(gd.hata)
     // v2.25: aynı dosya kilitsiz tahtalara da gider (içindeki Tahta Ayar betiği, okul paketiyle). Yalnız "Hepsini güncelle"de.
-    const kilitsizde = hepsi && betikler.length > 0
+    const kilitsizde = hepsi && kilitsizler.length > 0
     const surum = gd.surum, is0 = { surum, ids: hedef.map((t) => t.id), sonuc: {}, gonderen: null }
     const o = topluOzet(is0, surumlu)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
-    const toplam = hedef.length + (kilitsizde ? betikler.length : 0)
+    const toplam = hedef.length + (kilitsizde ? kilitsizler.length : 0)
     if (!(await dlg.onay({ baslik: toplam + ' tahtaya v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
       metin: (hedef.length ? parca.join(', ') + '. Kilitli tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Ders sürerken açık olan tahtaya dokunulmaz. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' : '')
-        + (kilitsizde ? (hedef.length ? ' ' : '') + betikler.length + ' kilitsiz tahta dosyadaki Tahta Ayar betiğini alır: açık olan hemen, kapalı olan açılışta.' : '') }))) return
+        + (kilitsizde ? (hedef.length ? ' ' : '') + kilitsizler.length + ' kilitsiz tahta dosyadaki Tahta Ayar betiğini alır: açık olan hemen, kapalı olan açılışta.' : '') }))) return
     let kilitsiz = [], betikSurum = null
     if (kilitsizde) {
       const r = await bg.dosyaGonder(tar)
-      if (r) { kilitsiz = betikler.map((x) => x.tahta); betikSurum = r.surum }
+      if (r) { kilitsiz = kilitsizler.map((x) => x.tahta); betikSurum = r.surum }
       if (r) say('Kilitsiz tahtalar: ' + r.anlik + ' tahta şimdi güncelleniyor' + (r.toplam - r.anlik > 0 ? ', ' + (r.toplam - r.anlik) + ' açılışta.' : '.'))
     }
     if (!hedef.length) {
@@ -603,7 +614,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const sec = (id, v) => setSecili((x) => ({ ...x, [id]: v }))
   const detay = detayId && tumu.find((t) => t.id === detayId)
   // Kilitsiz tahtanın ayrıntısı (v2.28)
-  const betikSecili = betikDetay && betikler.find((x) => x.tahta === betikDetay)
+  const betikSecili = betikDetay && kilitsizler.find((x) => x.tahta === betikDetay)
   const betikAc = (id) => { setDetayId(null); setBetikDetay(id); if (window.innerWidth < 1200) window.scrollTo(0, 0) }
   const betikYokla = async (id) => { const r = await zilCal(okul, [id], { govde: 'selam', sureMs: 8000 }); setBetikAcik((x) => ({ ...x, ...r })); if (!r[id]) say('Tahta yanıt vermedi: kapalı ya da internete bağlı değil.') }
   const betikDosya = async (f, h) => {
@@ -622,7 +633,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const d = e.currentTarget.querySelector('[data-sekme="' + k + '"]'); if (d) d.focus()
   }
   const kilitAdlari = Object.fromEntries(tumu.map((t) => [t.id, t.ad]))
-  const betikSatirlar = betikler.map((x) => ({ x, ad: betikAdi(ayar, okul, x, kilitAdlari), tur: zilDestekli(x.betik) ? betikTur(betikAcik[x.tahta]) : 'yok' }))
+  const betikSatirlar = kilitsizler.map((x) => ({ x, ad: betikAdi(ayar, okul, x, kilitAdlari), tur: zilDestekli(x.betik) ? betikTur(betikAcik[x.tahta]) : 'yok' }))
     .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'))
   // Uzaktan başlatmada kilitli ve betikli tahtalar tek listededir; gönderen olarak önce kilitliler seçilir.
   const betikPlan = betikEkle(betikSatirlar.map((b) => ({ tahta: b.x.tahta, kimlik: paketKimligi(okul, b.x.tahta), okul, ad: b.ad, destekli: wolDestekli(b.x.betik), acik: betikAcik[b.x.tahta] })), ayar.aglar)
@@ -691,20 +702,20 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
           {SEKMELER.map(([k, i, l]) => (
             <button type="button" key={k} role="tab" data-sekme={k} aria-selected={sekme === k} tabIndex={sekme === k ? 0 : -1} onClick={() => sekmeSec(k)}>
               <span className="kp-nav-ik"><Ikon ad={i} boy={20} /></span><span>{l}</span>
-              {k === 'tahta' && <span className="kp-nav-sayi">{buOkul.length + betikler.length}</span>}
+              {k === 'tahta' && <span className="kp-nav-sayi">{buOkul.length + kilitsizler.length}</span>}
               {k === 'ogretmen' && bekleyenSayi ? <span className="kp-rozet" aria-label={bekleyenSayi + ' onay bekliyor'}>{bekleyenSayi}</span> : null}
             </button>))}
         </nav>
         <main className="kp-govde" role="tabpanel">
           {sekme === 'tahta' ? !!bekleyenSayi && <button type="button" className="kp-onay-bekler" onClick={() => sekmeSec('ogretmen')}>{bekleyenSayi} öğretmen onay bekliyor<Ikon ad="sag" boy={16} /></button>
-            : <p className="kp-sayfa-alt">{buOkul.length + betikler.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen{bekleyenSayi ? <> · <em>{bekleyenSayi} onay bekliyor</em></> : null}</p>}
+            : <p className="kp-sayfa-alt">{buOkul.length + kilitsizler.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen{bekleyenSayi ? <> · <em>{bekleyenSayi} onay bekliyor</em></> : null}</p>}
 
           {sekme === 'tahta' && <div className={'kp-ikili' + (detay || betikSecili ? ' detayli' : '')}>
             <div className="kp-liste-alani">
               {liste === null ? (
                 <div className="kp-tablo-kap"><table className="kp-tablo kp-iskelet" aria-label="Tahtalar yükleniyor"><tbody>
                   {[0, 1, 2].map((i) => <tr key={i}><td style={{ height: 52 }}><span style={{ width: 80 }} /></td><td><span style={{ width: '60%' }} /></td></tr>)}</tbody></table></div>
-              ) : !buOkul.length && !betikler.length ? (
+              ) : !buOkul.length && !kilitsizler.length ? (
                 <Bos baslik="Bu okulda tahta yok" metin="Kilitli tahta: kurulumun sonunda çıkan QR'ı okutun. Kilitsiz tahta: USB'den Yalnız betik ile kurun; okula bir ayar gönderin, tahta açılışta uygulayıp listeye girer.">
                   <button type="button" className="kp-btn kp-btn-birincil" onClick={() => setEkle(true)}><Ikon ad="arti" boy={18} />Tahta ekle</button>
                   <div style={{ marginTop: 10 }}>{kilitsizEylemler}</div>{usbIndir}</Bos>
@@ -718,7 +729,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 : <div className="kp-toplu">
                   {!!buOkul.length && <><button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => herkese('kilitle')}><Ikon ad="kilit" boy={20} />Hepsini kilitle</button>
                   <button type="button" className="kp-btn kp-btn-ac kp-btn-buyuk" onClick={() => hepsiniAc(buOkul)}><Ikon ad="kilitAcik" boy={20} />Hepsini aç</button></>}
-                  {buOkul.length + betikler.length > 8 && <label className="kp-ara kp-yalniz-genis"><Ikon ad="ara" boy={18} /><input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Tahta ara" aria-label="Tahta ara" /></label>}
+                  {buOkul.length + kilitsizler.length > 8 && <label className="kp-ara kp-yalniz-genis"><Ikon ad="ara" boy={18} /><input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Tahta ara" aria-label="Tahta ara" /></label>}
                   <button type="button" className="kp-btn kp-btn-buyuk kp-diger-btn" aria-haspopup="dialog" onClick={() => setDiger(true)}><Ikon ad="ayarlar" boy={20} />Diğer</button>
                 </div>}
                 {surumSec.el}

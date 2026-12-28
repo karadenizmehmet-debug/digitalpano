@@ -178,3 +178,25 @@ export function durumCoz(d) {
 // kilitAdlari (v2.24): kilidi kaldırılıp betiğe geçen tahta kilidin kimliğini taşır; panelde kilitteki adı kullanılır.
 export const betikAdi = (ayar, okul, x, kilitAdlari = {}) => ((ayar && ayar.betikAdlari && ayar.betikAdlari[paketKimligi(okul, x.tahta)]) || kilitAdlari[x.tahta] || x.ad)
 export const betikTur = (acik) => (acik === true ? 'acik' : acik === false ? 'yok' : 'baglaniyor')
+
+// Kilidi kaldırılıp betiğe geçen tahta aynı kimliği taşır: hem kilitli listede hem betikDurum'da kaydı olur (v2.41.1).
+// Tahta tek bölümde görünür. Şu an bağlı kilit ya da selama yanıt veren betik kesindir; ikisi de sessizse son görülen hâli
+// (mod = ayar.tahtaMod { kimlik: 'kilit' | 'betik' }), o da yoksa betik kaydı geçerlidir.
+const modu = (id, durumlar, acik, mod) => ((durumlar[id] || {}).durum === 'bağlı' ? 'kilit' : acik[id] === true ? 'betik' : mod[id] || 'betik')
+export function modAyir(kilitliler, betikler, durumlar = {}, acik = {}, mod = {}) {
+  const k = new Set(kilitliler.map((t) => t.id)), b = new Set(betikler.map((x) => x.tahta))
+  return {
+    kilitliler: kilitliler.filter((t) => !b.has(t.id) || modu(t.id, durumlar, acik, mod) === 'kilit'),
+    kilitsizler: betikler.filter((x) => !k.has(x.tahta) || modu(x.tahta, durumlar, acik, mod) === 'betik')
+  }
+}
+// Kesin görülen ve kayıttan farklı hâller (yazılacaklar). Kayıt yokken 'betik' zaten varsayılandır, yazılmaz.
+export function modFarki(kilitliler, betikler, durumlar = {}, acik = {}, mod = {}) {
+  const f = {}, b = new Set(betikler.map((x) => x.tahta))
+  for (const { id } of kilitliler) {
+    if (!b.has(id)) continue
+    const m = (durumlar[id] || {}).durum === 'bağlı' ? 'kilit' : acik[id] === true ? 'betik' : null
+    if (m && m !== (mod[id] || 'betik')) f[id] = m
+  }
+  return f
+}

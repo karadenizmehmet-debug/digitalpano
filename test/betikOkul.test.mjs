@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -142,4 +142,22 @@ test('paneldeki ad tahtaya (v2.30): ayrı imzalı belge, yalnız 2.8.0+ ve deği
   assert.deepEqual(gidecekAdlar(ayar, 'o', l), [{ tahta: 't-1', betik: '2.8.0', ad: '7-B' }])
   assert.deepEqual(gidecekAdlar({ ...ayar, betikAdGiden: { 'o--t-1': '7-B' } }, 'o', l), [])
   assert.equal(gidecekAdlar({ ...ayar, betikAdGiden: { 'o--t-1': '7-A' } }, 'o', l).length, 1)
+})
+
+test('modAyir: kilitten betiğe geçen tahta tek bölümde görünür', () => {
+  const k = [{ id: 'bt' }, { id: 'secmeli' }], b = [{ tahta: 'secmeli' }, { tahta: 't-9' }]
+  const ad = (r) => [r.kilitliler.map((t) => t.id).join(), r.kilitsizler.map((x) => x.tahta).join()]
+  assert.deepEqual(ad(modAyir(k, b)), ['bt', 'secmeli,t-9'])                                                  // ikisi de sessiz, kayıt yok
+  assert.deepEqual(ad(modAyir(k, b, { secmeli: { durum: 'bağlı' } })), ['bt,secmeli', 't-9'])                  // kilit yeniden kurulmuş
+  assert.deepEqual(ad(modAyir(k, b, {}, {}, { secmeli: 'kilit' })), ['bt,secmeli', 't-9'])                     // kapalı, son hâli kilit
+  assert.deepEqual(ad(modAyir(k, b, {}, { secmeli: true }, { secmeli: 'kilit' })), ['bt', 'secmeli,t-9'])      // betik yanıt verdi
+  assert.deepEqual(ad(modAyir(k, [])), ['bt,secmeli', ''])
+})
+test('modFarki: yalnız kesin görülen ve değişen hâl yazılır', () => {
+  const k = [{ id: 'bt' }, { id: 'secmeli' }], b = [{ tahta: 'secmeli' }]
+  assert.deepEqual(modFarki(k, b, { bt: { durum: 'bağlı' } }, { secmeli: true }), {})
+  assert.deepEqual(modFarki(k, b, { secmeli: { durum: 'bağlı' } }), { secmeli: 'kilit' })
+  assert.deepEqual(modFarki(k, b, { secmeli: { durum: 'bağlı' } }, {}, { secmeli: 'kilit' }), {})
+  assert.deepEqual(modFarki(k, b, {}, { secmeli: true }, { secmeli: 'kilit' }), { secmeli: 'betik' })
+  assert.deepEqual(modFarki(k, b, {}, { secmeli: false }, { secmeli: 'kilit' }), {})
 })

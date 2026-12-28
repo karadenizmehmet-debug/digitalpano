@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.48",
+      "betik": "2.9.1",
+      "boyut": 1008244,
+      "sha256": "96a2df55a5e27284503794b76254acc3fba905c4a2ea3998db02d5db1247c8e4",
+      "tarih": "28 Aralık 2026",
+      "not": "Kilidi kaldırılan tahta panel listesine hemen girer; katılmadan önce gönderilmiş sistem güncellemesi başlamaz (betik 2.9.1)."
+    },
+    {
       "surum": "1.0.47",
       "betik": "2.9.0",
       "boyut": 1007846,
@@ -15,14 +23,6 @@
       "sha256": "76ebc5e15a4367f7b6e0d3be9533722429aed1b15b283e94cc32378b227e1ada",
       "tarih": "28 Aralık 2026",
       "not": "Kapalı tahta panelden başlatılabilir (Wake-on-LAN). BIOS'ta \"PME ile uyan\" her tahtada bir kez açılmalı."
-    },
-    {
-      "surum": "1.0.45",
-      "betik": "2.8.6",
-      "boyut": 1001666,
-      "sha256": "f66df8a0d6cad6267ad6f313d47ddb8b4e34882f61d100c4a05e826ef068c8f5",
-      "tarih": "28 Aralık 2026",
-      "not": "Güncelleme paketi yarıdan küçük, daha çabuk gider. Yer imleri ve Pardus denetimi daha kısa sürer."
     }
   ]
 }
