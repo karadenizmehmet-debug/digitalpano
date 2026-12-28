@@ -62,7 +62,7 @@ test('wol isteği imzalı, tek kullanımlık yanıt kutulu; yanıt denetlenir', 
   const getir = (cevap, posta = true) => (u, o) => o.method === 'POST' ? Promise.resolve({ ok: posta, text: async () => '' })
     : posta ? Promise.resolve({ ok: true, text: async () => JSON.stringify(cevap) }) : new Promise((r, red) => o.signal.addEventListener('abort', () => red(new Error('x'))))
   const w = (c, p) => wolGonder({ okul: 'o', tahta: 't-111', gizli: k.gizli, getir: getir(c, p) })
-  assert.deepEqual(await w({ mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 }), { teslim: true, bilgi: { mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 } })
+  assert.deepEqual(await w({ mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 }), { teslim: true, bilgi: { mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0, depo: null } })
   assert.deepEqual(await w({ mac: 'kötü' }), { teslim: true, bilgi: null })
   assert.deepEqual(await w(null, false), { teslim: false, bilgi: null })
 })

@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, bekleyenKilit, kilitKimligi } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -14,7 +14,7 @@ import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
-import { KASA, hatirlaYaz } from './kp/yardim.js'
+import { KASA, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
@@ -297,13 +297,20 @@ const SEKMELER = [['tahta', 'tahta', 'Tahtalar'], ['ogretmen', 'kisiler', 'Öğr
 const FILTRELER = [['tumu', 'Tümü'], ['acik', 'Açık'], ['kilitli', 'Kilitli'], ['yok', 'Kapalı']]
 const filtreUyar = (f, tur) => f === 'tumu' || (f === 'acik' ? tur === 'acik' : f === 'kilitli' ? (tur === 'kilitli' || tur === 'bekliyor') : (tur === 'yok' || tur === 'baglaniyor'))
 
+const GUC_YAZI = {
+  mesgul: 'güncelleme ya da ayar sürüyor, bitince yeniden deneyin.', saat: 'tahtanın saati yanlış, komut alınmadı. Önce Ayar gönder ile saati eşitleyin.',
+  suruyor: 'geri sayım zaten sürüyor.', ulasilamadi: 'tahtaya ulaşılamadı, komut gitmedi.', 'yanit-yok': 'komut gitti ama tahta sonucu bildirmedi. Bir iki dakika sonra duruma bakın.',
+  'depo-yok': 'tahtada kilit paketi yok. Bir kez USB ile kurulum gerekir.' }
 const BAGLANMADI = ' başlatıldı ama bağlanmadı. Tahta açılmadıysa fişine, ağ kablosuna ve BIOS\'taki "PME ile uyan" ayarına bakın.'
 
 function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis, kullanici }) {
   const dlg = useDiyalog()
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
   const [liste, setListe] = useState(null), [ayar, setAyar] = useState({}), [basvurular, setBasvurular] = useState([])
-  const [okul, setOkul] = useState((schools[0] && schools[0].id) || 'pano')
+  // Son seçilen okul bu cihazda hatırlanır (v2.44). Okul silinmişse ilk okula döner.
+  const [okul, setOkul0] = useState(() => sonOkulOku() || (schools[0] && schools[0].id) || 'pano')
+  const setOkul = (o) => { sonOkulYaz(o); setOkul0(o) }
+  useEffect(() => { if (schools.length > 1 && !schools.some((x) => x.id === okul)) setOkul0(schools[0].id) }, [schools.length, okul])
   const baglar = useRef({}), elleDene = useRef({})
   const [secili, setSecili] = useState({}), [secim, setSecim] = useState(false), [filtre, setFiltre] = useState('tumu'), [ekle, setEkle] = useState(false), [diger, setDiger] = useState(false), [ara, setAra] = useState('')
   const [sekme, setSekme] = useState('tahta'), [detayId, setDetayId] = useState(null), [durumlar, setDurumlar] = useState({}), [, setTik] = useState(0), [yenileTur, setYenileTur] = useState(0)
@@ -356,6 +363,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   }, [betikler, sekme, okul])
   // Açık betikli tahtanın MAC adresi ve ağı (v2.41): panel açılışı başına tahta başına bir kez yedek hattan sorulur.
   // Firestore'a yalnız değişince yazılır.
+  const [betikDepo, setBetikDepo] = useState({})   // tahtada bekleyen kilit paketinin sürümü (v2.44)
   const agSorulan = useRef({}), [betikBaslat, setBetikBaslat] = useState({}), betikRef = useRef({})
   betikRef.current = { acik: betikAcik, baslat: betikBaslat }
   useEffect(() => {
@@ -367,7 +375,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       const d = {}
       for (const x of l) {
         const k = paketKimligi(okul, x.tahta), { bilgi } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli })
-        if (bilgi) d[k] = { durum: 'bağlı', ag: bilgi }; else delete agSorulan.current[k]   // yanıt yoksa sonraki yoklamada yeniden
+        if (bilgi) { d[k] = { durum: 'bağlı', ag: bilgi }; setBetikDepo((y) => ({ ...y, [x.tahta]: bilgi.depo })) } else delete agSorulan.current[k]   // yanıt yoksa sonraki yoklamada yeniden
       }
       const g = agFarki(Object.keys(d).map((id) => ({ id })), d, ayar.aglar)
       if (Object.keys(g).length) await tahtaAyarIslem((a) => ({ ...a, aglar: { ...(a.aglar || {}), ...g } }))
@@ -382,6 +390,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     for (const id of Object.keys(g)) { if (modYazilan.current[id] === g[id]) delete g[id]; else modYazilan.current[id] = g[id] }
     if (Object.keys(g).length) tahtaAyarIslem((x) => ({ ...x, tahtaMod: { ...(x.tahtaMod || {}), ...g } })).catch(() => {})
   }, [kasa, liste, betikler, durumlar, betikAcik, ayar, okul])
+  // İlk kez kilit kurulan tahtanın eski betik kaydı (t-...) kilit bağlanınca silinir; tahta artık kilitli kaydıyla sürer.
+  useEffect(() => {
+    for (const x of betikler) {
+      const id = kilitKimligi(okul, x.tahta)
+      if (id === x.tahta || (durumlar[id] || {}).durum !== 'bağlı') continue
+      setBetikler((l) => l.filter((b) => b.tahta !== x.tahta))
+      betikTahtaSil(paketKimligi(okul, x.tahta)).catch(() => {})
+    }
+  }, [betikler, durumlar, okul])
   const okulAdi0 = (schools.find((x) => x.id === okul) || { ad: okul }).ad
   const bg = useBetikGonder({ okul, okulAdi: okulAdi0, kasa, ayar, say, tahtalar: betikler, yukle: betikYukle })
   // Tahta ayarları (v2.16): önce deneme tahtası, sonra sırayla öteki tahtalar; ilk hatada durur.
@@ -652,6 +669,27 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { await tahtaAyarIslem((a) => ({ ...a, betikAdlari: { ...(a.betikAdlari || {}), [paketKimligi(okul, x.tahta)]: y.trim() } })); say('✓ Ad değişti: ' + y.trim()) }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
+  // Kilidi panelden kurma (v2.44): tahta bekleyen paketten kurar. İlk kez kuruluyorsa panele boş anahtarlı kayıt eklenir;
+  // tahta kimlik kartını gönderince "Onayla" çıkar. Daha önce kilitli olan tahta eski kaydıyla kendisi bağlanır.
+  const kilitKur = async (x, ad) => {
+    if (!(await dlg.onay({ baslik: ad + ' tahtasına kilit kurulsun mu?', tamam: 'Kilidi kur', tehlike: true,
+      metin: 'Tahtada 1 dakika geri sayım çıkar, sonra kilit kurulur ve tahta kilitlenir. Kaydedilmemiş çalışma kaybolabilir. Ders olup olmadığı buradan görünmez. Öğretmenlerin tahtayı açabilmesi için Öğretmenler bölümünde kayıtlı olmaları gerekir.' }))) return
+    say(ad + ': komut gönderiliyor…')
+    const r = await gucGonder({ okul, tahta: x.tahta, islem: 'kilit-kur', gizli: kasa.gizli }).catch(() => 'hata')
+    if (r !== 'tamam') return say(ad + ': ' + (GUC_YAZI[r] || 'komut uygulanamadı.'))
+    const id = kilitKimligi(okul, x.tahta)
+    try { if (!tumu.some((t) => t.id === id)) await saveTahtalar([...tumu, bekleyenKilit(okul, x.tahta, ad)]) } catch (e) { return say('Panele eklenemedi: ' + (e.code || e.message)) }
+    setBetikDetay(null); say('✓ ' + ad + ': 1 dakika sonra kilit kuruluyor. Birkaç dakikada kilitli tahtalara geçer.')
+    // Kurulum sürerken bağlantı sık denenir (yoksa deneme arası 60 sn'ye çıkmış olur).
+    const son = Date.now() + 8 * 60000
+    const tur = () => { const d = durumlarRef.current[id]; if (Date.now() > son || (d && (bagli(d) || d.kimlik))) return; if (baglar.current[id]) baglar.current[id].yenidenDene(); setTimeout(tur, 15000) }
+    setTimeout(tur, 70000)
+  }
+  // Kilidi panelden kaldırma (v2.44): betik tahtayı devralır, listeye kendisi yazar; liste birkaç kez yenilenir.
+  const kilitKalkti = (t) => {
+    delete agSorulan.current[paketKimligi(okul, t.id)]
+    ;[20000, 45000, 90000, 180000].forEach((ms) => setTimeout(betikYukle, ms))
+  }
   // Betikli tahtayı kapatma / yeniden başlatma (v2.42)
   const betikGuc = async (x, ad, islem) => {
     const kapat = islem === 'kapat'
@@ -664,9 +702,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       // Geri sayım 60 sn, kapanma birkaç sn: ardından durum bir kez sorulur, yanıt yoksa kart Kapalı olur.
       setTimeout(async () => { const s = await zilCal(okul, [x.tahta], { govde: 'selam', sureMs: 8000 }); setBetikAcik((y) => ({ ...y, ...s })) }, 80000)
     }
-    say(r === 'tamam' ? '✓ ' + ad + (kapat ? ' 1 dakika sonra kapanacak.' : ' 1 dakika sonra yeniden başlayacak.') : ad + ': ' + ({
-      mesgul: 'güncelleme ya da ayar sürüyor, bitince yeniden deneyin.', saat: 'tahtanın saati yanlış, komut alınmadı. Önce Ayar gönder ile saati eşitleyin.',
-      suruyor: 'geri sayım zaten sürüyor.', ulasilamadi: 'tahtaya ulaşılamadı, komut gitmedi.', 'yanit-yok': 'komut gitti ama tahta sonucu bildirmedi. Bir iki dakika sonra duruma bakın.' }[r] || 'komut uygulanamadı.'))
+    say(r === 'tamam' ? '✓ ' + ad + (kapat ? ' 1 dakika sonra kapanacak.' : ' 1 dakika sonra yeniden başlayacak.') : ad + ': ' + (GUC_YAZI[r] || 'komut uygulanamadı.'))
   }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.
   const betikSil = async (x, ad) => {
@@ -804,9 +840,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay guc={betikGuc} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay guc={betikGuc} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
-            {detay && <TahtaDetay key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+            {detay && <TahtaDetay kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}

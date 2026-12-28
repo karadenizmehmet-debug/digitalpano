@@ -1,7 +1,7 @@
 // Kilit-Pano: kilitsiz (yalnız betik) tahtanın ayrıntısı, v2.28. Kilitli tahtanın ayrıntısıyla (Detay.jsx) aynı düzen;
 // yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
 import { useState } from 'react'
-import { GUC_BETIK, ZIL_BETIK, betikTur, gucDestekli, zilDestekli } from '../../tahta/betikOkul.js'
+import { GUC_BETIK, ZIL_BETIK, betikTur, KILIT_KUR_BETIK, gucDestekli, kilitKurDestekli, zilDestekli } from '../../tahta/betikOkul.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { SONUC_AD } from '../../tahta/betik.js'
 import { Katman, onceYazi, tarih } from './ortak.jsx'
@@ -17,11 +17,12 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor, guc }) {
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor, guc, kilitKur, depo }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false)
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const gucAlt = !gucDestekli(x.betik) ? 'Betik v' + GUC_BETIK + ' gerekir: önce güncelleme gönderin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : 'Onay sorar, tahtada 1 dakika geri sayar', gucKapali = !gucDestekli(x.betik) || acik !== true || surer
+  const kurSebep = !kilitKurDestekli(x.betik) ? 'Betik v' + KILIT_KUR_BETIK + ' gerekir: önce güncelleme gönderin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : depo === undefined ? 'Tahtaya soruluyor…' : !depo ? 'Tahtada kilit paketi yok: bir kez USB ile kurun' : null
   const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
   return (
     <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>
@@ -58,6 +59,10 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
           <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
           <Satir ikon="yukle" ad="Güncelleme gönder" alt={sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir · yalnız betik yenilenir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
+        </div></Katman>
+
+        <Katman ikon="kilit" baslik="Kilit" alt="Bu tahtaya kilit kur"><div className="kp-satirlar">
+          <Satir ikon="kilit" ad="Kilidi kur" alt={kurSebep || 'USB gerekmez, paket tahtada (v' + depo + ')'} kapali={!!kurSebep || surer} f={() => kilitKur(x, ad)} />
         </div></Katman>
 
         <Katman ikon="guc" renk="kirmizi" baslik="Kapat ya da yeniden başlat" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">

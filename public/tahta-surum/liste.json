@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.52",
+      "betik": "2.11.0",
+      "boyut": 1014284,
+      "sha256": "1d2b0c13bbdb9765125729eec23773c45316835351f5619f77ecc4ea9eda736d",
+      "tarih": "28 Aralık 2026",
+      "not": "Kilit panelden kaldırılıp yeniden kurulabilir (betik 2.11.0). Yalnız betikli tahtada önce bir kez USB gerekir."
+    },
+    {
       "surum": "1.0.51",
       "betik": "2.10.0",
       "boyut": 1010099,
@@ -15,14 +23,6 @@
       "sha256": "89e3d9a3ec077d9db03fb4a45a95445bb8395bea03664b042ade2363a93d5a72",
       "tarih": "28 Aralık 2026",
       "not": "Yalnız betikli tahtalar da panelden kapatılıp yeniden başlatılabilir (betik 2.10.0)."
-    },
-    {
-      "surum": "1.0.49",
-      "betik": "2.9.2",
-      "boyut": 1008322,
-      "sha256": "f30d747e2428664103486c4fad83ca5093574af818051afc87cde20d43d8d089",
-      "tarih": "28 Aralık 2026",
-      "not": "Kilitsiz tahta bağlantı kopunca panele daha çabuk yanıt verir (betik 2.9.2)."
     }
   ]
 }

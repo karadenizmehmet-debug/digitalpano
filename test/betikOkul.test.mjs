@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu, bekleyenKilit, kilitKimligi, kilitKurDestekli } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -168,4 +168,14 @@ test('selamSonucu: az önce sonuç yazan tahta yanıt vermese de kapalı sayılm
   assert.deepEqual(selamSonucu({ a: true, b: true }, b, 1060000), { a: true, b: true })
   assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 1030000 }), { a: false })   // panelden kapatıldı
   assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 900000 }), { a: undefined })   // kapatıldıktan sonra yeniden açılmış
+})
+
+test('kilit panelden kurulunca: kimlik okulla başlar, kimlik kartı gelince tahta kilitli bölüme geçer', () => {
+  assert.equal(kilitKimligi('pano-x', 't-ab12'), 'pano-x-t-ab12'); assert.equal(kilitKimligi('pano-x', 'pano-x-k3f9q2'), 'pano-x-k3f9q2')
+  assert.deepEqual(['2.10.0', '2.11.0', '?'].map(kilitKurDestekli), [false, true, false])
+  const t = bekleyenKilit('pano-x', 't-ab12', '6-A'), b = [{ tahta: 't-ab12' }], say = (r) => [r.kilitliler.length, r.kilitsizler.length]
+  assert.equal(t.id, 'pano-x-t-ab12'); assert.equal(atob(t.acikAnahtar).length, 32)
+  assert.deepEqual(say(modAyir([t], b, {}, { 't-ab12': true })), [0, 1])                             // geri sayım sürüyor
+  assert.deepEqual(say(modAyir([t], b, { [t.id]: { durum: 'ulaşılamıyor', kimlik: {} } })), [1, 0])  // kuruldu, onay bekliyor
+  assert.deepEqual(modFarki([t], b, { [t.id]: { kimlik: {} } }), { [t.id]: 'kilit' })
 })

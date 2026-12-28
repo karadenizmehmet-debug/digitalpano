@@ -127,7 +127,7 @@ export function wolIstegi({ okul, tahta, macler = [], zaman = Date.now() }, gizl
 // Dönen: { teslim, bilgi: { mac, ip, wol, sayi } | null }. Yanıt imzasızdır (tahtanın anahtarı yok): yalnız MAC/ağ için kullanılır.
 export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, sureMs }) {
   const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
-  const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0 } : null
+  const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0, depo: surumMu(b.depo) ? b.depo : null } : null
   return { teslim, bilgi }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
@@ -145,10 +145,19 @@ async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch,
 }
 
 // Betikli tahtayı kapatma / yeniden başlatma (v2.42, betik 2.10.0+): imzalı "guc" zili. Tahta bir dakika geri sayar.
+// kilit-kur ayrıca depo-yok döner (tahtada paket yok).
 // Dönen: tamam | mesgul (güncelleme sürüyor) | saat (tahtanın saati yanlış) | suruyor (geri sayım zaten var) | hata |
 // yanit-yok (teslim edildi, sonuç gelmedi) | ulasilamadi
 export const GUC_BETIK = '2.10.0'
-export const GUC_ISLEMLERI = ['kapat', 'yeniden-baslat']
+export const GUC_ISLEMLERI = ['kapat', 'yeniden-baslat', 'kilit-kur']
+// Kilidi panelden kurma (v2.44, betik 2.11.0+): tahtada bekleyen paketten. depo: tahtadaki paketin sürümü (wolGonder bilgisi).
+export const KILIT_KUR_BETIK = '2.11.0'
+export const kilitKurDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, KILIT_KUR_BETIK) >= 0
+// Kilit kurulunca tahtanın kimliği okulla başlar (t-ab12 → pano-x-t-ab12); önceden kilitliyse zaten öyledir ve değişmez.
+export const kilitKimligi = (okul, tahta) => (tahta.startsWith(okul + '-') ? tahta : okul + '-' + tahta)
+// Henüz bağlanılmamış kilidin panel kaydı: anahtarlar boş geçer, tahta kimlik kartını gönderince yönetici "Onayla" der.
+const BOS_ANAHTAR = 'A'.repeat(43) + '='
+export const bekleyenKilit = (okul, tahta, ad) => { const id = kilitKimligi(okul, tahta); return { id, okul, ad, peerId: 'yeni-' + id, acikAnahtar: BOS_ANAHTAR, yardimciAcik: BOS_ANAHTAR } }
 export const gucDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, GUC_BETIK) >= 0
 export function gucIstegi({ okul, tahta, islem, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
@@ -159,7 +168,7 @@ export function gucIstegi({ okul, tahta, islem, zaman = Date.now() }, gizli) {
 export async function gucGonder({ okul, tahta, islem, gizli, getir, kok, sureMs }) {
   const { teslim, b } = await yanitliZil({ okul, tahta, ...gucIstegi({ okul, tahta, islem }, gizli), getir, kok, sureMs })
   if (!teslim) return 'ulasilamadi'
-  return b && ['tamam', 'mesgul', 'saat', 'suruyor', 'hata'].includes(b.guc) ? b.guc : 'yanit-yok'
+  return b && ['tamam', 'mesgul', 'saat', 'suruyor', 'hata', 'depo-yok'].includes(b.guc) ? b.guc : 'yanit-yok'
 }
 
 // Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.
@@ -205,21 +214,24 @@ export const betikTur = (acik) => (acik === true ? 'acik' : acik === false ? 'yo
 // Kilidi kaldırılıp betiğe geçen tahta aynı kimliği taşır: hem kilitli listede hem betikDurum'da kaydı olur (v2.41.1).
 // Tahta tek bölümde görünür. Şu an bağlı kilit ya da selama yanıt veren betik kesindir; ikisi de sessizse son görülen hâli
 // (mod = ayar.tahtaMod { kimlik: 'kilit' | 'betik' }), o da yoksa betik kaydı geçerlidir.
-const modu = (id, durumlar, acik, mod) => ((durumlar[id] || {}).durum === 'bağlı' ? 'kilit' : acik[id] === true ? 'betik' : mod[id] || 'betik')
+// Kimlik kartı gelen kilit de çalışıyordur (yeni kuruldu, onay bekliyor). Kilit kurulurken t-ab12 kimliği okul-t-ab12 olur: ikisi aynı tahtadır.
+const kilitVar = (d) => !!d && (d.durum === 'bağlı' || !!d.kimlik)
+const ayniTahta = (t, x) => t.id === x.tahta || (!!t.okul && t.id === kilitKimligi(t.okul, x.tahta))
+const modu = (t, x, durumlar, acik, mod) => (kilitVar(durumlar[t.id]) ? 'kilit' : acik[x.tahta] === true ? 'betik' : mod[t.id] || 'betik')
 export function modAyir(kilitliler, betikler, durumlar = {}, acik = {}, mod = {}) {
-  const k = new Set(kilitliler.map((t) => t.id)), b = new Set(betikler.map((x) => x.tahta))
   return {
-    kilitliler: kilitliler.filter((t) => !b.has(t.id) || modu(t.id, durumlar, acik, mod) === 'kilit'),
-    kilitsizler: betikler.filter((x) => !k.has(x.tahta) || modu(x.tahta, durumlar, acik, mod) === 'betik')
+    kilitliler: kilitliler.filter((t) => betikler.filter((x) => ayniTahta(t, x)).every((x) => modu(t, x, durumlar, acik, mod) === 'kilit')),
+    kilitsizler: betikler.filter((x) => kilitliler.filter((t) => ayniTahta(t, x)).every((t) => modu(t, x, durumlar, acik, mod) === 'betik'))
   }
 }
 // Kesin görülen ve kayıttan farklı hâller (yazılacaklar). Kayıt yokken 'betik' zaten varsayılandır, yazılmaz.
 export function modFarki(kilitliler, betikler, durumlar = {}, acik = {}, mod = {}) {
-  const f = {}, b = new Set(betikler.map((x) => x.tahta))
-  for (const { id } of kilitliler) {
-    if (!b.has(id)) continue
-    const m = (durumlar[id] || {}).durum === 'bağlı' ? 'kilit' : acik[id] === true ? 'betik' : null
-    if (m && m !== (mod[id] || 'betik')) f[id] = m
+  const f = {}
+  for (const t of kilitliler) {
+    const l = betikler.filter((x) => ayniTahta(t, x))
+    if (!l.length) continue
+    const m = kilitVar(durumlar[t.id]) ? 'kilit' : l.some((x) => acik[x.tahta] === true) ? 'betik' : null
+    if (m && m !== (mod[t.id] || 'betik')) f[t.id] = m
   }
   return f
 }

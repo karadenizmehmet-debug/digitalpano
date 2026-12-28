@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Katman, useDiyalog } from './kp/ortak.jsx'
 import { Ikon } from './Ikon.jsx'
+import { sonOkulYaz } from './kp/yardim.js'
 import { CFG_ID, createSchool, removeSchool, schoolUrl, setSchoolPath } from '../lib/firebase.js'
 import { adresSahibi, slugify, validSlug } from '../lib/okul.js'
 
@@ -52,7 +53,7 @@ export function SchoolsEditor({ schools, say }) {
             <small>{kisa(u)}</small>
             <div className="p-btns">
               <a className="p-btn" href={u} target="_blank" rel="noopener">Pano</a>
-              {s.id !== CFG_ID && <a className="p-btn" href={u + '#/panel'}>Paneline geç</a>}
+              {s.id !== CFG_ID && <a className="p-btn" href={u + '#/panel'} onClick={() => sonOkulYaz(s.id)}>Paneline geç</a>}
               <button onClick={() => copyText(u, say)}>Adresi kopyala</button>
               {s.id !== 'pano' && <button onClick={() => adresDegistir(s)}>Adresi değiştir</button>}
               {s.id !== 'pano' && <button className="p-danger" onClick={() => del(s)}>Sil</button>}

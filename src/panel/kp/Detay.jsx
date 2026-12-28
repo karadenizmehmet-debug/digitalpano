@@ -6,14 +6,16 @@ import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
-import { acikkenAlir, guncellemeDosyasi } from '../../tahta/toplu.js'
+import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/toplu.js'
+
+const KILIT_KALDIR = '1.0.52'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler, kilitKalkti }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
@@ -21,6 +23,20 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     if (onay && !(await dlg.onay(onay))) return
     if (!b) return say(t.ad + ': bağlı değil')
     try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
+  }
+  // Kilidi kaldır (v2.44, kilit 1.0.52+): tahta kilitliyken, adı yazılarak. Betik tahtayı devralır, paket tahtada kalır.
+  const kaldirSebep = !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Kilit v' + KILIT_KALDIR + ' gerekir: önce güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
+  const kilitKaldir = async () => {
+    const y = await dlg.sor({ baslik: t.ad + ' tahtasından kilit kaldırılsın mı?', etiket: 'Onay için tahtanın adını yazın: ' + t.ad, tamam: 'Kilidi kaldır', max: 40,
+      ipucu: 'Kilit kalkınca tahta herkese açık kalır. Tahta Kilitsiz tahtalar bölümüne geçer, oradan yönetirsiniz ve kilidi istediğinizde yeniden kurarsınız.' })
+    if (y === null) return
+    if (y.replace(/\s+/g, ' ').trim() !== t.ad) return say('Ad tutmadı, kilit kaldırılmadı.')
+    if (!b) return say(t.ad + ': bağlı değil')
+    try {
+      const r = await b.komut('kilit-kaldir', { onay: t.ad })
+      if (r.ok) { say('✓ ' + t.ad + ': kilit kaldırılıyor. Birkaç dakikada Kilitsiz tahtalar bölümüne geçer.'); geri(); kilitKalkti(t); return }
+      say(t.ad + ': ' + ({ acik: 'tahta açık. Önce kilitleyin.', 'betik-yok': 'tahtada betik kurulu değil; kilit kalkarsa panelden yönetilemez. Önce betiği USB ile kurun.', 'betik-eski': 'betik eski, önce tahtayı güncelleyin.', mesgul: 'tahta ayarı ya da güncelleme sürüyor, bitince yeniden deneyin.', onay: 'tahtadaki ad farklı, birkaç saniye sonra yeniden deneyin.' }[r.veri && r.veri.hata] || 'kilit kaldırılamadı.'))
+    } catch (e) { say(t.ad + ': ' + e.message) }
   }
   const mesaj = async () => {
     const m = await dlg.sor({ baslik: t.ad + ' tahtasına mesaj', etiket: 'Mesaj', coksatir: true, max: 500, tamam: 'Gönder', ipucu: 'Tahtada 15 saniye görünür.' })
@@ -157,6 +173,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Her biri önce onay sorar" sinif="tehlike">
           <div className="kp-satirlar kp-tehlikeli">
             {satir('guc', 'kirmizi', 'Tahtayı kapat', uzakYazi, () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. ' + uzakYazi + '.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
+            {satir('kilitAcik', 'kirmizi', 'Kilidi kaldır', kaldirSebep || 'Tahta betikle yönetilir, sonra yeniden kurulabilir', () => (kaldirSebep ? say(t.ad + ': ' + kaldirSebep) : kilitKaldir()), null, 'kirmizi')}
             {satir('yenile', 'kirmizi', 'Fabrika ayarları', 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır', fabrika, null, 'kirmizi')}
             {satir('cop', 'kirmizi', 'Listeden sil', 'Yeniden eklemek için kurulum QR\'ı gerekir', async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }, null, 'kirmizi')}
           </div>

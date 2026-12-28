@@ -16,6 +16,7 @@ import { SchoolsEditor } from './panel/Schools.jsx'
 import { userSchools } from './lib/okul.js'
 import { izinliBirlestir, seviye, yazilirAlanlar } from './lib/yetki.js'
 import Stage from './Stage.jsx'
+import { sonOkulOku, sonOkulYaz } from './panel/kp/yardim.js'
 import { CFG_ID, fetchServerConfig, isAdmin, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
 import { minHOf, registry, wantH } from './lib/registry.js'
 import '@fontsource/ibm-plex-sans/400.css'
@@ -34,7 +35,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.43'
+const SURUM = 'v2.44'
 
 // Yalnız görme yetkisi olan menü: içindeki bütün girişler ve düğmeler kapalı çizilir.
 const Sar = ({ salt, children }) => (salt ? <fieldset className="p-salt" disabled><p className="p-salt-not"><Ikon ad="goz" boy={18} />Bu menüyü yalnız görebilirsiniz.</p>{children}</fieldset> : children)
@@ -99,6 +100,12 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     .concat(okl).sort((a, b) => (a.id === 'pano' ? -1 : b.id === 'pano' ? 1 : (a.zaman || 0) - (b.zaman || 0)))
   const mine = admin ? schools : schools.filter((x) => me && me.durum === 'onayli' && userSchools(me).indexOf(x.id) >= 0)
   const here = schools.find((x) => x.id === CFG_ID)
+  // Panele ana adresten girilince son seçilen okul açılır (v2.44). Bir okulun kendi adresinden girildiyse o okul kalır.
+  useEffect(() => {
+    if (CFG_ID !== 'pano' || !user || bolum !== 'secim') return
+    const o = sonOkulOku(), s = o && o !== 'pano' && mine.find((k) => k.id === o)
+    if (s) location.replace(schoolUrl(s.yol) + '#/panel')
+  }, [user, mine.length, bolum])
   const ok = !!user && (admin || (!!me && me.durum === 'onayli' && userSchools(me).indexOf(CFG_ID) >= 0))
   // Menü yetkileri (v2.39): yönetici ve sınırsız kullanıcıda null
   const yetki = admin ? null : (me && me.yetki) || null, sev = (k) => seviye(yetki, k), alanlar = yazilirAlanlar(yetki), yazar = !alanlar || alanlar.length > 0
@@ -256,6 +263,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
     const x = o && o !== CFG_ID && schools.find((k) => k.id === o)
     if (!x) return
     if (dirty && !(await dlg.onay({ baslik: 'Okul değiştirilsin mi?', metin: 'Yayınlanmamış değişiklikler kaybolacak.', tamam: 'Değiştir', tehlike: true }))) return
+    sonOkulYaz(x.id)
     location.href = schoolUrl(x.yol) + '#/panel'
   }
   const git = (k) => {

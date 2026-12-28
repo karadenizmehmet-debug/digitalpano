@@ -44,3 +44,7 @@ export async function usbSor(dlg, schools, okul) {
   if (!ad) return null
   return { ad, okul: r.kapsam === 'hepsi' ? '*' : okul }
 }
+// Panelde son seçilen okul (v2.44): Pano ve Kilit-Pano ortak kullanır, bu cihazda kalır.
+const SON_OKUL = 'dpano-panel-okul'
+export const sonOkulOku = () => { try { return localStorage.getItem(SON_OKUL) || '' } catch (e) { return '' } }
+export const sonOkulYaz = (o) => { try { localStorage.setItem(SON_OKUL, o) } catch (e) {} }
