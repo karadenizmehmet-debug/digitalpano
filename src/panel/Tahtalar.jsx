@@ -92,7 +92,7 @@ function TahtaKart({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene
   return (
     <li className={'kp-tahta ' + db.tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
       <button type="button" className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? t.ad + ' tahtasını seç' : t.ad + ', ' + (acik ? 'açık, ' : '') + buyuk + ', ayrıntı'} onClick={() => (secim ? sec(t.id, !secili) : detay(t.id))}>
-        <b>{t.ad}</b>
+        <b className={adSinifi(t.ad)}>{t.ad}</b>
         {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={DURUM_IKON[db.tur]} boy={20} /></span>}
         <span className="kp-ekran-alt"><strong>{buyuk}</strong>{alt && <small>{alt}</small>}</span>
       </button>
@@ -108,6 +108,7 @@ function TahtaKart({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene
     </li>)
 }
 
+const adSinifi = (ad) => (String(ad || '').length > 8 ? 'uzun' : undefined)
 // Kilitsiz (yalnız betik) tahta kartı. Durum yedek hattan "selam"la ölçülür; kilit işi yok, düğmesi ayar gönderir.
 function BetikKart({ x, ad, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
   const eski = !zilDestekli(x.betik)
@@ -116,7 +117,7 @@ function BetikKart({ x, ad, yeniBetik, acik, gonder, detay, aktif, surer, baslat
   return (
     <li className={'kp-tahta kp-kilitsiz ' + tur + (aktif ? ' aktif' : '')}>
       <button type="button" className="kp-ekran" aria-label={ad + ', ' + durumAd + ', ayrıntı'} title={x.ozet} onClick={() => detay(x.tahta)}>
-        <b>{ad}</b>
+        <b className={adSinifi(ad)}>{ad}</b>
         <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'guc' : 'tahta'} boy={20} /></span>
         <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca v' + yeniBetik + ' kurulur' : eski ? 'betik v2.7.0 gerekir' : son}</small></span>
       </button>
