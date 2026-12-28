@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.45",
+      "betik": "2.8.6",
+      "boyut": 1001666,
+      "sha256": "f66df8a0d6cad6267ad6f313d47ddb8b4e34882f61d100c4a05e826ef068c8f5",
+      "tarih": "28 Aralık 2026",
+      "not": "Güncelleme paketi yarıdan küçük, daha çabuk gider. Yer imleri ve Pardus denetimi daha kısa sürer."
+    },
+    {
       "surum": "1.0.44",
       "betik": "2.8.5",
       "boyut": 2235108,
