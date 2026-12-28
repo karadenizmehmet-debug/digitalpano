@@ -1,0 +1,61 @@
+// Kilit-Pano: kapalı tahtayı uzaktan başlatma (Wake-on-LAN), saf mantık. Mehmet Karadeniz, 2026-2027
+// Panel paketi kendisi gönderemez: aynı okulda, aynı alt ağda, o an bağlı bir kilitli tahta gönderir ('uyandir', kilit 1.0.46+).
+// Tahtaların MAC adresi ve ağı ayar.aglar = { tahtaId: { mac, ag, wol } } içinde saklanır (tahta kapalıyken gerekir).
+import { AZAMI_UYANDIR, macGecerli } from './protokol.js'
+
+export const BASLATMA_MS = 180000   // bu sürede bağlanmayan tahta "yanıt vermedi" sayılır
+
+// '10.42.46.244/26' → '10.42.46.192/26'. Geçersizse null.
+export function agAdresi(cidr) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/.exec(cidr || '')
+  if (!m || m.slice(1, 5).some((x) => +x > 255) || +m[5] < 1 || +m[5] > 32) return null
+  const boy = 2 ** (32 - m[5]), n = m.slice(1, 5).reduce((a, x) => a * 256 + +x, 0), t = Math.floor(n / boy) * boy
+  return [24, 16, 8, 0].map((k) => Math.floor(t / 2 ** k) % 256).join('.') + '/' + +m[5]
+}
+
+const cevir = (g) => (g && macGecerli(g.mac) ? { mac: g.mac, ag: agAdresi(g.ip), wol: g.wol || null } : null)
+
+// Bağlı tahtaların kayıttan farklı bilgileri (yazılacaklar). IP'nin son hanesi değişince yazılmaz; henüz bilinmeyen
+// alan (açılışta ağ gelmeden) kayıtlı değeri silmez.
+export function agFarki(liste, durumlar, kayitli = {}) {
+  const f = {}
+  for (const { id } of liste) {
+    const d = durumlar[id], y = d && d.durum === 'bağlı' ? cevir(d.ag) : null, e = kayitli[id]
+    if (!y) continue
+    const ayniKart = e && e.mac === y.mac, son = { mac: y.mac, ag: y.ag || (ayniKart && e.ag) || null, wol: y.wol || (ayniKart && e.wol) || null }
+    if (!son.ag || !son.wol) continue
+    if (!e || e.mac !== son.mac || e.ag !== son.ag || e.wol !== son.wol) f[id] = son
+  }
+  return f
+}
+
+// Tek tahta uzaktan başlatılabilir mi? { gonderen, mac } ya da { sebep }: bilinmiyor | desteksiz | gonderen-yok
+export function baslatilabilir(t, liste, durumlar, aglar = {}) {
+  const k = aglar[t.id]
+  if (!k || !macGecerli(k.mac) || !k.ag) return { sebep: 'bilinmiyor' }
+  if (k.wol === 'destek-yok') return { sebep: 'desteksiz' }
+  const g = liste.find((x) => {
+    const d = durumlar[x.id]
+    return x.id !== t.id && x.okul === t.okul && d && d.durum === 'bağlı' && d.ag && agAdresi(d.ag.ip) === k.ag
+  })
+  return g ? { gonderen: g.id, mac: k.mac } : { sebep: 'gonderen-yok' }
+}
+
+// Birçok tahta: gönderen başına bir komut. { isler: [{ gonderen, idler, macler }], olmayan: [{ id, sebep }] }
+export function baslatmaPlani(hedefler, liste, durumlar, aglar = {}) {
+  const isler = [], olmayan = []
+  for (const t of hedefler) {
+    const r = baslatilabilir(t, liste, durumlar, aglar)
+    if (r.sebep) { olmayan.push({ id: t.id, sebep: r.sebep }); continue }
+    let is = isler.find((x) => x.gonderen === r.gonderen && x.idler.length < AZAMI_UYANDIR)
+    if (!is) isler.push(is = { gonderen: r.gonderen, idler: [], macler: [] })
+    is.idler.push(t.id); is.macler.push(r.mac)
+  }
+  return { isler, olmayan }
+}
+
+export const SEBEP_YAZI = {
+  bilinmiyor: 'Ağ bilgisi yok: tahta kilit 1.0.46 ile bir kez açılıp panele bağlanmalı',
+  desteksiz: 'Ağ kartı uzaktan başlatmayı desteklemiyor',
+  'gonderen-yok': 'Aynı ağda açık kilitli tahta yok: önce birini elle açın',
+}

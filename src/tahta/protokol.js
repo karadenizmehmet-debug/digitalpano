@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle', 'ayar-sistem-guncelle']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle', 'ayar-sistem-guncelle', 'uyandir']
 
 // Tahtanın görünen adı (sınıf adı her yıl değişebilir). Kimliği (tahtaId) kurulumdaki addan türer ve hiç değişmez.
 export function tahtaAdiTemiz(ad) {
@@ -36,6 +36,11 @@ export function yerImleriTemiz(l) {
   return temiz
 }
 
+// Uzaktan başlatma (1.0.46): tek tahtanın MAC adresi (küçük harf; çoklu yayın ve boş adres değil) ve 'uyandir' hedefleri.
+export const AZAMI_UYANDIR = 40
+export const macGecerli = (m) => typeof m === 'string' && /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/.test(m) && m !== '00:00:00:00:00:00'
+export const uyandirGecerli = (l) => Array.isArray(l) && l.length >= 1 && l.length <= AZAMI_UYANDIR && l.every(macGecerli)
+
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
 // panelNonce: panelin 'baglan' ile gönderdiği rastgele değer; eski merhabanın tekrar oynatılmasını önler.
@@ -54,8 +59,9 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
 // kalan: açık kalma süresinden kalan saniye (süresizse null); acan: { yol, kim } (kilitliyse null).
 // betik (1.0.24): Tahta Ayar betiği { surum, yol, son: { islem, sonuc, zaman }, bekleyen: [islem] }. Betik kurulu
 // değilse surum null; bildirmeyen eski tahtada betik null.
-export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null, betik = null }, tahtaGizli) =>
-  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb, betik }, tahtaGizli)
+// ag (1.0.46): uzaktan başlatma için { mac, ip: '10.0.0.5/24' | null, wol: 'acik' | 'destek-yok' | 'hata' | null }. Eski tahtada null.
+export const durumYap = ({ tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma = null, iptalSurum = 0, yoneticiSurum = 0, anaVar = false, sureSurum = 0, kalan = null, acan = null, ekranSurum = 0, saglik = null, sunucuSurum = 0, ad = null, dersSurum = null, usb = null, betik = null, ag = null }, tahtaGizli) =>
+  imzala({ t: 'durum', tahta, surum, kilitli, ekran, calismaSuresi, meydanOkuma, iptalSurum, yoneticiSurum, anaVar, sureSurum, kalan, acan, ekranSurum, saglik, sunucuSurum, ad, dersSurum, usb, betik, ag }, tahtaGizli)
 
 // Komut yanıtı ve parça onayı da tahta imzalıdır; panel oturumun meydan okumasına ve sıraya bağlar.
 export const yanitYap = ({ meydanOkuma, sira, ok, veri = null }, tahtaGizli) =>

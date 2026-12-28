@@ -110,6 +110,7 @@ Duyuru yokken kayan yazıda (varsayılan: Konya MEM duyuruları, `src/lib/newsDe
 - Ayarlar > 🏫 Okullar (yönetici): okul ekle (seçilen okulun ayarlarını ve görsellerini kopyalar, ad değişir, logo gelmez; acil duyuru kapalı), panoyu aç, paneline geç, adresi kopyala, sil.
 - Kullanıcı yetkisi `kullanicilar/{uid}.okullar` (CFG_ID listesi; alan yoksa `['pano']`). Onaylarken okul seçilir; sonradan Kullanıcılar ekranından değiştirilir. Kural: `okulYetki(id)`.
 - Panel üst bandındaki okul simgesi yetkili olunan okullar arasında geçiş yapar (sayfa yeniden yüklenir; v2.37'den beri sekmelerde okul başlığı yok).
+- **Uzaktan başlatma (v2.40, kilit 1.0.46+):** `src/tahta/uyandir.js`. Kapalı tahtaya uyandırma paketini aynı okulda, aynı alt ağda bağlı bir kilitli tahta yollar (`uyandir` komutu). MAC ve ağ `yonetim/ayarlar` içinde `aglar` alanındadır, yalnız değişince yazılır.
 - **Adres değiştirme (v2.37):** Okullar > Adresi değiştir yalnız `okullar/{id}.yol` alanını yazar. Belge kimliği (`CFG_ID`) hiç değişmez; yetkiler, tahtalar ve yedekler ona bağlıdır. Eski adres kapanır (v2.37.1). Adres → kimlik: `okulBul` (`okul.js`), açılışta `okulDinle` (`App.jsx`).
 - Görseller ortak `images` koleksiyonunda; kopyalanan okul kendi kopyalarını alır.
 - Yedek iş akışı her okul için `yedek/ayarlar-<kimlik>.json` yazar; panelin yedek listesi açık okulun dosyasını okur.

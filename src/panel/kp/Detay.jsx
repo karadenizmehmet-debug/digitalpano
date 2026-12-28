@@ -7,12 +7,13 @@ import { AcDugmesi, DURUM_IKON, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, 
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
 import { guncellemeDosyasi } from '../../tahta/toplu.js'
+import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, surumler }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
@@ -84,6 +85,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     return u ? u.ad + ' (' + k + ')' : k || ''
   }
   const db = durumBilgi(d), acik = db.tur === 'acik', genelMod = (ayar.ekran && ayar.ekran.varsayilan) || 'pano'
+  // Kapatmadan önce: bu tahta geri açılabilir mi (v2.40). BIOS ayarı panelden görülmez.
+  const aginfo = ayar.aglar && ayar.aglar[t.id], uzakYazi = aginfo && aginfo.wol === 'acik' ? 'Aynı ağda açık bir tahta ve BIOS ayarı varsa uzaktan başlatılabilir' : 'Uzaktan yeniden açılamaz; biri gidip açmalı'
   const ac = (dk) => kom('ac', acmaVerisi(dk))
   const ks = kalanSn(d)
   const buyuk = acik ? kalanYazi(ks).replace(/^süresiz$/, 'Süresiz açık') : db.tur === 'kilitli' ? 'Kilitli' : db.tur === 'bekliyor' ? 'Bağlandı' : db.ad
@@ -110,7 +113,11 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
         <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
-            : !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" disabled={!!d.deneniyor} onClick={dene}>{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
+            : !bagli(d) ? <>
+              {d.baslatildi ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
+                : !baslatSebep && db.tur === 'yok' ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button> : null}
+              <button type="button" className={'kp-btn kp-btn-buyuk' + (baslatSebep ? ' kp-btn-birincil' : '')} disabled={!!d.deneniyor} onClick={dene}>{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
+              {baslatSebep && db.tur === 'yok' && <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>}</>
             : acik
             ? <><button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Şimdi kilitle</button>
               <AcDugmesi etiket="Yeni süre" buyuk ac={ac} /></>
@@ -149,7 +156,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
 
         <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Her biri önce onay sorar" sinif="tehlike">
           <div className="kp-satirlar kp-tehlikeli">
-            {satir('guc', 'kirmizi', 'Tahtayı kapat', 'Uzaktan yeniden açılamaz', () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. Uzaktan yeniden açılamaz; biri gidip açmalı.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
+            {satir('guc', 'kirmizi', 'Tahtayı kapat', uzakYazi, () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. ' + uzakYazi + '.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
             {satir('yenile', 'kirmizi', 'Fabrika ayarları', 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır', fabrika, null, 'kirmizi')}
             {satir('cop', 'kirmizi', 'Listeden sil', 'Yeniden eklemek için kurulum QR\'ı gerekir', async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }, null, 'kirmizi')}
           </div>
