@@ -1,7 +1,7 @@
 // Kilit-Pano: kilitsiz (yalnız betik) tahtanın ayrıntısı, v2.28. Kilitli tahtanın ayrıntısıyla (Detay.jsx) aynı düzen;
 // yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
 import { useState } from 'react'
-import { ZIL_BETIK, betikTur, zilDestekli } from '../../tahta/betikOkul.js'
+import { GUC_BETIK, ZIL_BETIK, betikTur, gucDestekli, zilDestekli } from '../../tahta/betikOkul.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { SONUC_AD } from '../../tahta/betik.js'
 import { Katman, onceYazi, tarih } from './ortak.jsx'
@@ -17,10 +17,11 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor }) {
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor, guc }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false)
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
+  const gucAlt = !gucDestekli(x.betik) ? 'Betik v' + GUC_BETIK + ' gerekir: önce güncelleme gönderin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : 'Onay sorar, tahtada 1 dakika geri sayar', gucKapali = !gucDestekli(x.betik) || acik !== true || surer
   const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
   return (
     <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>
@@ -57,6 +58,11 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
           <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
           <Satir ikon="yukle" ad="Güncelleme gönder" alt={sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir · yalnız betik yenilenir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
+        </div></Katman>
+
+        <Katman ikon="guc" renk="kirmizi" baslik="Kapat ya da yeniden başlat" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
+          <Satir ikon="yenile" ad="Yeniden başlat" alt={gucAlt} kapali={gucKapali} f={() => guc(x, ad, 'yeniden-baslat')} />
+          <Satir ikon="guc" renk="kirmizi" ad="Tahtayı kapat" alt={gucAlt} kapali={gucKapali} f={() => guc(x, ad, 'kapat')} />
         </div></Katman>
 
         <Katman ikon="cop" renk="kirmizi" baslik="Listeden sil" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">

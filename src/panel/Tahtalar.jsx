@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -652,6 +652,17 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     try { await tahtaAyarIslem((a) => ({ ...a, betikAdlari: { ...(a.betikAdlari || {}), [paketKimligi(okul, x.tahta)]: y.trim() } })); say('✓ Ad değişti: ' + y.trim()) }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
+  // Betikli tahtayı kapatma / yeniden başlatma (v2.42)
+  const betikGuc = async (x, ad, islem) => {
+    const kapat = islem === 'kapat'
+    if (!(await dlg.onay({ baslik: ad + (kapat ? ' kapatılsın mı?' : ' yeniden başlatılsın mı?'), tamam: kapat ? 'Tahtayı kapat' : 'Yeniden başlat', tehlike: true,
+      metin: 'Tahtada 1 dakika geri sayım çıkar, süre dolunca tahta ' + (kapat ? 'kapanır.' : 'kapanıp açılır.') + ' Kaydedilmemiş çalışma kaybolur. Bu tahtada kilit olmadığı için ders olup olmadığı buradan görünmez.' }))) return
+    say(ad + ': komut gönderiliyor…')
+    const r = await gucGonder({ okul, tahta: x.tahta, islem, gizli: kasa.gizli }).catch(() => 'hata')
+    say(r === 'tamam' ? '✓ ' + ad + (kapat ? ' 1 dakika sonra kapanacak.' : ' 1 dakika sonra yeniden başlayacak.') : ad + ': ' + ({
+      mesgul: 'güncelleme ya da ayar sürüyor, bitince yeniden deneyin.', saat: 'tahtanın saati yanlış, komut alınmadı. Önce Ayar gönder ile saati eşitleyin.',
+      suruyor: 'geri sayım zaten sürüyor.', ulasilamadi: 'tahtaya ulaşılamadı, komut gitmedi.', 'yanit-yok': 'komut gitti ama tahta sonucu bildirmedi. Bir iki dakika sonra duruma bakın.' }[r] || 'komut uygulanamadı.'))
+  }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.
   const betikSil = async (x, ad) => {
     if (!(await dlg.onay({ baslik: ad + ' listeden silinsin mi?', tamam: 'Sil', tehlike: true,
@@ -787,7 +798,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay guc={betikGuc} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}

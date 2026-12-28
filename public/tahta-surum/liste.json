@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.50",
+      "betik": "2.10.0",
+      "boyut": 1009827,
+      "sha256": "89e3d9a3ec077d9db03fb4a45a95445bb8395bea03664b042ade2363a93d5a72",
+      "tarih": "28 Aralık 2026",
+      "not": "Yalnız betikli tahtalar da panelden kapatılıp yeniden başlatılabilir (betik 2.10.0)."
+    },
+    {
       "surum": "1.0.49",
       "betik": "2.9.2",
       "boyut": 1008322,
@@ -15,14 +23,6 @@
       "sha256": "96a2df55a5e27284503794b76254acc3fba905c4a2ea3998db02d5db1247c8e4",
       "tarih": "28 Aralık 2026",
       "not": "Kilidi kaldırılan tahta panel listesine hemen girer; katılmadan önce gönderilmiş sistem güncellemesi başlamaz (betik 2.9.1)."
-    },
-    {
-      "surum": "1.0.47",
-      "betik": "2.9.0",
-      "boyut": 1007846,
-      "sha256": "cfc5d076f8ed0f72e920ee4ae557229a59eb33825a63d3e18b34170eeb0f3137",
-      "tarih": "28 Aralık 2026",
-      "not": "Yalnız betikli tahtalar da panelden başlatılabilir (betik 2.9.0). BIOS'ta \"PME ile uyan\" her tahtada bir kez açılmalı."
     }
   ]
 }

@@ -125,18 +125,41 @@ export function wolIstegi({ okul, tahta, macler = [], zaman = Date.now() }, gizl
   return { yanit, govde: 'wol ' + JSON.stringify(imzala({ t: 'betik-wol', okul, tahta, macler, yanit, zaman }, gizli)) }
 }
 // Dönen: { teslim, bilgi: { mac, ip, wol, sayi } | null }. Yanıt imzasızdır (tahtanın anahtarı yok): yalnız MAC/ağ için kullanılır.
-export async function wolGonder({ okul, tahta, macler = [], gizli, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000 }) {
-  const { yanit, govde } = wolIstegi({ okul, tahta, macler }, gizli), ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
+export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, sureMs }) {
+  const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
+  const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0 } : null
+  return { teslim, bilgi }
+}
+// İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
+async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000 }) {
+  const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
   const bekle = (async () => {
     const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
-    const b = r.ok ? JSON.parse((await r.text()).slice(0, 1000)) : null
-    return b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0 } : null
+    return r.ok ? JSON.parse((await r.text()).slice(0, 1000)) : null
   })().catch(() => null)
   const teslim = (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
   if (!teslim) ac.abort()
-  const bilgi = await bekle
+  const b = await bekle
   clearTimeout(z)
-  return { teslim, bilgi }
+  return { teslim, b }
+}
+
+// Betikli tahtayı kapatma / yeniden başlatma (v2.42, betik 2.10.0+): imzalı "guc" zili. Tahta bir dakika geri sayar.
+// Dönen: tamam | mesgul (güncelleme sürüyor) | saat (tahtanın saati yanlış) | suruyor (geri sayım zaten var) | hata |
+// yanit-yok (teslim edildi, sonuç gelmedi) | ulasilamadi
+export const GUC_BETIK = '2.10.0'
+export const GUC_ISLEMLERI = ['kapat', 'yeniden-baslat']
+export const gucDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, GUC_BETIK) >= 0
+export function gucIstegi({ okul, tahta, islem, zaman = Date.now() }, gizli) {
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
+  if (!GUC_ISLEMLERI.includes(islem)) throw new Error('İşlem geçersiz')
+  const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+  return { yanit, govde: 'guc ' + JSON.stringify(imzala({ t: 'betik-guc', okul, tahta, islem, yanit, zaman }, gizli)) }
+}
+export async function gucGonder({ okul, tahta, islem, gizli, getir, kok, sureMs }) {
+  const { teslim, b } = await yanitliZil({ okul, tahta, ...gucIstegi({ okul, tahta, islem }, gizli), getir, kok, sureMs })
+  if (!teslim) return 'ulasilamadi'
+  return b && ['tamam', 'mesgul', 'saat', 'suruyor', 'hata'].includes(b.guc) ? b.guc : 'yanit-yok'
 }
 
 // Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.

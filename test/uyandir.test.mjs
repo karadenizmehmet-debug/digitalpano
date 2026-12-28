@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { agAdresi, agFarki, baslatilabilir, baslatmaPlani } from '../src/tahta/uyandir.js'
 import { betikEkle } from '../src/tahta/uyandir.js'
-import { wolDestekli, wolGonder, wolIstegi } from '../src/tahta/betikOkul.js'
+import { gucDestekli, gucGonder, gucIstegi, wolDestekli, wolGonder, wolIstegi } from '../src/tahta/betikOkul.js'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 
@@ -65,4 +65,20 @@ test('wol isteği imzalı, tek kullanımlık yanıt kutulu; yanıt denetlenir', 
   assert.deepEqual(await w({ mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 }), { teslim: true, bilgi: { mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 } })
   assert.deepEqual(await w({ mac: 'kötü' }), { teslim: true, bilgi: null })
   assert.deepEqual(await w(null, false), { teslim: false, bilgi: null })
+})
+
+test('betikli tahtayı kapatma: imzalı istek ve sonuç', async () => {
+  const k = anahtarUret(), a = gucIstegi({ okul: 'o', tahta: 't-111', islem: 'kapat', zaman: 5 }, k.gizli)
+  assert.match(a.yanit, /^[0-9a-f]{32}$/)
+  const g = JSON.parse(a.govde.replace(/^guc /, '')).govde
+  assert.deepEqual([g.t, g.okul, g.tahta, g.islem, g.zaman, g.yanit], ['betik-guc', 'o', 't-111', 'kapat', 5, a.yanit])
+  assert.throws(() => gucIstegi({ okul: 'o', tahta: 't-111', islem: 'sil' }, k.gizli), /İşlem/)
+  assert.deepEqual(['2.9.2', '2.10.0', '3.0.0', '?'].map(gucDestekli), [false, true, true, false])
+  const gonder = (cevap, zil = true) => gucGonder({ okul: 'o', tahta: 't-111', islem: 'kapat', gizli: k.gizli,
+    getir: async (adres) => adres.includes('-yanit/') ? { ok: true, text: async () => cevap } : { ok: zil, text: async () => '' } })
+  assert.equal(await gonder('{"guc":"tamam"}'), 'tamam')
+  assert.equal(await gonder('{"guc":"mesgul"}'), 'mesgul')
+  assert.equal(await gonder('{"guc":"baska"}'), 'yanit-yok')
+  assert.equal(await gonder('bozuk'), 'yanit-yok')
+  assert.equal(await gonder('{"guc":"tamam"}', false), 'ulasilamadi')
 })
