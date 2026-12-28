@@ -7,6 +7,12 @@
     <meta name="copyright" content="© Mehmet Karadeniz, 2026-2027. Tüm hakları saklıdır.">
     <title>Dijital Pano</title>
     <script>
+      // v2.45: panel telefona uygulama olarak kurulabilir (üstte adres çubuğu olmadan açılır). Pano ekranına eklenmez.
+      if (location.hash.indexOf('#/panel') === 0) {
+        var pm = document.createElement('link'); pm.rel = 'manifest'; pm.href = 'panel.webmanifest'; document.head.appendChild(pm)
+      }
+    </script>
+    <script>
       // Yeni sürüm yayınlanınca eski sayfanın istediği parça dosyası silinmiş olabilir: sayfa boş kalmasın, bir kez yenilensin.
       addEventListener('error', function (e) {
         var t = e.target

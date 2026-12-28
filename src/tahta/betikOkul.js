@@ -239,7 +239,10 @@ export function modFarki(kilitliler, betikler, durumlar = {}, acik = {}, mod = {
 // Selam sonucu (v2.41.2): yanıt vermeyen ama son 5 dakikada sonuç yazmış tahta "Kapalı" sayılmaz, sorulmaya devam edilir (undefined).
 export const YENI_GORULEN_MS = 300000
 // kapatilan (v2.43): { tahta: zaman } panelden kapatılan tahta beklenmez, Başlat düğmesi hemen çıkar.
-export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}) => Object.fromEntries(Object.keys(r).map((t) => {
-  const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman)
+// sessiz (v2.45): { tahta: art arda yanıtsız yoklama sayısı }. 2 kez üst üste yanıt vermeyen tahta, yeni sonuç yazmış olsa da kapalıdır.
+export const SESSIZ_KAPALI = 2
+export const sessizSay = (sessiz, r) => ({ ...sessiz, ...Object.fromEntries(Object.keys(r).map((t) => [t, r[t] === true ? 0 : (sessiz[t] || 0) + 1])) })
+export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, sessiz = {}) => Object.fromEntries(Object.keys(r).map((t) => {
+  const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman) && !(sessiz[t] >= SESSIZ_KAPALI)
   return [t, r[t] === true ? true : yeni ? undefined : false]
 }))

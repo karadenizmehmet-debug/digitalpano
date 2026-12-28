@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, bekleyenKilit, kilitKimligi } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -342,7 +342,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const f = () => { if (document.visibilityState === 'visible' && Date.now() - son > 60000) { son = Date.now(); betikYukle() } }
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
   }, [betikBekler, okul])
-  const selamSirasi = useRef(0), kapatilan = useRef({})
+  const selamSirasi = useRef(0), kapatilan = useRef({}), sessiz = useRef({})
   useEffect(() => {
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
     if (!l.length || sekme !== 'tahta') return
@@ -354,7 +354,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       const n = ++selamSirasi.current
       const r = await zilCal(okul, hedef, { govde: 'selam', sureMs: 8000 })
       if (bitti || n !== selamSirasi.current) return
-      setBetikAcik((x) => ({ ...x, ...selamSonucu(r, betikler, Date.now(), kapatilan.current) }))
+      sessiz.current = sessizSay(sessiz.current, r)
+      const sonuc = selamSonucu(r, betikler, Date.now(), kapatilan.current, sessiz.current)
+      setBetikAcik((x) => ({ ...x, ...sonuc }))
       const yok = hedef.filter((t) => r[t] !== true)
       if (yok.length && kalan) erken = setTimeout(() => sor(yok, kalan - 1), 20000)
     }

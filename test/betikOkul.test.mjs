@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu, bekleyenKilit, kilitKimligi, kilitKurDestekli } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurDestekli } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -168,6 +168,15 @@ test('selamSonucu: az önce sonuç yazan tahta yanıt vermese de kapalı sayılm
   assert.deepEqual(selamSonucu({ a: true, b: true }, b, 1060000), { a: true, b: true })
   assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 1030000 }), { a: false })   // panelden kapatıldı
   assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 900000 }), { a: undefined })   // kapatıldıktan sonra yeniden açılmış
+})
+
+test('selamSonucu: art arda 2 yanıtsız yoklamadan sonra tahta kapalı sayılır, yanıt gelince sayaç sıfırlanır', () => {
+  const b = [{ tahta: 'a', zaman: 1000000 }], son = (r, s) => selamSonucu(r, b, 1060000, {}, s).a
+  let s = sessizSay({}, { a: false }); assert.equal(son({ a: false }, s), undefined)
+  s = sessizSay(s, { a: false }); assert.equal(son({ a: false }, s), false)
+  s = sessizSay(s, { a: false }); assert.equal(son({ a: false }, s), false)   // sonraki turda yeniden "Soruluyor…" olmaz
+  s = sessizSay(s, { a: true }); assert.equal(son({ a: true }, s), true); assert.equal(s.a, 0)
+  s = sessizSay(s, { a: false }); assert.equal(son({ a: false }, s), undefined)
 })
 
 test('kilit panelden kurulunca: kimlik okulla başlar, kimlik kartı gelince tahta kilitli bölüme geçer', () => {
