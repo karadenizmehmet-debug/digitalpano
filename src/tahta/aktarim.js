@@ -2,7 +2,7 @@
 // Mehmet Karadeniz, 2026-2027
 // Dosya aktarımı (1.0.53): bağlantıdan bağımsız gönder / al. Bağlantı kopunca bekler, yenisi gelince (iki uç yeniden
 // açılsa da) alıcıdaki yarımın kaldığı bayttan sürer. Tarayıcıda ve Node'da çalışır.
-// Mesajlar: sor {id,ad,boyut,tur} → kaldi {n} | alindi | ret {neden}; p {yer,v}; son → alindi | kaldi; iptal; dur / surdur.
+// Mesajlar: sor {id,ad,boyut,tur,g} → kaldi {n} | alindi | ret {neden}; p {yer,v}; son → alindi | kaldi; iptal; dur / surdur.
 const KIMLIK = /^[A-Za-z0-9]{1,64}$/
 const AZAMI_DENEME = 6
 const YANIT_MS = 60000
@@ -17,7 +17,7 @@ export async function aktarimKimligi({ ad, boyut, degisme, ilk }) {
 
 export class Aktarim {
   // depoAc({ id, ad, boyut, tur }) → { var, yaz(bayt), bitir(), birak(), sil() } (hepsi söz döndürür)
-  // olay({ tur: 'basladi'|'ilerleme'|'bekliyor'|'bitti'|'iptal'|'hata', yon: 'giden'|'gelen', id, ad, boyut, n, kod, sonuc })
+  // olay({ tur: 'sirada'|'basladi'|'ilerleme'|'bekliyor'|'bitti'|'iptal'|'hata', yon: 'giden'|'gelen', id, ad, boyut, n, kod, sonuc })
   constructor({ depoAc, olay = () => {}, parca = 256 * 1024, azami = Infinity, kalanAzami = Infinity, ust = 32 * 1024 * 1024, alt = 8 * 1024 * 1024, yanitMs = YANIT_MS }) {
     Object.assign(this, { depoAc, olay, parca, azami, kalanAzami, ust, alt, yanitMs })
     this.yolla = null; this.nesil = 0; this.bekleyen = 0; this.kapandi = false
@@ -37,11 +37,16 @@ export class Aktarim {
   _soyle(m) { return this._gonder(m).catch(() => {}) }
 
   // ---- giden ----
+  // Aynı dosya zaten sıradaysa ikinci kez eklenmez, süren gönderimin sözü döner. g: gönderim numarası; alıcı 'aldım'
+  // yanıtını yalnız aynı gönderimin yinelemesine verir (Gelen'den silinmiş dosya yeniden yazılır).
   dosyaGonder(d) {
-    const g = { d, n: 0, dur: false, iptal: false, yanit: null, surdur: null }
+    const eski = this.giden.get(d.id)
+    if (eski) return eski.soz
+    const g = { d, no: Math.random().toString(36).slice(2, 12), n: 0, dur: false, iptal: false, yanit: null, surdur: null }
     this.giden.set(d.id, g)
     const is = this.kuyruk.then(() => this._gonderSuren(g))
-    this.kuyruk = is.catch(() => {})
+    this.kuyruk = is.catch(() => {}); g.soz = is
+    this.olay({ tur: 'sirada', yon: 'giden', id: d.id, ad: d.ad, boyut: d.boyut, n: 0 })
     return is
   }
   async _gonderSuren(g) {
@@ -74,7 +79,7 @@ export class Aktarim {
     const { id, ad, boyut, tur, dilim } = g.d, nesil = this.nesil
     g.dur = false
     const sor = async (m) => { const y = this._yanitBekle(g); try { await this._gonder(m) } catch (e) { if (g.yanit) g.yanit.red(e); throw e } return y }
-    let y = await sor({ t: 'sor', id, ad, boyut, tur: tur || '' })
+    let y = await sor({ t: 'sor', id, ad, boyut, tur: tur || '', g: g.no })
     this.olay({ tur: 'basladi', ...bilgi, n: y.n || 0 })
     while (!y.tam) {
       let yer = Math.min(y.n, boyut); g.n = yer
@@ -126,7 +131,7 @@ export class Aktarim {
     let x = this.gelen.get(m.id)
     if (m.t === 'sor') {
       if (typeof m.ad !== 'string' || !m.ad || m.ad.length > 1000 || !Number.isSafeInteger(m.boyut) || m.boyut < 0) return
-      if (this.alinan.get(m.id) === m.boyut) return this._soyle({ t: 'alindi', id: m.id })
+      if (m.g && this.alinan.get(m.id) === m.g) return this._soyle({ t: 'alindi', id: m.id })
       if (m.boyut > this.azami) return this._soyle({ t: 'ret', id: m.id, neden: 'buyuk' })
       if (!x) {
         x = { id: m.id, ad: m.ad, boyut: m.boyut, tur: typeof m.tur === 'string' ? m.tur.slice(0, 100) : '', n: 0, durdu: false }
@@ -135,21 +140,21 @@ export class Aktarim {
         if (x.boyut - x.n > this.kalanAzami) { await x.depo.birak().catch(() => {}); return this._soyle({ t: 'ret', id: m.id, neden: 'yavas' }) }   // yedek hatta büyük dosya
         this.gelen.set(x.id, x); this.olay({ tur: 'basladi', ...this._bilgi(x) })
       }
-      x.durdu = false
+      x.durdu = false; x.g = m.g
       return this._soyle({ t: 'kaldi', id: x.id, n: x.n })
     }
     if (!x) return
     if (m.t === 'iptal') { await this._gelenSil(x); this.olay({ tur: 'iptal', ...this._bilgi(x) }); return }
     if (m.t === 'p') {
-      if (!Number.isInteger(m.yer) || m.yer < x.n) return   // yeniden gelen parça
-      if (m.yer > x.n || x.n + m.v.length > x.boyut) return this._gelenHata(x, 'bozuk')
+      if (!Number.isInteger(m.yer) || m.yer !== x.n) return   // yinelenen ya da yolda kaybolanın ardından gelen parça: 'son' gelince eksik yerden istenir
+      if (x.n + m.v.length > x.boyut) return this._gelenHata(x, 'bozuk')
       try { await x.depo.yaz(m.v) } catch (e) { return this._gelenHata(x, e.kod || 'yazilamadi') }
       x.n += m.v.length; this.olay({ tur: 'ilerleme', ...this._bilgi(x) }); return
     }
     if (x.n !== x.boyut) return this._soyle({ t: 'kaldi', id: x.id, n: x.n })
     let sonuc
     try { sonuc = await x.depo.bitir() } catch (e) { return this._gelenHata(x, e.kod || 'yazilamadi') }
-    this.gelen.delete(x.id); this.alinan.set(x.id, x.boyut)
+    this.gelen.delete(x.id); this.alinan.set(x.id, x.g)
     this.olay({ tur: 'bitti', ...this._bilgi(x), sonuc })
     return this._soyle({ t: 'alindi', id: x.id })
   }

@@ -63,12 +63,27 @@ test('alıcı aldığını söyleyemeden kopar: yeniden göndermez, tamam sayar'
   s.bagla(); const p = s.a.dosyaGonder(dosya(v)); await bekle(100); const once = parca; s.bagla()
   assert.equal(await p, 'tamam'); assert.equal(parca, once)
 })
-test('atlanan parça ve bildirilenden fazla veri dosyayı iptal eder, yarım silinir', async () => {
-  for (const kotu of [{ yer: 5, v: new Uint8Array(1) }, { yer: 0, v: new Uint8Array(11) }]) {
+test('bildirilenden fazla veri dosyayı iptal eder, yarım silinir', async () => {
+  for (const kotu of [{ yer: 0, v: new Uint8Array(11) }]) {
     const raf = new Map(), giden = [], b = new Aktarim({ depoAc: depoYap(raf), olay: () => {} }); b.baglantiDegisti(async (m) => { giden.push(m) })
     await b.veriGeldi({ t: 'sor', id: 'k', ad: 'a', boyut: 10, tur: '' }); assert.deepEqual(giden.at(-1), { t: 'kaldi', id: 'k', n: 0 })
     await b.veriGeldi({ t: 'p', id: 'k', ...kotu }); assert.equal(giden.at(-1).t, 'iptal'); assert.equal(raf.has('k'), false)
   }
+})
+test('yolda bir parça kaybolur: yarım silinmez, eksik yerden yeniden istenir', async () => {
+  let at = true; const s = ikili(), v = randomBytes(500000), yolla = s.b.veriGeldi.bind(s.b)
+  s.b.veriGeldi = (m) => { if (m.t === 'p' && m.yer >= 128 * 1024 && at) { at = false; return Promise.resolve() } return yolla(m) }
+  s.bagla(); assert.equal(await s.a.dosyaGonder(dosya(v)), 'tamam'); assert.deepEqual(s.raf.get('d1').bitti, v); assert.ok(!s.raf.get('d1').silindi)
+})
+test('aynı dosya iki kez seçilirse tek gönderim olur; sıradaki dosya bildirilir', async () => {
+  const s = ikili(), v = randomBytes(300000); s.bagla()
+  const p1 = s.a.dosyaGonder(dosya(v)), p2 = s.a.dosyaGonder(dosya(v)), p3 = s.a.dosyaGonder(dosya(v, 'e2')); assert.equal(p1, p2)
+  assert.ok(s.olay.some(([k, o]) => k === 'a' && o.tur === 'sirada' && o.id === 'e2'))
+  assert.deepEqual(await Promise.all([p1, p2, p3]), ['tamam', 'tamam', 'tamam']); assert.equal(s.olay.filter(([k, o]) => k === 'b' && o.tur === 'bitti').length, 2)
+})
+test('gönderilmiş dosya yeniden gönderilirse gerçekten yeniden yazılır', async () => {
+  const raf = new Map(), s = ikili({ raf }), v = randomBytes(1000); s.bagla(); await s.a.dosyaGonder(dosya(v)); raf.clear()
+  assert.equal(await s.a.dosyaGonder(dosya(v)), 'tamam'); assert.deepEqual(raf.get('d1').bitti, v)
 })
 test('iptal iki yönden de yarımı siler; sınırı aşan ve yer olmayan dosya nedeniyle reddedilir', async () => {
   for (const kim of ['a', 'b']) {

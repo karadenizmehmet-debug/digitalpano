@@ -34,7 +34,7 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
   const kapatici = new AbortController(), kapali = () => kapatici.signal.aborted
   const kutu = (ad) => roleKok + 'tahta-dosya/' + ad
   let oturum = null   // kurulmuş oturum
-  let peer = null
+  const peerler = new Set()
 
   const bildir = (o) => { try { olay(o) } catch (e) { console.warn('dosya hattı', e) } }
   function birak(o) {
@@ -129,7 +129,8 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
   }
   function tahtaPeer(sira = 0) {
     if (kapali() || !Peer || !peerSunucular.length) return
-    const p = peer = new Peer(oda, { debug: 0, ...(ice.length ? { config: { iceServers: ice } } : {}), ...peerSunucular[sira % peerSunucular.length] })
+    const p = new Peer(oda, { debug: 0, ...(ice.length ? { config: { iceServers: ice } } : {}), ...peerSunucular[sira % peerSunucular.length] })
+    peerler.add(p); p.on('close', () => peerler.delete(p))
     let bitti = false
     const sonraki = (ms) => { if (bitti) return; bitti = true; clearTimeout(z); if (!(oturum && oturum.kanal.yol === 'p2p')) try { p.destroy() } catch {}; setTimeout(() => tahtaPeer(sira + 1), ms) }
     const z = setTimeout(() => sonraki(0), 20000)
@@ -197,6 +198,6 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
     gonder: (m) => (oturum ? oturum.gonder(m) : Promise.reject(new Error('koptu'))),
     yol: () => (oturum ? oturum.kanal.yol : null),
     dene: () => { if (uyandir) uyandir() },   // telefon öne gelince beklemeden dener
-    kapat: () => { const o = oturum; kapatici.abort(); birak(o); if (peer) try { peer.destroy() } catch {} },
+    kapat: () => { const o = oturum; kapatici.abort(); birak(o); for (const p of peerler) try { p.destroy() } catch {} },
   }
 }

@@ -36,10 +36,11 @@ function dugme(yazi, f, sinif) { const b = document.createElement('button'); b.t
 function olay(o) {
   if (!d) return
   const s = satir(o), n = o.yon + o.id
-  const suruyor = o.tur === 'basladi' || o.tur === 'ilerleme' || o.tur === 'bekliyor'
+  const suruyor = o.tur === 'sirada' || o.tur === 'basladi' || o.tur === 'ilerleme' || o.tur === 'bekliyor'
   if (suruyor) d.suren.add(n); else d.suren.delete(n)
   ekranTut(d.suren.size > 0); $('dosya-acik').hidden = !d.suren.size
-  if (o.tur === 'basladi' || (o.tur === 'bekliyor' && !s.dg.firstChild)) { s.p.hidden = false; s.alt.className = ''; s.dg.replaceChildren(dugme('İptal', () => d && d.akt.iptal(o.id))) }
+  if (o.tur === 'sirada') s.alt.textContent = 'Sırada'
+  if (o.tur === 'basladi' || (o.tur !== 'ilerleme' && suruyor && !s.dg.firstChild)) { s.p.hidden = false; s.alt.className = ''; s.dg.replaceChildren(dugme('İptal', () => d && d.akt.iptal(o.id))) }
   if (o.tur === 'basladi' || o.tur === 'ilerleme') { s.p.value = o.boyut ? o.n / o.boyut : 1; s.alt.textContent = boyutYazi(o.n) + ' / ' + boyutYazi(o.boyut) }
   if (o.tur === 'bekliyor') s.alt.textContent = 'Bekliyor, bağlanınca kaldığı yerden sürecek'
   if (suruyor) return
@@ -76,8 +77,12 @@ async function bagla(x) {
   if (!r || r.t !== 'ogretmen-dosya-sonuc' || r.sonuc !== 'tamam') {
     durumYaz(!r ? 'Tahtaya ulaşılamadı' : r.sonuc === 'hata' ? 'Tahtada dosya penceresi açılamadı' : 'Tahta kabul etmedi')
     $('dosya-ipucu').textContent = r && r.sonuc === 'yanlis' ? 'Tahta kilitlenmiş ya da QR\'ın süresi dolmuş olabilir. Tahtada Dosya\'ya yeniden basıp QR\'ı okutun.' : ''
-    yenidenGoster(true); return
+    yenidenGoster(true)
+    // Yanıt gelmediyse (telefon uyudu, ağ değişti) kendiliğinden yeniden dener; tahta reddettiyse denemez.
+    if (!r && x.bos < 6) { x.bos++; x.zaman = setTimeout(() => { if (guncel()) bagla(x) }, 5000 * x.bos) }
+    x.kopuk = !r; return
   }
+  x.bos = 0; x.kopuk = false
   if (r.tahta) $('dosya-tahta').textContent = r.tahta
   const anahtar = await odaAnahtari(b64coz(x.o.turetilmis), x.a.t, x.a.n, tek), oda = await odaAdi(anahtar)
   let Peer = null, ice = []
@@ -86,7 +91,7 @@ async function bagla(x) {
   const yenile = () => { clearTimeout(x.zaman); x.zaman = setTimeout(() => { if (guncel() && !x.bagli) bagla(x) }, YENIDEN_MS + 20000) }
   const h = x.hat = hatKur({ Peer, oda, anahtar, taraf: 'telefon', peerSunucular: [PEER], roleKok: ROLE_KOK, ice, olay: (o) => {
     if (!guncel() || x.hat !== h) return
-    if (o.tur === 'veri') { if (o.m.t === 'kapandi') return kapandi(x); x.akt.veriGeldi(o.m); return }
+    if (o.tur === 'veri') { if (o.m.t === 'kapandi') return kapandi(x, o.m.neden); x.akt.veriGeldi(o.m); return }
     x.bagli = o.tur === 'bagli'
     if (x.bagli) {
       clearTimeout(x.zaman); x.akt.parca = HAT_PARCA[o.yol]; x.yavas = o.yol === 'role'; x.akt.kalanAzami = x.yavas ? YEDEK_AZAMI : Infinity
@@ -96,7 +101,8 @@ async function bagla(x) {
   } })
   yenile()
 }
-function kapandi(x) {
+function kapandi(x, neden) {
+  if (neden === 'devir') { x.no++; hatBirak(x); durumYaz('Tahtaya başkası bağlandı'); $('dosya-ipucu').textContent = 'Onun işi bitince yeniden bağlanabilirsiniz, yarım kalan dosya sürer.'; yenidenGoster(true); return }
   x.no++; hatBirak(x); durumYaz('Tahta kilitlendi'); yenidenGoster(false); $('dosya-sec').disabled = true; $('dosya-acik').hidden = true
   $('dosya-ipucu').textContent = x.suren.size ? 'Yarım kalan dosya tahtada 1 gün bekler. Tahtayı yeniden açıp aynı dosyayı seçin, kaldığı yerden sürer.' : 'Dosya göndermek için tahtayı yeniden açın.'
 }
@@ -110,7 +116,7 @@ export function dosyaBaslat({ a, o, gizli, ad, gonder }) {
   // Aynı tahtaya yeniden bağlanılıyorsa bekleyen dosyalar sürer; başka tahtaysa bırakılır.
   const ayni = eski && eski.a.t === a.t
   if (eski && !ayni) { eski.akt.birak(); satirlar.clear(); $('dosya-liste').textContent = '' }
-  d = { a, o, gizli, gonder, no: 0, hat: null, bagli: false, yavas: false, zaman: null, suren: ayni ? eski.suren : new Set(), akt: ayni ? eski.akt : new Aktarim({ depoAc: bellekDepo, azami: GELEN_AZAMI, olay }) }
+  d = { a, o, gizli, gonder, no: 0, bos: 0, kopuk: false, hat: null, bagli: false, yavas: false, zaman: null, suren: ayni ? eski.suren : new Set(), akt: ayni ? eski.akt : new Aktarim({ depoAc: bellekDepo, azami: GELEN_AZAMI, olay }) }
   $('dosya-ipucu').textContent = ''; bagla(d)
 }
 if (typeof document !== 'undefined' && $('dosya-sec')) {
@@ -129,6 +135,7 @@ if (typeof document !== 'undefined' && $('dosya-sec')) {
       x.akt.dosyaGonder({ id, ad: f.name, boyut: f.size, tur: f.type, dilim: async (b, s) => new Uint8Array(await f.slice(b, s).arrayBuffer()) }).catch(() => {})
     }
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !d) return; if (d.suren.size) ekranTut(true); if (d.hat && !d.bagli) d.hat.dene() })
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !d) return; if (d.suren.size) ekranTut(true); if (d.hat && !d.bagli) d.hat.dene(); else if (d.kopuk) { d.bos = 0; bagla(d) } })
+  window.addEventListener('online', () => { if (d && d.kopuk) { d.bos = 0; bagla(d) } })
   window.addEventListener('beforeunload', (e) => { if (dosyaSuruyor()) e.preventDefault() })
 }

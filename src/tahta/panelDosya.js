@@ -17,7 +17,7 @@ export function dosyaSebep(d, t) {
   if (d.kilitli !== false) return 'Önce tahtayı açın'
   return t.yardimciAcik ? null : 'Kurulum bilgisinde kutu anahtarı eksik'
 }
-const HATA = { 'yer-yok': 'tahtada yer yok', buyuk: 'dosya çok büyük (en çok 2 GB)', yavas: 'yavaş bağlantıda en çok 100 MB gider', okunamadi: 'dosya okunamadı', klasor: 'Gelen klasörü açılamadı', kilitli: 'tahta kilitli', kapandi: 'tahta kilitlendi', baglanamadi: 'dosya hattı kurulamadı', red: 'tahta kabul etmedi' }
+const HATA = { 'yer-yok': 'tahtada yer yok', buyuk: 'dosya çok büyük (en çok 2 GB)', yavas: 'yavaş bağlantıda en çok 100 MB gider', okunamadi: 'dosya okunamadı', klasor: 'Gelen klasörü açılamadı', kilitli: 'tahta kilitli', kapandi: 'tahta kilitlendi', devir: 'tahtaya başkası bağlandı', baglanamadi: 'dosya hattı kurulamadı', red: 'tahta kabul etmedi' }
 export const dosyaHataYazi = (e) => HATA[e && e.kod] || (e && e.message) || 'gönderilemedi'
 const hata = (kod) => Object.assign(new Error(HATA[kod] || kod), { kod })
 
@@ -34,7 +34,7 @@ export async function panelDosyaGonder({ b, t, dosyalar, ilerle = () => {}, hatK
   let z = setTimeout(() => bitir(hata('baglanamadi')), baglanMs)
   try {
     hat = hatKur({ Peer, oda: await odaAdi(anahtar), anahtar, taraf: 'telefon', ice, olay: (o) => {
-      if (o.tur === 'veri') { if (o.m.t === 'kapandi') bitir(hata('kapandi')); else akt.veriGeldi(o.m); return }
+      if (o.tur === 'veri') { if (o.m.t === 'kapandi') bitir(hata(o.m.neden === 'devir' ? 'devir' : 'kapandi')); else akt.veriGeldi(o.m); return }
       clearTimeout(z)
       if (o.tur === 'bagli') { akt.parca = HAT_PARCA[o.yol]; akt.baglantiDegisti((m) => hat.gonder(m)) } else { akt.baglantiDegisti(null); z = setTimeout(() => bitir(hata('baglanamadi')), baglanMs) }
     } })
