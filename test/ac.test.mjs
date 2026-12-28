@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import nacl from 'tweetnacl'
-import { adresCoz, acikCoz, tahtaAdi, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
+import { kodAyir, adresCoz, acikCoz, tahtaAdi, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
 import { validSlug, okulFromPath } from '../src/lib/okul.js'
 
 test('adresCoz', () => {
@@ -101,3 +101,5 @@ test('davetMetniCoz: bağlantı, #d= ve çıplak kod', () => {
   assert.equal(davetMetniCoz('https://x/ac#d=kisa'), null)
   assert.equal(davetMetniCoz(''), null)
 })
+
+test('öğretmen kodu ikişer ayrılır', () => { assert.equal(kodAyir('071234'), '07 12 34') })

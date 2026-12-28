@@ -117,3 +117,6 @@ export function davetMetniCoz(metin) {
   const m = /(?:#d=|^)([A-Za-z0-9_-]{22})\s*$/.exec(s)
   return m ? m[1] : null
 }
+
+// Öğretmen kodu okunurken ikişer ayrılır: 12 34 56
+export const kodAyir = (k) => String(k).replace(/(..)(?=.)/g, '$1 ')

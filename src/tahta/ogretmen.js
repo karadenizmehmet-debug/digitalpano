@@ -3,7 +3,7 @@
 // Öğretmen açma yardımcıları (tasarım §7.9). Tarayıcıda (Chrome 109+) ve Node 20+'da çalışır.
 // - Sertifika: panel imzalı { t:'ogretmen', okul, no, ad, imzaAcik } — süresiz, iptal listesiyle kalkar.
 // - İnternetli açma: öğretmen telefonu sertifika + (tahtaId|nonce) imzası gönderir.
-// - İnternetsiz açma: 'NN' + HMAC(türetilmiş anahtar, tahtaId|nonce) mod 10^6.
+// - İnternetsiz açma: 'NN' + HMAC(türetilmiş anahtar, tahtaId|nonce) son 4 hanesi.
 import nacl from 'tweetnacl'
 import { imzala, dogrula } from './imza.js'
 
@@ -27,18 +27,19 @@ export async function kodHesapla(anahtar, tahtaId, nonce) {
 
 export const turetilmisAnahtar = (ana, okul, no) => hmac(ana, 'ogretmen|' + okul + '|' + no)
 
-export async function ogretmenKodu(turetilmis, no, tahtaId, nonce) {
-  return String(no).padStart(2, '0') + (await kodHesapla(turetilmis, tahtaId, nonce))
+// Kod 1.0.53'ten beri 6 hane: NN + 4 (hane = 4). Eski telefon sayfası NN + 6 yazar; tahta ikisini de kabul eder.
+export async function ogretmenKodu(turetilmis, no, tahtaId, nonce, hane = 4) {
+  return String(no).padStart(2, '0') + (await kodHesapla(turetilmis, tahtaId, nonce)).slice(-hane)
 }
 
 // Kamera da internet de yokken (1.0.38): telefon QR'daki nonce'u bilmez, yalnız ekrandaki 6 haneli kısa kodu bilir.
 // Kod nonce yerine kısa koda ve okula bağlanır; kısa kod nonce'tan türediği için o da tek kullanımlıktır.
-export const kisaOgretmenKodu = (turetilmis, no, okul, kisa) => ogretmenKodu(turetilmis, no, 'kisa:' + okul, kisa)
+export const kisaOgretmenKodu = (turetilmis, no, okul, kisa, hane = 4) => ogretmenKodu(turetilmis, no, 'kisa:' + okul, kisa, hane)
 
 export function kodCoz(kod) {
-  if (typeof kod !== 'string' || !/^\d{8}$/.test(kod)) return null
+  if (typeof kod !== 'string' || !/^(\d{6}|\d{8})$/.test(kod)) return null
   const no = Number(kod.slice(0, 2))
-  return no >= 1 ? { no, kod6: kod.slice(2) } : null
+  return no >= 1 ? { no, hane: kod.length - 2 } : null
 }
 
 const acikGecerli = (s) => { try { return typeof s === 'string' && b64coz(s).length === 32 } catch (e) { return false } }

@@ -6,7 +6,7 @@ import { anahtarUret } from '../src/tahta/imza.js'
 import { komutYap, komutCoz } from '../src/tahta/protokol.js'
 
 test('öğretmen kodu tahta ile aynı (sabit örnek, türetilmiş anahtar)', async () => {
-  assert.equal(await ogretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'nnihoo-6a', '0123456789abcdef'), '03248344')
+  assert.equal(await ogretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'nnihoo-6a', '0123456789abcdef'), '038344')
   assert.equal(qrAdresi('a-1', 'ff', 'p', 'o'), 'https://digitalpano-84947.web.app/ac#t=a-1&n=ff&p=p&o=o')
 })
 test('komut imzası gidip gelir', () => {
@@ -344,7 +344,7 @@ test('tahtaya özel ayarlar yeni kimliğe taşınır', () => {
 })
 
 test('6 haneli koddan internetsiz öğretmen kodu tahta ile aynı (sabit örnek)', async () => {
-  assert.equal(await kisaOgretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'pano', '836957'), '03123100')
+  assert.equal(await kisaOgretmenKodu(await turetilmisAnahtar(new Uint8Array(32).fill(1), 'pano', 3), 3, 'pano', '836957'), '033100')
 })
 
 test('güncelleme dosyası: USB kurulum paketi reddedilir, 2 MB\'lık paket kabul edilir', async () => {

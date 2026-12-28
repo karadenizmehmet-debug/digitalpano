@@ -1,9 +1,9 @@
-// Öğretmen sayfası (/ac): ilk girişte başvuru, onaydan sonra QR ile anında açma + internetsiz 8 haneli kod.
+// Öğretmen sayfası (/ac): ilk girişte başvuru, onaydan sonra QR ile anında açma + internetsiz 6 haneli kod.
 // Gizli anahtarlar bu telefondan çıkmaz. Mehmet Karadeniz, 2026-2027
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
-import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, davetSorguCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
+import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, kodAyir, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, davetSorguCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
@@ -184,7 +184,7 @@ async function ac(o, a) {
   const no = ++acmaNo, burada = () => no === acmaNo && ekran === 'acma'
   const gizli = o.imzaGizli || kimlik.imza.gizli
   let dk = a.d
-  try { $('kod').textContent = await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n) } catch (e) { $('kod').textContent = '—' }
+  try { $('kod').textContent = kodAyir(await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n)) } catch (e) { $('kod').textContent = '—' }
   acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'; $('sifirla').hidden = true; $('ac-btn').disabled = false
   const acildi = (x) => {
     acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
@@ -369,7 +369,7 @@ $('ana-don').onclick = () => {
   anaEkran(kimlik); window.scrollTo(0, 0)
 }
 
-// İnternetsiz ve kamerasız (v2.9, tahta 1.0.38+): 6 haneli koddan bu telefonun 8 haneli kodu. Hesap telefonda yapılır.
+// İnternetsiz ve kamerasız (v2.9, tahta 1.0.38+): 6 haneli koddan bu telefonun 6 haneli kodu. Hesap telefonda yapılır.
 // Telefon hangi okulda olduğunu bilemez; birden çok okula kayıtlıysa her okulun kodu adıyla yazılır.
 async function kisaCevap(k, kod) {
   const kutu = $('kisa-kodlar'), l = []
@@ -382,7 +382,7 @@ async function kisaCevap(k, kod) {
   kutu.textContent = ''
   l.forEach(([okul, c]) => {
     if (l.length > 1) { const b = document.createElement('small'); b.className = 'kisa-okul'; b.textContent = okulEtiketi(okul); kutu.append(b) }
-    const d = document.createElement('div'); d.className = 'kisa-8'; d.textContent = c.slice(0, 4) + ' ' + c.slice(4); kutu.append(d)
+    const d = document.createElement('div'); d.className = 'kisa-8'; d.textContent = kodAyir(c); kutu.append(d)
   })
   $('kisa-cevap').hidden = false
   return true
@@ -410,7 +410,7 @@ async function kisaIle(k) {
     not(''); basla(k, a)
   } catch (e) {
     const uretildi = await kisaCevap(k, kod)
-    not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 8 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
+    not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 6 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
   } finally { clearTimeout(z); clearTimeout(kodGec); dur.abort(); $('kisa-ac').disabled = false }
 }
 
