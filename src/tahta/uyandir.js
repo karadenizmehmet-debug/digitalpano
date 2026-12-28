@@ -1,6 +1,8 @@
 // Kilit-Pano: kapalı tahtayı uzaktan başlatma (Wake-on-LAN), saf mantık. Mehmet Karadeniz, 2026-2027
-// Panel paketi kendisi gönderemez: aynı okulda, aynı alt ağda, o an bağlı bir kilitli tahta gönderir ('uyandir', kilit 1.0.46+).
-// Tahtaların MAC adresi ve ağı ayar.aglar = { tahtaId: { mac, ag, wol } } içinde saklanır (tahta kapalıyken gerekir).
+// Panel paketi kendisi gönderemez: aynı okulda, aynı alt ağda, o an açık bir tahta gönderir. Kilitli tahta 'uyandir' komutuyla
+// (kilit 1.0.46+), yalnız betikli tahta "wol" ziliyle (betik 2.9.0+, betikOkul.js); ikisi birbirini de başlatabilir.
+// MAC adresi ve ağ ayar.aglar = { kimlik: { mac, ag, wol } } içinde saklanır (tahta kapalıyken gerekir). Kimlik: kilitlide
+// tahtaId, betiklide '<okul>--<tahta>'.
 import { AZAMI_UYANDIR, macGecerli } from './protokol.js'
 
 export const BASLATMA_MS = 180000   // bu sürede bağlanmayan tahta "yanıt vermedi" sayılır
@@ -54,8 +56,15 @@ export function baslatmaPlani(hedefler, liste, durumlar, aglar = {}) {
   return { isler, olmayan }
 }
 
+// Betikli tahtalar kilitlilerle aynı plana girer: { liste, durumlar } eki. l: [{ tahta, kimlik, okul, ad, destekli, acik }]
+export function betikEkle(l, aglar = {}) {
+  const durumlar = {}
+  for (const x of l) if (x.acik === true && x.destekli) durumlar[x.kimlik] = { durum: 'bağlı', ag: { ip: aglar[x.kimlik] ? aglar[x.kimlik].ag : null } }
+  return { liste: l.map((x) => ({ id: x.kimlik, okul: x.okul, ad: x.ad, betik: x.tahta })), durumlar }
+}
+
 export const SEBEP_YAZI = {
-  bilinmiyor: 'Ağ bilgisi yok: tahta kilit 1.0.46 ile bir kez açılıp panele bağlanmalı',
+  bilinmiyor: 'Ağ bilgisi yok: tahta yeni sürümle (kilit 1.0.46, betik 2.9.0) bir kez açılıp panelde görünmeli',
   desteksiz: 'Ağ kartı uzaktan başlatmayı desteklemiyor',
-  'gonderen-yok': 'Aynı ağda açık kilitli tahta yok: önce birini elle açın',
+  'gonderen-yok': 'Aynı ağda açık tahta yok: önce birini elle açın',
 }

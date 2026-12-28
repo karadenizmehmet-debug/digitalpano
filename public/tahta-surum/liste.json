@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.47",
+      "betik": "2.9.0",
+      "boyut": 1007846,
+      "sha256": "cfc5d076f8ed0f72e920ee4ae557229a59eb33825a63d3e18b34170eeb0f3137",
+      "tarih": "28 Aralık 2026",
+      "not": "Yalnız betikli tahtalar da panelden başlatılabilir (betik 2.9.0). BIOS'ta \"PME ile uyan\" her tahtada bir kez açılmalı."
+    },
+    {
       "surum": "1.0.46",
       "betik": "2.8.6",
       "boyut": 1005096,
@@ -15,14 +23,6 @@
       "sha256": "f66df8a0d6cad6267ad6f313d47ddb8b4e34882f61d100c4a05e826ef068c8f5",
       "tarih": "28 Aralık 2026",
       "not": "Güncelleme paketi yarıdan küçük, daha çabuk gider. Yer imleri ve Pardus denetimi daha kısa sürer."
-    },
-    {
-      "surum": "1.0.44",
-      "betik": "2.8.5",
-      "boyut": 2235108,
-      "sha256": "ac884a8521decc2c94f34ed49d25a3af8bcb58ecf92d501459644d51b0feaba6",
-      "tarih": "28 Aralık 2026",
-      "not": "Saat eşitleme gibi küçük ayarlar daha çabuk biter: tahtadaki dosyalar artık her işte yeniden taranmaz."
     }
   ]
 }

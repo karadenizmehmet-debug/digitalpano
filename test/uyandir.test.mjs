@@ -2,6 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { agAdresi, agFarki, baslatilabilir, baslatmaPlani } from '../src/tahta/uyandir.js'
+import { betikEkle } from '../src/tahta/uyandir.js'
+import { wolDestekli, wolGonder, wolIstegi } from '../src/tahta/betikOkul.js'
+import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 
 const M = (n) => '00:09:df:91:4a:4' + n
@@ -39,4 +42,27 @@ test('baslatmaPlani: gönderen başına tek komut, olmayanlar sebebiyle', () => 
   const l = [...L, { id: 'e', okul: 'o' }], k = { ...K, e: { ...K.a, mac: M(5) } }
   assert.deepEqual(baslatmaPlani([l[0], l[2], l[4]], l, { b: { durum: 'bağlı', ag: ag(2, '10.42.46.201/26') } }, k),
     { isler: [{ gonderen: 'b', idler: ['a', 'e'], macler: [M(1), M(5)] }], olmayan: [{ id: 'c', sebep: 'gonderen-yok' }] })
+})
+
+test('betikli tahta: kilitli tahtayı başlatır, kilitli de onu', () => {
+  const k = { ...K, 'o--t-111': { mac: M(6), ag: K.a.ag, wol: 'acik' }, 'o--t-222': { mac: M(7), ag: K.a.ag, wol: 'acik' } }
+  const e = betikEkle([{ tahta: 't-111', kimlik: 'o--t-111', okul: 'o', ad: 'B1', destekli: true, acik: true }, { tahta: 't-222', kimlik: 'o--t-222', okul: 'o', ad: 'B2', destekli: true, acik: false }], k)
+  const l = [...L, ...e.liste]
+  assert.equal(baslatilabilir(L[0], l, e.durumlar, k).gonderen, 'o--t-111')
+  assert.equal(baslatilabilir(e.liste[1], l, e.durumlar, k).gonderen, 'o--t-111')
+  assert.equal(baslatilabilir(e.liste[1], l, { ...e.durumlar, b: { durum: 'bağlı', ag: ag(2, '10.42.46.201/26') } }, k).gonderen, 'b')
+  assert.deepEqual(betikEkle([{ tahta: 't-111', kimlik: 'o--t-111', okul: 'o', ad: 'B1', destekli: false, acik: true }], k).durumlar, {})
+})
+test('wol isteği imzalı, tek kullanımlık yanıt kutulu; yanıt denetlenir', async () => {
+  assert.equal(wolDestekli('2.8.6'), false); assert.equal(wolDestekli('2.9.0'), true); assert.equal(wolDestekli('?'), false)
+  const k = anahtarUret(), a = wolIstegi({ okul: 'o', tahta: 't-111', macler: [M(1)], zaman: 5 }, k.gizli)
+  const g = dogrula(JSON.parse(a.govde.slice(4)), k.acik)
+  assert.deepEqual(g, { t: 'betik-wol', okul: 'o', tahta: 't-111', macler: [M(1)], yanit: a.yanit, zaman: 5 }); assert.match(a.yanit, /^[0-9a-f]{32}$/)
+  assert.throws(() => wolIstegi({ okul: 'o', tahta: 't-111', macler: ['x'] }, k.gizli), /MAC/)
+  const getir = (cevap, posta = true) => (u, o) => o.method === 'POST' ? Promise.resolve({ ok: posta, text: async () => '' })
+    : posta ? Promise.resolve({ ok: true, text: async () => JSON.stringify(cevap) }) : new Promise((r, red) => o.signal.addEventListener('abort', () => red(new Error('x'))))
+  const w = (c, p) => wolGonder({ okul: 'o', tahta: 't-111', gizli: k.gizli, getir: getir(c, p) })
+  assert.deepEqual(await w({ mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 }), { teslim: true, bilgi: { mac: M(1), ip: '10.42.46.244/26', wol: 'acik', sayi: 0 } })
+  assert.deepEqual(await w({ mac: 'kötü' }), { teslim: true, bilgi: null })
+  assert.deepEqual(await w(null, false), { teslim: false, bilgi: null })
 })

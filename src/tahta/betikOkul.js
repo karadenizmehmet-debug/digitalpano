@@ -3,7 +3,7 @@
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { imzala } from './imza.js'
-import { BETIK_ADIMLARI, yerImleriTemiz } from './protokol.js'
+import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
 // Tahtaya özel paketi okuyan ilk betik (v2.20).
@@ -112,6 +112,31 @@ export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs 
   const isci = async () => { while (kuyruk.length) await bir(kuyruk.shift()) }
   await Promise.all(Array.from({ length: Math.min(ayni, kuyruk.length) }, isci))
   return sonuc
+}
+
+// Uzaktan başlatma (v2.41, betik 2.9.0+): "wol <imzalı istek>" zili. Tahta kendi MAC/ağ bilgisini tek kullanımlık yanıt
+// kutusuna yazar; macler doluysa aynı ağdaki o tahtalara uyandırma paketi yollar. Firestore kullanılmaz.
+export const WOL_BETIK = '2.9.0'
+export const wolDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, WOL_BETIK) >= 0
+export function wolIstegi({ okul, tahta, macler = [], zaman = Date.now() }, gizli) {
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
+  if (!Array.isArray(macler) || macler.length > AZAMI_UYANDIR || !macler.every(macGecerli)) throw new Error('MAC listesi geçersiz')
+  const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+  return { yanit, govde: 'wol ' + JSON.stringify(imzala({ t: 'betik-wol', okul, tahta, macler, yanit, zaman }, gizli)) }
+}
+// Dönen: { teslim, bilgi: { mac, ip, wol, sayi } | null }. Yanıt imzasızdır (tahtanın anahtarı yok): yalnız MAC/ağ için kullanılır.
+export async function wolGonder({ okul, tahta, macler = [], gizli, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000 }) {
+  const { yanit, govde } = wolIstegi({ okul, tahta, macler }, gizli), ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
+  const bekle = (async () => {
+    const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
+    const b = r.ok ? JSON.parse((await r.text()).slice(0, 1000)) : null
+    return b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0 } : null
+  })().catch(() => null)
+  const teslim = (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
+  if (!teslim) ac.abort()
+  const bilgi = await bekle
+  clearTimeout(z)
+  return { teslim, bilgi }
 }
 
 // Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.

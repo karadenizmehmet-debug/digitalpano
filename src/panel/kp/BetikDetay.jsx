@@ -2,6 +2,7 @@
 // yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
 import { useState } from 'react'
 import { ZIL_BETIK, betikTur, zilDestekli } from '../../tahta/betikOkul.js'
+import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { SONUC_AD } from '../../tahta/betik.js'
 import { Katman, onceYazi, tarih } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
@@ -16,7 +17,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say }) {
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false)
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
@@ -34,7 +35,10 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
             <small>{eski ? 'Bu bilgi için betik v' + ZIL_BETIK + ' ya da sonrası gerekir. Aşağıdan güncelleme gönderin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
         </div>
         <div className="kp-detay-eylem">
-          <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" disabled={surer} onClick={() => gonder(hedef)}><Ikon ad="yukle" boy={18} />Ayar gönder…</button>
+          {!eski && acik === false && (basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
+            : !baslatSebep ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button>
+            : <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>)}
+          <button type="button" className={'kp-btn kp-btn-buyuk' + (!eski && acik === false && !baslatSebep ? '' : ' kp-btn-birincil')} disabled={surer} onClick={() => gonder(hedef)}><Ikon ad="yukle" boy={18} />Ayar gönder…</button>
           {!eski && acik === false && <button type="button" className="kp-btn kp-btn-buyuk" disabled={deneniyor} onClick={dene}>{deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>}
         </div>
 
