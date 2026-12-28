@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.44",
+      "betik": "2.8.5",
+      "boyut": 2235108,
+      "sha256": "ac884a8521decc2c94f34ed49d25a3af8bcb58ecf92d501459644d51b0feaba6",
+      "tarih": "28 Aralık 2026",
+      "not": "Saat eşitleme gibi küçük ayarlar daha çabuk biter: tahtadaki dosyalar artık her işte yeniden taranmaz."
+    },
+    {
       "surum": "1.0.43",
       "betik": "2.8.4",
       "boyut": 2235048,
