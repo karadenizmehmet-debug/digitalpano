@@ -226,7 +226,8 @@ export function modFarki(kilitliler, betikler, durumlar = {}, acik = {}, mod = {
 
 // Selam sonucu (v2.41.2): yanıt vermeyen ama son 5 dakikada sonuç yazmış tahta "Kapalı" sayılmaz, sorulmaya devam edilir (undefined).
 export const YENI_GORULEN_MS = 300000
-export const selamSonucu = (r, betikler, simdi = Date.now()) => Object.fromEntries(Object.keys(r).map((t) => {
-  const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS
+// kapatilan (v2.43): { tahta: zaman } panelden kapatılan tahta beklenmez, Başlat düğmesi hemen çıkar.
+export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}) => Object.fromEntries(Object.keys(r).map((t) => {
+  const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman)
   return [t, r[t] === true ? true : yeni ? undefined : false]
 }))

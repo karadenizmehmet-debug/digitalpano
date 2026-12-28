@@ -335,7 +335,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const f = () => { if (document.visibilityState === 'visible' && Date.now() - son > 60000) { son = Date.now(); betikYukle() } }
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
   }, [betikBekler, okul])
-  const selamSirasi = useRef(0)
+  const selamSirasi = useRef(0), kapatilan = useRef({})
   useEffect(() => {
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
     if (!l.length || sekme !== 'tahta') return
@@ -347,7 +347,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       const n = ++selamSirasi.current
       const r = await zilCal(okul, hedef, { govde: 'selam', sureMs: 8000 })
       if (bitti || n !== selamSirasi.current) return
-      setBetikAcik((x) => ({ ...x, ...selamSonucu(r, betikler) }))
+      setBetikAcik((x) => ({ ...x, ...selamSonucu(r, betikler, Date.now(), kapatilan.current) }))
       const yok = hedef.filter((t) => r[t] !== true)
       if (yok.length && kalan) erken = setTimeout(() => sor(yok, kalan - 1), 20000)
     }
@@ -659,6 +659,11 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       metin: 'Tahtada 1 dakika geri sayım çıkar, süre dolunca tahta ' + (kapat ? 'kapanır.' : 'kapanıp açılır.') + ' Kaydedilmemiş çalışma kaybolur. Bu tahtada kilit olmadığı için ders olup olmadığı buradan görünmez.' }))) return
     say(ad + ': komut gönderiliyor…')
     const r = await gucGonder({ okul, tahta: x.tahta, islem, gizli: kasa.gizli }).catch(() => 'hata')
+    if (r === 'tamam' && kapat) {
+      kapatilan.current[x.tahta] = Date.now()
+      // Geri sayım 60 sn, kapanma birkaç sn: ardından durum bir kez sorulur, yanıt yoksa kart Kapalı olur.
+      setTimeout(async () => { const s = await zilCal(okul, [x.tahta], { govde: 'selam', sureMs: 8000 }); setBetikAcik((y) => ({ ...y, ...s })) }, 80000)
+    }
     say(r === 'tamam' ? '✓ ' + ad + (kapat ? ' 1 dakika sonra kapanacak.' : ' 1 dakika sonra yeniden başlayacak.') : ad + ': ' + ({
       mesgul: 'güncelleme ya da ayar sürüyor, bitince yeniden deneyin.', saat: 'tahtanın saati yanlış, komut alınmadı. Önce Ayar gönder ile saati eşitleyin.',
       suruyor: 'geri sayım zaten sürüyor.', ulasilamadi: 'tahtaya ulaşılamadı, komut gitmedi.', 'yanit-yok': 'komut gitti ama tahta sonucu bildirmedi. Bir iki dakika sonra duruma bakın.' }[r] || 'komut uygulanamadı.'))

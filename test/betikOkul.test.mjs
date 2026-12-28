@@ -166,4 +166,6 @@ test('selamSonucu: az önce sonuç yazan tahta yanıt vermese de kapalı sayılm
   const b = [{ tahta: 'a', zaman: 1000000 }, { tahta: 'b', zaman: 1000 }, { tahta: 'c', zaman: null }]
   assert.deepEqual(selamSonucu({ a: false, b: false, c: false }, b, 1060000), { a: undefined, b: false, c: false })
   assert.deepEqual(selamSonucu({ a: true, b: true }, b, 1060000), { a: true, b: true })
+  assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 1030000 }), { a: false })   // panelden kapatıldı
+  assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 900000 }), { a: undefined })   // kapatıldıktan sonra yeniden açılmış
 })

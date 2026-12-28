@@ -62,7 +62,7 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
 
         <Katman ikon="guc" renk="kirmizi" baslik="Kapat ya da yeniden başlat" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
           <Satir ikon="yenile" ad="Yeniden başlat" alt={gucAlt} kapali={gucKapali} f={() => guc(x, ad, 'yeniden-baslat')} />
-          <Satir ikon="guc" renk="kirmizi" ad="Tahtayı kapat" alt={gucAlt} kapali={gucKapali} f={() => guc(x, ad, 'kapat')} />
+          <Satir ikon="guc" renk="kirmizi" ad="Tahtayı kapat" alt={gucKapali || !baslatSebep || baslatSebep === 'gonderen-yok' ? gucAlt : gucAlt + '. Uzaktan yeniden açılamaz'} kapali={gucKapali} f={() => guc(x, ad, 'kapat')} />
         </div></Katman>
 
         <Katman ikon="cop" renk="kirmizi" baslik="Listeden sil" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
