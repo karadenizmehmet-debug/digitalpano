@@ -5,16 +5,18 @@ import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
 import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, kodAyir, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, davetSorguCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
+import { dosyaAdresCoz } from '../tahta/dosya.js'
+import { dosyaBaslat, dosyaSuruyor, ROLE_KOK } from './dosya.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.13'
-const ROLE = 'https://ppng.io/tahta-kilit/'
+const SURUM = 'v2.14'
+const ROLE = ROLE_KOK + 'tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
 const b64coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 // ekran: görünen bölüm. Süren bir istek bittiğinde kullanıcı ana sayfaya dönmüşse sonuç ekranı değiştirmez.
 let ekran = ''
-const goster = (id) => { ekran = id; ['ana-ekran', 'bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet'].forEach((x) => { $(x).hidden = x !== id }); $('ana-don').hidden = id === 'ana-ekran' }
+const goster = (id) => { ekran = id; ['ana-ekran', 'bozuk', 'basvuru', 'bekliyor', 'red', 'acma', 'davet', 'dosya'].forEach((x) => { $(x).hidden = x !== id }); $('ana-don').hidden = id === 'ana-ekran' }
 const not = (m) => { $('not').textContent = m || '' }
 
 // Başlık: sürüm, gece/gündüz, paylaş
@@ -122,8 +124,8 @@ const acikKaydet = () => { try { localStorage.setItem(ACIK, JSON.stringify(acikL
 const bitisYap = (sn) => (sn === null || sn === undefined ? null : Date.now() + sn * 1000)
 const kalanYaz = (x) => (x.bitis === null ? 'süresiz' : sureYazi(Math.max(0, Math.round((x.bitis - Date.now()) / 1000))))
 const sinifAdi = (x) => (typeof x.sinif === 'string' && x.sinif ? x.sinif : tahtaAdi(x.t, x.o))
-function acikEkle(a, ad, sn, sinif) {
-  const x = { t: a.t, n: a.n, p: a.p, o: a.o, ad: ad, sinif: typeof sinif === 'string' ? sinif.slice(0, 40) : null, sira: 0, bitis: bitisYap(sn) }
+function acikEkle(a, ad, sn, sinif, dosya) {
+  const x = { t: a.t, n: a.n, p: a.p, o: a.o, ad: ad, sinif: typeof sinif === 'string' ? sinif.slice(0, 40) : null, sira: 0, bitis: bitisYap(sn), dosya: dosya === true }
   acikListe = [x].concat(acikListe.filter((y) => y.t !== a.t)); acikKaydet(); return x   // yeni açılan üstte
 }
 function acikSil(x) { acikListe = acikListe.filter((y) => y !== x); acikKaydet(); if (ekran === 'ana-ekran') acikCiz() }
@@ -144,7 +146,7 @@ async function acikYolla(x, islem, ek) {
   if (!r) return 'yok'
   if (r.kilitli) { acikSil(x); return 'kilitli' }
   if (r.sonuc !== 'tamam') { acikSil(x); return 'red' }
-  x.bitis = bitisYap(r.kalanSn); acikKaydet(); return 'acik'
+  x.bitis = bitisYap(r.kalanSn); x.dosya = r.dosya === true; acikKaydet(); return 'acik'
 }
 const ISLEM_NOT = { red: 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).', yok: 'Tahtaya ulaşılamadı, tekrar deneyin.' }
 
@@ -164,8 +166,18 @@ function acikCiz() {
     uzat.onclick = () => bas('uzat', { dk: 10 }); kilitle.onclick = () => bas('kilitle')
     sure.dataset.t = x.t
     kalan.append(sure); if (x.bitis !== null) kalan.append(el('small', '', 'kaldı'))
-    ikili.append(uzat, kilitle); kart.append(el('b', '', ad + ' açık'), kalan, ikili); kutu.append(kart)
+    ikili.append(uzat, kilitle); kart.append(el('b', '', ad + ' açık'), kalan, ikili)
+    // Dosya yalnız bunu tanıyan tahtada (kilit 1.0.53+, tahta kendisi bildirir) görünür.
+    if (x.dosya) { const ds = el('button', 'ikinci', 'Dosya gönder / al'); ds.type = 'button'; ds.setAttribute('aria-label', ad + ' tahtasıyla dosya gönder ya da al'); ds.onclick = () => dosyaAc(x, ad); kart.append(ds) }
+    kutu.append(kart)
   })
+}
+// Dosya ekranı: açık tahta kartından ya da tahtadaki Dosya QR'ından (#f=).
+function dosyaAc(a, ad) {
+  const o = kimlik.okullar[a.o]
+  if (!o || o.durum !== 'onayli' || !o.turetilmis) { goster('bozuk'); $('bozuk-yazi').textContent = 'Bu telefon kayıtlı değil. Önce yöneticinin davet bağlantısını açın.'; $('ana-don').hidden = false; return }
+  not(''); goster('dosya'); window.scrollTo(0, 0)
+  dosyaBaslat({ a, o, gizli: o.imzaGizli || kimlik.imza.gizli, ad, gonder: (m) => tahtayaGonder(a, m) })
 }
 // Tahta bu arada başka yoldan kilitlenmiş ya da süresi panelden değişmiş olabilir: sessizce sorulur.
 function acikSor() { acikListe.slice().forEach((x) => { if (!islemSirasi.has(x.t)) acikIslem(x, 'durum') }) }
@@ -190,6 +202,7 @@ async function ac(o, a) {
     acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
     $('durum').textContent = '✓ ' + sinifAdi(x) + ' açıldı'; $('durum').className = 'buyuk tamam'
     $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
+    $('dosya-btn').hidden = !x.dosya; $('dosya-btn').onclick = () => dosyaAc(x, sinifAdi(x))
   }
   const islem = async (ad, ek, btn) => {
     const x = acmaAcik
@@ -220,7 +233,7 @@ async function ac(o, a) {
     const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
     clearTimeout(kodGec)
     if (r && r.sonuc === 'acildi') {
-      const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn, r.tahta)
+      const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn, r.tahta, r.dosya)
       if (burada()) acildi(x); else if (ekran === 'ana-ekran') acikCiz()
       return
     }
@@ -441,7 +454,7 @@ async function qrOkut() {
     if (metin) {
       let u = null
       try { u = new URL(metin) } catch (e) {}
-      if (u && u.origin === location.origin && /\/ac$/.test(u.pathname) && (adresCoz(u.hash) || davetKoduCoz(u.hash))) { tarayiciKapat(); location.hash = u.hash; return }
+      if (u && u.origin === location.origin && /\/ac$/.test(u.pathname) && (adresCoz(u.hash) || davetKoduCoz(u.hash) || dosyaAdresCoz(u.hash))) { tarayiciKapat(); location.hash = u.hash; return }
       $('tarayici-not').textContent = 'Bu bir Kilit-Pano QR\'ı değil'
     }
     await new Promise((r) => setTimeout(r, 250))
@@ -468,6 +481,7 @@ const DAVET_KAYNAK = davetKoduCoz(location.hash) ? 'adres#' : davetSorguCoz(loca
 const adres = adresCoz(location.hash)
 if (davetKodu) davetIsle(kimlik, davetKodu)
 else if (adres) basla(kimlik, adres)
+else if (dosyaAdresCoz(location.hash)) { const f = dosyaAdresCoz(location.hash); dosyaAc(f, tahtaAdi(f.t, f.o)) }
 else if (!location.hash || location.hash === '#') { if (location.search) adresTemizle(); anaEkran(kimlik) }
 else goster('bozuk')
 // Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
@@ -476,12 +490,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', {
 
 // Yeni sürüm yayınlandıysa sayfa kendini yeniler (açılışta ve uygulamaya her dönüşte). Aynı sürüm için bir kez.
 async function surumKontrol() {
-  if (!navigator.onLine) return
+  if (!navigator.onLine || dosyaSuruyor()) return
   try {
     const benim = betikAdresi(document.documentElement.outerHTML)
     const yayin = betikAdresi(await (await fetch(location.pathname, { cache: 'no-store' })).text())
     if (!benim || !yayin || benim === yayin) return
-    if (sessionStorage.getItem('ac-yenilendi') === yayin) return
+    if (sessionStorage.getItem('ac-yenilendi') === yayin || dosyaSuruyor()) return
     sessionStorage.setItem('ac-yenilendi', yayin); location.reload()
   } catch (e) {}
 }

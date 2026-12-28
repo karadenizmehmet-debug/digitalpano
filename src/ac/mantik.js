@@ -120,3 +120,10 @@ export function davetMetniCoz(metin) {
 
 // Öğretmen kodu okunurken ikişer ayrılır: 12 34 56
 export const kodAyir = (k) => String(k).replace(/(..)(?=.)/g, '$1 ')
+
+export function boyutYazi(b) {
+  const v = (x, n) => x.toFixed(n).replace('.', ',')
+  return b < 1024 ? b + ' B' : b < 1048576 ? v(b / 1024, 0) + ' KB' : b < 1073741824 ? v(b / 1048576, 1) + ' MB' : v(b / 1073741824, 2) + ' GB'
+}
+const DOSYA_HATA = { 'yer-yok': 'Tahtada yer yok', buyuk: 'Dosya çok büyük (tahtaya en çok 2 GB)', yavas: 'Yavaş bağlantıda en çok 100 MB gider', okunamadi: 'Dosya okunamadı, yeniden seçin', klasor: 'Tahtadaki Gelen klasörü açılamadı', bozuk: 'Aktarım bozuldu, yeniden gönderin' }
+export const dosyaHata = (kod) => DOSYA_HATA[kod] || 'Gönderilemedi, yeniden deneyin'

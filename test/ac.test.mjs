@@ -103,3 +103,13 @@ test('davetMetniCoz: bağlantı, #d= ve çıplak kod', () => {
 })
 
 test('öğretmen kodu ikişer ayrılır', () => { assert.equal(kodAyir('071234'), '07 12 34') })
+
+test('dosya boyutu ve hata yazıları', async () => {
+  const { boyutYazi, dosyaHata } = await import('../src/ac/mantik.js')
+  assert.deepEqual([0, 2048, 1572864, 2147483648].map(boyutYazi), ['0 B', '2 KB', '1,5 MB', '2,00 GB'])
+  assert.equal(dosyaHata('yer-yok'), 'Tahtada yer yok'); assert.match(dosyaHata('bilinmeyen'), /yeniden/)
+})
+test('açık tahta kaydı dosya desteğini taşır', async () => {
+  const { acikCoz } = await import('../src/ac/mantik.js'), x = { t: 'pano-1', n: 'aa', p: 'x-pano-1', o: 'pano', sira: 0, bitis: null, dosya: true }
+  assert.equal(acikCoz(JSON.stringify([x]), 0)[0].dosya, true)
+})
