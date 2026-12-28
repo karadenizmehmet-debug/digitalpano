@@ -10,6 +10,8 @@ import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/to
 
 const KILIT_KALDIR = '1.0.52'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
+import { azYerYazi } from '../../tahta/panelDosya.js'
+import { DosyaGonder } from './DosyaGonder.jsx'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
@@ -126,6 +128,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
           </div>
         </div>
         {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
+        {bagli(d) && azYerYazi(d.bosMb) && <p className="kp-uyari">{azYerYazi(d.bosMb)}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
         <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
@@ -155,8 +158,9 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
 
         <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} />
 
-        <Katman ikon="yenile" baslik="Bakım" alt="USB bellek, açılış kaydı, güncelleme, yeniden başlatma">
+        <Katman ikon="yenile" baslik="Bakım" alt="Dosya gönder, USB bellek, açılış kaydı, güncelleme, yeniden başlatma">
           <div className="kp-satirlar">
+            <DosyaGonder t={t} d={d} b={b} say={say} />
             {satir('usb', 'mor', 'USB bellek tanıt', 'Belleği önce bu tahtaya takın', usbTanit, 'sag')}
             {satir('qr', '', 'Yeniden kuruldu, QR okut', 'Pardus baştan kurulduysa: ad ve ayarlar kalır', yenidenKur, 'sag')}
             <button type="button" className="kp-satir" aria-expanded={!!kayitlar} onClick={kayitGetir}><span className="kp-kutu-ik"><Ikon ad="liste" boy={19} /></span><span className="kp-satir-ad"><b>Açılış kaydı</b><small>Son 30 açılış: kim, ne zaman, nasıl</small></span><span className="kp-ok-ikon"><Ikon ad={kayitlar ? 'asagi' : 'sag'} boy={18} /></span></button>
