@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -160,4 +160,10 @@ test('modFarki: yalnız kesin görülen ve değişen hâl yazılır', () => {
   assert.deepEqual(modFarki(k, b, { secmeli: { durum: 'bağlı' } }, {}, { secmeli: 'kilit' }), {})
   assert.deepEqual(modFarki(k, b, {}, { secmeli: true }, { secmeli: 'kilit' }), { secmeli: 'betik' })
   assert.deepEqual(modFarki(k, b, {}, { secmeli: false }, { secmeli: 'kilit' }), {})
+})
+
+test('selamSonucu: az önce sonuç yazan tahta yanıt vermese de kapalı sayılmaz', () => {
+  const b = [{ tahta: 'a', zaman: 1000000 }, { tahta: 'b', zaman: 1000 }, { tahta: 'c', zaman: null }]
+  assert.deepEqual(selamSonucu({ a: false, b: false, c: false }, b, 1060000), { a: undefined, b: false, c: false })
+  assert.deepEqual(selamSonucu({ a: true, b: true }, b, 1060000), { a: true, b: true })
 })

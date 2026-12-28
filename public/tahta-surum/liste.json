@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.49",
+      "betik": "2.9.2",
+      "boyut": 1008322,
+      "sha256": "f30d747e2428664103486c4fad83ca5093574af818051afc87cde20d43d8d089",
+      "tarih": "28 Aralık 2026",
+      "not": "Kilitsiz tahta bağlantı kopunca panele daha çabuk yanıt verir (betik 2.9.2)."
+    },
+    {
       "surum": "1.0.48",
       "betik": "2.9.1",
       "boyut": 1008244,
@@ -15,14 +23,6 @@
       "sha256": "cfc5d076f8ed0f72e920ee4ae557229a59eb33825a63d3e18b34170eeb0f3137",
       "tarih": "28 Aralık 2026",
       "not": "Yalnız betikli tahtalar da panelden başlatılabilir (betik 2.9.0). BIOS'ta \"PME ile uyan\" her tahtada bir kez açılmalı."
-    },
-    {
-      "surum": "1.0.46",
-      "betik": "2.8.6",
-      "boyut": 1005096,
-      "sha256": "76ebc5e15a4367f7b6e0d3be9533722429aed1b15b283e94cc32378b227e1ada",
-      "tarih": "28 Aralık 2026",
-      "not": "Kapalı tahta panelden başlatılabilir (Wake-on-LAN). BIOS'ta \"PME ile uyan\" her tahtada bir kez açılmalı."
     }
   ]
 }

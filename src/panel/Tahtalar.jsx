@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -338,14 +338,20 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => {
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
     if (!l.length || sekme !== 'tahta') return
-    const sor = async () => {
+    let bitti = false, erken = null
+    // Tek yanıtsız yoklama tahtanın kapalı olduğunu göstermez (v2.41.2): dinleyici o an yeniden bağlanıyor olabilir.
+    // Yanıt vermeyenler tur başına 3 kez daha, 20 sn arayla sorulur.
+    const sor = async (hedef = l, kalan = 3) => {
       if (document.visibilityState !== 'visible') return
       const n = ++selamSirasi.current
-      const r = await zilCal(okul, l, { govde: 'selam', sureMs: 8000 })
-      if (n === selamSirasi.current) setBetikAcik(r)
+      const r = await zilCal(okul, hedef, { govde: 'selam', sureMs: 8000 })
+      if (bitti || n !== selamSirasi.current) return
+      setBetikAcik((x) => ({ ...x, ...selamSonucu(r, betikler) }))
+      const yok = hedef.filter((t) => r[t] !== true)
+      if (yok.length && kalan) erken = setTimeout(() => sor(yok, kalan - 1), 20000)
     }
-    sor(); const z = setInterval(sor, 90000)
-    return () => clearInterval(z)
+    sor(); const z = setInterval(() => { clearTimeout(erken); sor() }, 90000)
+    return () => { bitti = true; clearInterval(z); clearTimeout(erken) }
   }, [betikler, sekme, okul])
   // Açık betikli tahtanın MAC adresi ve ağı (v2.41): panel açılışı başına tahta başına bir kez yedek hattan sorulur.
   // Firestore'a yalnız değişince yazılır.
