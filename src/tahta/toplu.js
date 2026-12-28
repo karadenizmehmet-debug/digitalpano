@@ -73,6 +73,10 @@ export function topluOzet(is, durumlar) {
   return o
 }
 
+// Karttaki sayı (v2.46.1): başlıkta kilit sürümü yazdığı için yalnız kilitli tahtalar sayılır, betikliler ayrı satırdadır.
+// Yalnız betikli tahtalı işte (başlıkta betik sürümü yazar) betikliler sayılır.
+export const topluSayi = (o, kilitli, betikTamam, betikli) => (kilitli ? o.kuruldu + o.guncel + ' / ' + kilitli : betikTamam + ' / ' + betikli)
+
 // Son bilinen sürüm (v2.29.4). kayitli: ayar.surumler = { tahtaId: 'X.Y.Z' }.
 // surumFarki: bağlı tahtaların kayıttan farklı sürümleri (yazılacaklar). sonSurumEkle: sürümü görülmemiş tahtaya kayıtlı sürümü ekler;
 // bağlantı durumunu değiştirmez, tahta bağlanınca bildirdiği sürüm geçerlidir.

@@ -403,3 +403,10 @@ test('toplu güncelleme: açık tahta 1.0.51+ ise paketi hemen alır, kilitlenin
   assert.equal(topluHal('b', d({ kilitli: true }), al), 'hata')                                    // yeni sürüm açılmadı, geri dönüldü
   assert.deepEqual([topluOzet(al, { b: d({ bekleyenSurum: '1.0.52' }) }).alindi, topluOzet(al, { b: d({ bekleyenSurum: '1.0.52' }) }).bitti], [1, true])
 })
+
+test('toplu güncelleme sayısı: kilit sürümünde betikli tahta sayılmaz (v2.46.1)', async () => {
+  const { topluSayi } = await import('../src/tahta/toplu.js')
+  assert.equal(topluSayi({ kuruldu: 1, guncel: 0 }, 1, 1, 1), '1 / 1')
+  assert.equal(topluSayi({ kuruldu: 0, guncel: 1 }, 3, 2, 2), '1 / 3')
+  assert.equal(topluSayi({ kuruldu: 0, guncel: 0 }, 0, 1, 2), '1 / 2')
+})

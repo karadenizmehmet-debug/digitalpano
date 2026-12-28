@@ -10,7 +10,7 @@ import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisi
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir } from '../tahta/toplu.js'
+import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
@@ -806,7 +806,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   const hal = (h) => is.ids.filter((id) => topluHal(id, surumlu[id], is) === h), tamam = [...hal('kuruldu'), ...hal('guncel')], kapali = hal('bagli-degil'), eskiler = kapali.filter((id) => surumlu[id] && surumlu[id].surum), belirsiz = kapali.filter((id) => !eskiler.includes(id))
                   return (
                     <div className="kp-toplu-guncel" role="status">
-                      <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {o.kuruldu + o.guncel + ks.filter(ksTamam).length} / {is.ids.length + ks.length} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
+                      <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {topluSayi(o, is.ids.length, ks.filter(ksTamam).length, ks.length)} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
                       {g && <div><small>{g.ad} gönderiliyor{yuzde != null ? ' · %' + yuzde : ''}</small><div className="kp-ilerleme"><i style={{ width: (yuzde || 0) + '%' }} /></div></div>}
                       {!g && !!o.sirada && topluGonderen(isler) && <small className="kp-soluk kp-blok">Sırada: başka okuldaki gönderim bitince başlar.</small>}
                       {!!hal('alindi').length && <small className="kp-blok">Paket tahtada, kilitlenince kurulacak: {hal('alindi').map(adi).join(', ')} (panel açık kalmasa da olur)</small>}
@@ -814,7 +814,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                       {!!eskiler.length && <small className="kp-soluk kp-blok">Bağlanınca güncellenecek: {eskiler.map((id) => adi(id) + ' (v' + surumlu[id].surum + ')').join(', ')}. Panel açık olmalı.</small>}
                       {!!belirsiz.length && <small className="kp-soluk kp-blok">Şu an bağlı değil, sürümü bilinmiyor: {belirsiz.map(adi).join(', ')}. Bağlanınca bakılır, eskiyse güncellenir.</small>}
                       {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, surumlu[id], is))).map(adi).join(', ')}</small>}
-                      {tamam.length + ks.length > ksBekleyen.length && <small className="kp-blok">Güncel: {[...tamam.map(adi), ...ks.filter(ksTamam).map((b) => b.ad)].join(', ')}</small>}
+                      {!!tamam.length && <small className="kp-blok">Güncel: {tamam.map(adi).join(', ')}</small>}
+                      {ks.length > ksBekleyen.length && <small className="kp-blok">Betiği güncel: {ks.filter(ksTamam).map((b) => b.ad + ' (v' + b.x.betik + ')').join(', ')}</small>}
                       {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Kendisi güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (açıksa birkaç dakikada, kapalıysa açılınca; panel açık kalmasa da olur)</small>}
                       <div className="kp-eylemler">{o.bitti
                         ? <button type="button" className="kp-btn" onClick={topluKapat}>Kapat</button>
