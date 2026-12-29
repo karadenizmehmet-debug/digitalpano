@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
-import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurDestekli } from '../src/tahta/betikOkul.js'
+import { betikPaketYap, kurulumBetigiYap, durumCoz, betikDosyaSurum, paketKimligi, tahtaPaketDestekli, zilCal, zilAdresi, zilDestekli, betikDosyasiAyikla, betikAdi, betikTur, adKimligi, betikAdPaketi, gidecekAdlar, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurDestekli, otoGirisDestekli } from '../src/tahta/betikOkul.js'
 import { acikAnahtar } from '../src/tahta/onay.js'
 
 const k = anahtarUret()
@@ -187,4 +187,12 @@ test('kilit panelden kurulunca: kimlik okulla başlar, kimlik kartı gelince tah
   assert.deepEqual(say(modAyir([t], b, {}, { 't-ab12': true })), [0, 1])                             // geri sayım sürüyor
   assert.deepEqual(say(modAyir([t], b, { [t.id]: { durum: 'ulaşılamıyor', kimlik: {} } })), [1, 0])  // kuruldu, onay bekliyor
   assert.deepEqual(modFarki([t], b, { [t.id]: { kimlik: {} } }), { [t.id]: 'kilit' })
+})
+
+test('otomatik giriş (v2.50): tek başına paket olur, yalnız ac/kapat, betik 2.15.0 ister', async () => {
+  const g = JSON.parse((await betikPaketYap({ okul: 'o', tahta: 't-ab12', surum: 1, otoGiris: 'kapat' }, k.gizli)).zarf).govde
+  assert.equal(g.otoGiris, 'kapat'); assert.equal(g.t, 'betik-tahta')
+  assert.equal('otoGiris' in JSON.parse((await betikPaketYap({ okul: 'o', surum: 1, sistem: true }, k.gizli)).zarf).govde, false)
+  await assert.rejects(betikPaketYap({ okul: 'o', surum: 1, otoGiris: 'belki' }, k.gizli), /Otomatik giriş/)
+  assert.deepEqual(['2.14.0', '2.15.0', '?'].map(otoGirisDestekli), [false, true, false])
 })

@@ -27,6 +27,7 @@ function paketOzet(z) {
     if (Array.isArray(g.yerImleri)) p.push(g.yerImleri.length + ' yer imi')
     if (g.adimlar && g.adimlar.length) p.push(g.adimlar.map((a) => ADIM_AD[a] || a).join(', '))
     if (g.duzen) p.push('masaüstü düzeni')
+    if (g.otoGiris) p.push('otomatik giriş ' + (g.otoGiris === 'ac' ? 'açık' : 'kapalı'))
     if (g.sistem) p.push('sistem güncellemesi' + (g.sistemZaman === 'hemen' ? ' (hemen)' : g.sistemZaman === 'acilista' ? ' (açılışta)' : ''))
     return { surum: g.surum, zaman: g.zaman, yazi: p.join(' · ') }
   } catch (e) { return null }
@@ -83,7 +84,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       setSurer(true)
       try {
         const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, dosya }, kasa.gizli)
+        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, otoGiris: on.otoGiris || null, dosya }, kasa.gizli)
         await betikPaketYaz(kimlik, alanlar)
         // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
         const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
@@ -99,6 +100,14 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
       } catch (e) { say('Gönderilemedi: ' + (e.code || e.message)) } finally { setSurer(false) }
     }
+  // Otomatik oturum açma (v2.50): yalnız bu tahta. Paket kutusunda tek seçim olduğu için ayrı pencere.
+  const otoGiris = async (hedef) => {
+    const r = await dlg.form({ baslik: hedef.ad + ': otomatik giriş', tamam: 'Gönder', metin: 'Tahta yeniden başlayınca geçerli olur. Öteki ayarlar değişmez, tahta panelden yönetilmeye devam eder.',
+      alanlar: [{ ad: 'secim', tur: 'radyo', etiket: 'Tahta açılınca', deger: 'kapat', secenekler: [
+        { deger: 'kapat', ad: 'Giriş ekranı gelsin', alt: 'Otomatik giriş kapanır.' },
+        { deger: 'ac', ad: 'ogretmen hesabı kendiliğinden açılsın', alt: 'Otomatik giriş açılır.' }] }] })
+    if (r) await gonder(hedef, { sormadan: true, ekler: [], otoGiris: r.secim })
+  }
   // Güncelleme dosyası (v2.25): Tahtalar'daki "Hepsini güncelle…" ile seçilen tahta-kilit tar.gz ya da .sh, okul paketiyle
   // kilitsiz tahtalara gider (yalnız betik; adım yok). Onay çağıranda alınır. Dönen: { anlik, toplam } ya da null.
   // hedef (v2.28): verilirse yalnız o tahtaya, tahta paketiyle gider.
@@ -119,7 +128,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       return { anlik, surum: betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024))), toplam: hedef ? 1 : (tahtalar || []).length }
     } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
   }
-  return { gonder, dosyaGonder, surer, el }
+  return { gonder, otoGiris, dosyaGonder, surer, el }
 }
 
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {

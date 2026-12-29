@@ -30,7 +30,7 @@ export function betikDosyaSurum(metin) {
 // tahta (v2.20, betik 2.6.0+): verilirse paket yalnız o tahtanındır (t: 'betik-tahta'), betikPaket/<okul>--<tahta>'ya yazılır.
 // sistemZaman (v2.21, betik 2.7.0+): 'hemen' = zil gelince hemen; 'acilista' = zil gelince ertelenir, tahta açılırken yapılır.
 export const SISTEM_ZAMANLARI = ['hemen', 'acilista']
-export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', duzen = null, dosya = null, zaman = Date.now() }, gizli) {
+export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', duzen = null, otoGiris = null, dosya = null, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
   if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
@@ -43,6 +43,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
     : { t: 'betik-tahta', okul, tahta, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
   if (govde.sistem) govde.sistemZaman = sistemZaman
   if (duzen !== null) { govde.duzen = duzenTemiz(duzen); if (!govde.duzen) throw new Error('Masaüstü düzeni geçersiz') }   // v2.48, betik 2.13.0+
+  if (otoGiris !== null) { if (!['ac', 'kapat'].includes(otoGiris)) throw new Error('Otomatik giriş seçimi geçersiz'); govde.otoGiris = otoGiris }   // v2.50, betik 2.15.0+
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -53,9 +54,13 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
     govde.betik = { surum: s, sha256: hex(h), boyut: u.length }
     alanlar.dosya = b64(u)
   }
-  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik && !govde.duzen) throw new Error('Pakette yapılacak iş yok')
+  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik && !govde.duzen && !govde.otoGiris) throw new Error('Pakette yapılacak iş yok')
   return { zarf: JSON.stringify(imzala(govde, gizli)), ...alanlar }
 }
+
+// Otomatik oturum açmayı aç / kapat (v2.50): yalnız kilitsiz tahtada, kilitlide girişi kilit yönetir.
+export const OTO_GIRIS_BETIK = '2.15.0'
+export const otoGirisDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, OTO_GIRIS_BETIK) >= 0
 
 // Tahtanın paneldeki adı (v2.30, betik 2.8.0+): tahtadaki Tahta Ayar penceresinde aynı ad görünsün.
 // Ayrı belge (betikPaket/<okul>--<tahta>--ad): ad değişince tahtanın bekleyen ayar paketi ezilmez. Bilgisayar adı değişmez.

@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.58",
+      "betik": "2.15.0",
+      "boyut": 1042918,
+      "sha256": "cfc8972df52f9da42bf23797968aceca3691522025d284871f659083565bb23f",
+      "tarih": "29 Aralık 2026",
+      "not": "Betikli tahtada otomatik girişi aç / kapat: panelden ya da Tahta Ayar > Sıfırla (betik 2.15.0)."
+    },
+    {
       "surum": "1.0.57",
       "betik": "2.14.0",
       "boyut": 1042175,
@@ -15,14 +23,6 @@
       "sha256": "3da4050618057734409f3920e839743523f1b49d47fd45915551ff0163cbd0d7",
       "tarih": "29 Aralık 2026",
       "not": "Masaüstü düzeni panelden öteki tahtalara gönderilir; bağlantı noktası yedek hatta sarı (betik 2.13.0)."
-    },
-    {
-      "surum": "1.0.55",
-      "betik": "2.12.0",
-      "boyut": 1039254,
-      "sha256": "ea64d05a5b44c296ee1c1a24eba57aaed2e6f84d7d7e7eb4febbd1c6463a8e67",
-      "tarih": "29 Aralık 2026",
-      "not": "Masaüstü simgelerini sabitleme (Tahta Ayar > Masaüstü, betik 2.12.0)."
     }
   ]
 }
