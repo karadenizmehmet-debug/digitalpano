@@ -93,7 +93,7 @@ function hatBirak(x) { clearTimeout(x.zaman); if (x.hat) { const h = x.hat; x.ha
 
 async function bagla(x) {
   const no = ++x.no, guncel = () => d === x && x.no === no
-  hatBirak(x); yenidenGoster(false); durumYaz('Tahtaya bağlanıyor…')
+  x.panel = false; hatBirak(x); yenidenGoster(false); durumYaz('Tahtaya bağlanıyor…')
   const tek = tekUret()
   const r = await x.gonder({ t: 'ogretmen-dosya', ac: dosyaIstegiYap(x.o.sertifika, x.a.t, x.a.n, tek, x.gizli) })
   if (!guncel()) return
@@ -114,17 +114,21 @@ async function bagla(x) {
   const yenile = () => { clearTimeout(x.zaman); x.zaman = setTimeout(() => { if (guncel() && !x.bagli) bagla(x) }, YENIDEN_MS + 20000) }
   const h = x.hat = hatKur({ Peer, oda, anahtar, taraf: 'telefon', peerSunucular: [PEER], roleKok: ROLE_KOK, ice, olay: (o) => {
     if (!guncel() || x.hat !== h) return
-    if (o.tur === 'veri') { if (o.m.t === 'kapandi') return kapandi(x, o.m.neden); x.akt.veriGeldi(o.m); return }
+    if (o.tur === 'veri') { if (o.m.t === 'kapandi') return kapandi(x, o.m.neden, o.m.donecek === true); x.akt.veriGeldi(o.m); return }
     x.bagli = o.tur === 'bagli'
     if (x.bagli) {
+      x.panel = false; yenidenGoster(false)
       clearTimeout(x.zaman); x.akt.parca = HAT_PARCA[o.yol]; x.yavas = o.yol === 'role'; x.akt.kalanAzami = x.yavas ? YEDEK_AZAMI : Infinity
       durumYaz('✓ Bağlı', true); $('dosya-ipucu').textContent = x.yavas ? 'Yavaş bağlantı, dosya başına en çok 100 MB. Telefon okul Wi-Fi\'sindeyse daha hızlı olur.' : ''
       x.akt.baglantiDegisti((m) => h.gonder(m))
-    } else { x.akt.baglantiDegisti(null); durumYaz('Bağlantı koptu, yeniden bağlanıyor…'); yenile() }
+    } else if (x.panel) x.akt.baglantiDegisti(null)
+    else { x.akt.baglantiDegisti(null); durumYaz('Bağlantı koptu, yeniden bağlanıyor…'); yenile() }
   } })
   yenile()
 }
-function kapandi(x, neden) {
+function kapandi(x, neden, donecek) {
+  // Panel araya girdi (kilit 1.0.54+): hat kapatılmaz, tahta panelin işi bitince odayı yeniden açar.
+  if (neden === 'devir' && donecek) { x.panel = true; clearTimeout(x.zaman); durumYaz('Yönetici dosya gönderiyor'); $('dosya-ipucu').textContent = 'Bitince kendiliğinden yeniden bağlanır, yarım kalan dosya sürer.'; yenidenGoster(true); return }
   if (neden === 'devir') { x.no++; hatBirak(x); durumYaz('Tahtaya başkası bağlandı'); $('dosya-ipucu').textContent = 'Onun işi bitince yeniden bağlanabilirsiniz, yarım kalan dosya sürer.'; yenidenGoster(true); return }
   x.no++; hatBirak(x); durumYaz('Tahta kilitlendi'); yenidenGoster(false); $('dosya-sec').disabled = true; $('dosya-acik').hidden = true
   $('dosya-ipucu').textContent = x.suren.size ? 'Bu sayfayı kapatmadan tahtayı yeniden açın, dosya kaldığı yerden sürer.' : 'Dosya göndermek için tahtayı yeniden açın.'

@@ -9,7 +9,7 @@ import { dosyaAdresCoz } from '../tahta/dosya.js'
 import { dosyaBaslat, dosyaSuruyor, dosyaBekliyor, yarimAdlar, ROLE_KOK } from './dosya.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.15'
+const SURUM = 'v2.16'
 const ROLE = ROLE_KOK + 'tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -195,8 +195,9 @@ async function ac(o, a) {
   goster('acma'); $('kim').textContent = o.ad
   const no = ++acmaNo, burada = () => no === acmaNo && ekran === 'acma'
   const gizli = o.imzaGizli || kimlik.imza.gizli
-  let dk = a.d
-  try { $('kod').textContent = kodAyir(await ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n)) } catch (e) { $('kod').textContent = '—' }
+  let dk = a.d, yoklama = 0
+  // Ana sayfada 6 hane yazılarak gelindiyse orada görünen kod değişmesin; tahta ikisini de kabul eder.
+  try { $('kod').textContent = kodAyir(await (a.kisa ? kisaOgretmenKodu(b64coz(o.turetilmis), o.no, a.o, a.kisa) : ogretmenKodu(b64coz(o.turetilmis), o.no, a.t, a.n))) } catch (e) { $('kod').textContent = '—' }
   acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'; $('sifirla').hidden = true; $('ac-btn').disabled = false
   const acildi = (x) => {
     acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
@@ -224,6 +225,21 @@ async function ac(o, a) {
   // Sayfa yenilendiyse bu QR ile açılmış tahtanın denetimi sürer (QR ikinci kez kullanılamaz).
   const suren = acikListe.find((x) => x.t === a.t && x.n === a.n)
   if (suren) { acildi(suren); return }
+  // v2.16: kod tahtaya elle yazıldıysa telefon bunu sorarak öğrenir (kilit 1.0.54+; eski tahta hep 'yanlis' der).
+  // Tahta yalnız kodu yazan öğretmenin imzalı sorusuna 'tamam' der. En çok 5 dk, yalnız bu ekran öndeyken.
+  const yokla = async () => {
+    const bas = Date.now(), bekle = (ms) => new Promise((r) => setTimeout(r, ms))
+    await bekle(6000)
+    while (burada() && !acmaAcik && Date.now() - bas < 5 * 60000) {
+      if (navigator.onLine && document.visibilityState === 'visible' && !$('ac-btn').disabled) {
+        const r = await tahtayaGonder(a, { t: 'ogretmen-islem', ac: islemIstegiYap(o.sertifika, a.t, a.n, { islem: 'durum', sira: ++yoklama }, gizli) })
+        if (!burada() || acmaAcik) return
+        if (r && r.sonuc === 'tamam' && !r.kilitli) { const x = acikEkle(a, o.ad, r.kalanSn, r.tahta, r.dosya); x.sira = yoklama; acikKaydet(); $('sifirla').hidden = true; not(''); acildi(x); return }
+      }
+      await bekle(5000)
+    }
+  }
+  yokla()
   if (!navigator.onLine) { $('sec').hidden = true; $('durum').textContent = 'İnternet yok'; $('kod-kutu').hidden = false; return }
   $('sec').hidden = false; $('kod-kutu').hidden = false   // v2.15: kod internet olsa da hemen görünür
   const dkYaz = () => { $('sure-dk').textContent = dk + ' dk' }
@@ -235,6 +251,7 @@ async function ac(o, a) {
     const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
     if (r && r.sonuc === 'acildi') {
       const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn, r.tahta, r.dosya)
+      x.sira = yoklama; acikKaydet()   // tahta daha küçük sırayı eski sanıp reddeder
       if (burada()) acildi(x); else if (ekran === 'ana-ekran') acikCiz()
       return
     }
@@ -371,8 +388,8 @@ function anaEkran(k) {
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
   $('kisa-cevap').hidden = true
-  // v2.15: 6. hane yazılınca internetsiz kod hemen çıkar.
-  $('kisa-kod').oninput = () => { $('kisa-cevap').hidden = true; const kod = $('kisa-kod').value.replace(/\D/g, ''); if (kod.length === 6) kisaCevap(k, kod) }
+  // v2.15: 6. hane yazılınca internetsiz kod hemen çıkar. v2.16: tahta da hemen aranır.
+  $('kisa-kod').oninput = () => { $('kisa-cevap').hidden = true; const kod = $('kisa-kod').value.replace(/\D/g, ''); if (kod.length !== 6) return; kisaCevap(k, kod); if (navigator.onLine && kayitliMi(k) && !$('kisa-ac').disabled) kisaIle(k) }
   $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }
 }
 
@@ -420,10 +437,11 @@ async function kisaIle(k) {
     const q = m && m.t === 'kisa-bilgi' && m.qr
     const a = q && adresCoz('#t=' + encodeURIComponent(q.t) + '&n=' + encodeURIComponent(q.n) + '&p=' + encodeURIComponent(q.p) + '&o=' + encodeURIComponent(q.o) + (q.d ? '&d=' + encodeURIComponent(q.d) : ''))
     if (!a) throw new Error('bilgi')
-    not(''); basla(k, a)
+    if (ekran !== 'ana-ekran' || $('kisa-kod').value.replace(/\D/g, '') !== kod) return   // bu arada başka ekrana geçildi ya da kod değişti
+    a.kisa = kod; not(''); basla(k, a)
   } catch (e) {
     const uretildi = await kisaCevap(k, kod)
-    not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 6 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
+    if (ekran === 'ana-ekran') not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 6 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
   } finally { clearTimeout(z); dur.abort(); $('kisa-ac').disabled = false }
 }
 

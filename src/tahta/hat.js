@@ -27,16 +27,16 @@ export async function iceSunuculari() {
   ]
 }
 
-// olay({ tur: 'bagli', yol } | { tur: 'koptu' } | { tur: 'veri', m })
+// olay({ tur: 'bagli', yol } | { tur: 'koptu' } | { tur: 'veri', m } | { tur: 'ayrildi' }: telefon / panel işini bitirip kapattı, 1.0.54)
 // peerSunucular: PeerJS seçenekleri (sıralı); boşsa yalnız yedek hat. roleKok: 'https://ppng.io/' gibi.
 export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKok = 'https://ppng.io/', ice = [], olay, p2pMs = P2P_MS, fetch: getir = (...a) => globalThis.fetch(...a) }) {
   const ben = taraf === 'tahta' ? 'b' : 't', karsi = ben === 'b' ? 't' : 'b'
   const kapatici = new AbortController(), kapali = () => kapatici.signal.aborted
   const kutu = (ad) => roleKok + 'tahta-dosya/' + ad
-  let oturum = null   // kurulmuş oturum
+  let oturum = null, ayriliyor = false   // kurulmuş oturum
   const peerler = new Set()
 
-  const bildir = (o) => { try { olay(o) } catch (e) { console.warn('dosya hattı', e) } }
+  const bildir = (o) => { if (!ayriliyor) try { olay(o) } catch (e) { console.warn('dosya hattı', e) } }
   function birak(o) {
     if (!o || o.bitti) return
     o.bitti = true; clearInterval(o.nabiz); o.iptal.abort(); try { o.kanal.kapat() } catch {}
@@ -68,7 +68,8 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
     if (o.bitti || !Number.isInteger(m.s) || m.s <= o.gelenS) return null
     o.gelenS = m.s; o.sonAlim = Date.now(); return m
   }
-  const ver = (m) => { if (m && m.t !== 'nabiz' && m.t !== 'hazir') { delete m.s; bildir({ tur: 'veri', m }) } }
+  const ver = (m) => { if (m && m.t === 'ayrildi' && ben === 'b') { birak(oturum); bildir({ tur: 'ayrildi' }); return } if (m && m.t !== 'nabiz' && m.t !== 'hazir') { delete m.s; bildir({ tur: 'veri', m }) }
+    if (m && m.t === 'kapandi' && m.donecek && ben === 't') birak(oturum) }   // tahta odayı kapattı, sonra geri açacak: sessizlik beklenmeden yeniden denenir
 
   // ---- yedek hat ----
   async function yolla(ad, bayt, sinyal) {
@@ -184,7 +185,7 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
   let uyandir = null
   async function telefon() {
     let h = 0
-    while (!kapali()) {
+    while (!kapali() && !ayriliyor) {
       let o = null
       try { o = await telefonP2p(kapatici.signal) } catch { if (!kapali()) try { o = await telefonRole(kapatici.signal) } catch {} }
       if (kapali()) { birak(o); return }
@@ -198,6 +199,12 @@ export function hatKur({ Peer, oda, anahtar, taraf, peerSunucular = [{}], roleKo
     gonder: (m) => (oturum ? oturum.gonder(m) : Promise.reject(new Error('koptu'))),
     yol: () => (oturum ? oturum.kanal.yol : null),
     dene: () => { if (uyandir) uyandir() },   // telefon öne gelince beklemeden dener
-    kapat: () => { const o = oturum; kapatici.abort(); birak(o); for (const p of peerler) try { p.destroy() } catch {} },
+    // Telefon ya da panel kapatırken tahtaya haber verir: tahta onu yedek hatta 1 dakika daha bağlı sanmasın (1.0.54).
+    kapat: () => {
+      const o = oturum, bitir = () => { kapatici.abort(); birak(o); for (const p of peerler) try { p.destroy() } catch {} }
+      if (ben === 'b' || !o || ayriliyor) return bitir()
+      oturum = null; clearInterval(o.nabiz); bildir({ tur: 'koptu' }); ayriliyor = true
+      Promise.race([o.gonder({ t: 'ayrildi' }).then(() => bekle(o.kanal.yol === 'p2p' ? 200 : 0)).catch(() => {}), bekle(1500)]).then(bitir)
+    },
   }
 }

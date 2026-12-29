@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.54",
+      "betik": "2.11.0",
+      "boyut": 1033871,
+      "sha256": "6f9d0a19d449b9f7743882c33ef0bd722e8113746060f90efa5a83d92161aadd",
+      "tarih": "29 Aralık 2026",
+      "not": "Öğretmen koduyla açınca telefon da bilir (Kilitle, +10 dk, Dosya). Panelden dosya bitince telefon geri bağlanır."
+    },
+    {
       "surum": "1.0.53",
       "betik": "2.11.0",
       "boyut": 1032972,
@@ -15,14 +23,6 @@
       "sha256": "1d2b0c13bbdb9765125729eec23773c45316835351f5619f77ecc4ea9eda736d",
       "tarih": "28 Aralık 2026",
       "not": "Kilit panelden kaldırılıp yeniden kurulabilir (betik 2.11.0). Yalnız betikli tahtada önce bir kez USB gerekir."
-    },
-    {
-      "surum": "1.0.51",
-      "betik": "2.10.0",
-      "boyut": 1010099,
-      "sha256": "b50452cbb71603d06c4bd07695720ba94b6122b89939fc4e8bfebaf8b46155f7",
-      "tarih": "28 Aralık 2026",
-      "not": "Bundan sonraki güncellemeleri tahta açıkken de alır, kilitlenince kurar; ders bölünmez."
     }
   ]
 }
