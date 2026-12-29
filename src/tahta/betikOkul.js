@@ -75,6 +75,15 @@ export const gidecekAdlar = (ayar, okul, betikler, kilitAdlari = {}) => betikler
   .map((x) => ({ tahta: x.tahta, betik: x.betik, ad: betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) }))
   .filter((x) => x.ad && ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)] !== x.ad)
 
+// Okulun masaüstü düzeni (v2.49, betik 2.14.0+): betikPaket/<okul>--masaustu. Yalnız panele yeni katılan kilitsiz tahta, bir kez okur.
+export const duzenKimligi = (okul) => okul + '--masaustu'
+export function betikDuzenPaketi({ okul, duzen, zaman = Date.now() }, gizli) {
+  const d = duzenTemiz(duzen)
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
+  if (!d) throw new Error('Masaüstü düzeni geçersiz')
+  return { zarf: JSON.stringify(imzala({ t: 'betik-duzen', okul, duzen: d, zaman }, gizli)) }
+}
+
 // Panelden indirilen kurulum dosyası: UZAK bölümüne okul ve panelin açık anahtarı yazılır (ikisi de gizli değil).
 export function kurulumBetigiYap(metin, okul, acik) {
   const s = betikDosyaSurum(metin)

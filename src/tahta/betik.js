@@ -32,6 +32,14 @@ export function kayitliDuzen(ayar) {
   const k = ayar && ayar.masaustuDuzeni, duzen = k && duzenTemiz(k.duzen)
   return duzen ? { duzen, tahta: String(k.tahta || '').slice(0, 60), zaman: Number.isFinite(k.zaman) ? k.zaman : null } : null
 }
+// Yeni eklenen ya da yeniden kurulan kilitli tahta (v2.49): ayar.duzenBekler[kimlik] işaretlenir, tahta uygun sürümle bağlanınca
+// panel düzeni bir kez gönderir ve işareti kaldırır.
+export const duzenBekletici = (a, id) => ({ ...a, duzenBekler: { ...(a.duzenBekler || {}), [id]: true } })
+export const duzenBekletme = (a, id) => { const y = { ...(a.duzenBekler || {}) }; delete y[id]; return { ...a, duzenBekler: y } }
+export function gidecekDuzen(a, id, durum) {
+  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? kayitliDuzen(a) : null
+  return k && !duzenEngel(durum.surum, durum.betik && durum.betik.surum) ? k.duzen : null
+}
 export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).length
 export const duzenYazi = (k) => (k ? k.tahta + ' tahtasından, ' + simgeSayisi(k.duzen) + ' simge' : 'Henüz düzen alınmadı')
 

@@ -3,13 +3,13 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { adKimligi, betikAdPaketi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi } from '../tahta/betikOkul.js'
+import { adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
-import { duzenYazi, kayitliDuzen } from '../tahta/betik.js'
+import { duzenBekletici, duzenBekletme, duzenYazi, gidecekDuzen, kayitliDuzen } from '../tahta/betik.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
@@ -48,6 +48,19 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     esitleniyor.current = false
     if (bekleyen.current) { bekleyen.current = false; esitle(sonDurum.current) }   // gönderim sürerken ayar yine değişti
   }
+  // Yeni eklenen tahtaya kayıtlı masaüstü düzeni (v2.49). Tahtada kaydedilmiş düzen varsa dokunulmaz. Olmazsa panel yeniden açılınca denenir.
+  const duzenDenendi = useRef(false)
+  const duzenIsle = async (durum) => {
+    const { ayar: a, t } = son.current, duzen = gidecekDuzen(a, t.id, durum)
+    if (!duzen || duzenDenendi.current || !b.current) return
+    duzenDenendi.current = true
+    try {
+      const r = await b.current.komut('ayar-durum', {})
+      if (!r.ok || !r.veri) return
+      if (!r.veri.masaustu && !(await b.current.komut('ayar-masaustu', { duzen })).ok) return
+      await tahtaAyarIslem((g) => duzenBekletme(g, t.id))
+    } catch (e) {}
+  }
   // Tahtanın bildirdiği bellekler (1.0.19): son görülme ve kopyalar kaydedilir, PC'de tanıtılan bellek seriye bağlanır.
   // Yalnız değişiklik varsa yazılır; bağlanınca ayar değişir, yeni seri listesi iptal listesiyle tahtalara gider.
   const usbIsle = async (liste) => {
@@ -58,7 +71,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
   useEffect(() => {
     // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
     const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
-      if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum); usbIsle(o.durum.usb) }
+      if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum); usbIsle(o.durum.usb); duzenIsle(o.durum) }
       if (o.tur === 'baglandi' || o.tur === 'hata') denendi(son.current.t, o.tur === 'baglandi')
       durumYaz(t.id, (x) => {
         if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
@@ -161,7 +174,7 @@ function TahtaEkle({ okul, okulAdi, liste, kaydet, say, kapat, hedef = null }) {
     if (t.hata) return say(t.hata)
     try {
       await saveTahtalar(t.liste)
-      if (r.tahta.id !== eski.id) await tahtaAyarIslem((a) => tahtaAyarTasi(a, eski.id, r.tahta.id))
+      await tahtaAyarIslem((a) => duzenBekletici(r.tahta.id !== eski.id ? tahtaAyarTasi(a, eski.id, r.tahta.id) : a, r.tahta.id))
     } catch (e) { return say('Kaydedilemedi: ' + (e.code || e.message)) }
     setMetin(''); say('✓ ' + eski.ad + ' yeniden kuruldu, bağlanıyor. Adı ve ayarları tahtaya gidecek.'); kapat()
   }
@@ -211,6 +224,7 @@ function TahtaEkle({ okul, okulAdi, liste, kaydet, say, kapat, hedef = null }) {
     const ad = await adSor(r.tahta.ad === YENI_TAHTA_ADI || r.tahta.ad === r.tahta.id ? '' : r.tahta.ad)
     if (ad === null) return
     kaydet(liste.concat({ ...r.tahta, ad }))
+    tahtaAyarIslem((a) => duzenBekletici(a, r.tahta.id)).catch(() => {})
     setMetin(''); say('✓ ' + ad + ' eklendi. Adı tahtaya bağlanınca gidecek.'); kapat()
   }
   const dosyaSec = async (e) => {
@@ -422,6 +436,22 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       } catch (e) { say('Tahta adı tahtaya gönderilemedi: ' + (e.code || e.message)) }   // adSurer açık kalır: sayfa yenilenene dek yeniden denenmez
     })()
   }, [kasa, ayar, okul, betikler, liste, adTur])
+  // Kayıtlı masaüstü düzeni okulların belgesine yazılır (v2.49): yeni kurulan kilitsiz tahta katılırken oradan alır.
+  // Yalnız düzen ya da okul listesi değişince bir kez yazılır.
+  const belgeSurer = useRef(false)
+  useEffect(() => {
+    const kd = kasa && ayar && kayitliDuzen(ayar), idler = schools.map((x) => x.id).filter((x) => /^[a-z0-9-]{1,45}$/.test(x)).sort()
+    const im = kd && kd.zaman + ':' + idler.join()
+    if (!kd || !idler.length || ayar.duzenBelge === im || belgeSurer.current) return
+    belgeSurer.current = true
+    ;(async () => {
+      try {
+        for (const o of idler) await betikPaketYaz(duzenKimligi(o), betikDuzenPaketi({ okul: o, duzen: kd.duzen }, kasa.gizli))
+        await tahtaAyarIslem((a) => ({ ...a, duzenBelge: im }))
+        belgeSurer.current = false
+      } catch (e) { say('Masaüstü düzeni okullara yazılamadı: ' + (e.code || e.message)) }   // sayfa yenilenene dek yeniden denenmez
+    })()
+  }, [kasa, ayar, schools])
   const yay = useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef })
   const yaySurer = !!(yay.is && yay.is.okul === okul)
   const topluYaz = (f) => {

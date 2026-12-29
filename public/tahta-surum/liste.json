@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.57",
+      "betik": "2.14.0",
+      "boyut": 1042175,
+      "sha256": "b2b040e4ce20db9df42ddb2a3a8da36a93814ad810d12a938afe50c8b1235730",
+      "tarih": "29 Aralık 2026",
+      "not": "Masaüstü düzeni ilk kurulumda da gelir (betik 2.14.0)."
+    },
+    {
       "surum": "1.0.56",
       "betik": "2.13.0",
       "boyut": 1041792,
@@ -15,14 +23,6 @@
       "sha256": "ea64d05a5b44c296ee1c1a24eba57aaed2e6f84d7d7e7eb4febbd1c6463a8e67",
       "tarih": "29 Aralık 2026",
       "not": "Masaüstü simgelerini sabitleme (Tahta Ayar > Masaüstü, betik 2.12.0)."
-    },
-    {
-      "surum": "1.0.54",
-      "betik": "2.11.0",
-      "boyut": 1033871,
-      "sha256": "6f9d0a19d449b9f7743882c33ef0bd722e8113746060f90efa5a83d92161aadd",
-      "tarih": "29 Aralık 2026",
-      "not": "Öğretmen koduyla açınca telefon da bilir (Kilitle, +10 dk, Dosya). Panelden dosya bitince telefon geri bağlanır."
     }
   ]
 }
