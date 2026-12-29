@@ -30,7 +30,7 @@ export function betikDosyaSurum(metin) {
 // tahta (v2.20, betik 2.6.0+): verilirse paket yalnız o tahtanındır (t: 'betik-tahta'), betikPaket/<okul>--<tahta>'ya yazılır.
 // sistemZaman (v2.21, betik 2.7.0+): 'hemen' = zil gelince hemen; 'acilista' = zil gelince ertelenir, tahta açılırken yapılır.
 export const SISTEM_ZAMANLARI = ['hemen', 'acilista']
-export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', duzen = null, otoGiris = null, dosya = null, zaman = Date.now() }, gizli) {
+export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', duzen = null, otoGiris = null, sifirla = null, dosya = null, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
   if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
@@ -44,6 +44,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
   if (govde.sistem) govde.sistemZaman = sistemZaman
   if (duzen !== null) { govde.duzen = duzenTemiz(duzen); if (!govde.duzen) throw new Error('Masaüstü düzeni geçersiz') }   // v2.48, betik 2.13.0+
   if (otoGiris !== null) { if (!['ac', 'kapat'].includes(otoGiris)) throw new Error('Otomatik giriş seçimi geçersiz'); govde.otoGiris = otoGiris }   // v2.50, betik 2.15.0+
+  if (sifirla !== null) { if (tahta === null || !['betik', 'fabrika'].includes(sifirla)) throw new Error('Sıfırlama yalnız tek tahtaya gönderilir'); govde.sifirla = sifirla }   // v2.55, betik 2.19.0+
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -54,7 +55,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
     govde.betik = { surum: s, sha256: hex(h), boyut: u.length }
     alanlar.dosya = b64(u)
   }
-  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik && !govde.duzen && !govde.otoGiris) throw new Error('Pakette yapılacak iş yok')
+  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik && !govde.duzen && !govde.otoGiris && !govde.sifirla) throw new Error('Pakette yapılacak iş yok')
   return { zarf: JSON.stringify(imzala(govde, gizli)), ...alanlar }
 }
 
@@ -159,11 +160,11 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
   return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
-async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000 }) {
+async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000 }) {
   const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
   const bekle = (async () => {
     const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
-    return r.ok ? JSON.parse((await r.text()).slice(0, 1000)) : null
+    return r.ok ? JSON.parse((await r.text()).slice(0, azami)) : null
   })().catch(() => null)
   const teslim = (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
   if (!teslim) ac.abort()
@@ -214,6 +215,23 @@ export async function mesajGonder({ okul, tahta, metin, gizli, getir, kok, sureM
   const { teslim, b } = await yanitliZil({ okul, tahta, ...mesajIstegi({ okul, tahta, metin }, gizli), getir, kok, sureMs })
   if (!teslim) return 'ulasilamadi'
   return b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.mesaj) ? b.mesaj : 'yanit-yok'
+}
+
+// Karart, uyandır, durum (v2.55, betik 2.19.0+): imzalı "istek" zili. Durum yanıtı düzen ve yer imlerini de taşır.
+// Dönen: { sonuc: tamam | oturum-yok | saat | hata | yanit-yok | ulasilamadi, durum }
+export const ISTEK_BETIK = '2.19.0'
+export const istekDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ISTEK_BETIK) >= 0
+export function istekYap({ okul, tahta, is, zaman = Date.now() }, gizli) {
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
+  if (!['karart', 'uyandir', 'durum'].includes(is)) throw new Error('İstek geçersiz')
+  const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+  return { yanit, govde: 'istek ' + JSON.stringify(imzala({ t: 'betik-istek', okul, tahta, is, yanit, zaman }, gizli)) }
+}
+export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' ? 40000 : 15000 }) {
+  const { teslim, b } = await yanitliZil({ okul, tahta, ...istekYap({ okul, tahta, is }, gizli), getir, kok, sureMs, azami: 100000 })
+  if (!teslim) return { sonuc: 'ulasilamadi', durum: null }
+  const sonuc = b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.istek) ? b.istek : 'yanit-yok'
+  return { sonuc, durum: sonuc === 'tamam' && b.durum && typeof b.durum === 'object' ? { ...b.durum, kurulu: true } : null }
 }
 
 // Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.

@@ -442,6 +442,7 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-hizli button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px;font-size:14px;font-weight:500;color:var(--yazi2)}
 .kp-app .kp-hizli span{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--cam);box-shadow:inset 0 0 0 1px var(--cam-k);color:var(--yazi)}
 .kp-app .kp-hizli button:active span{transform:scale(.94)}
+.kp-app .kp-hizli button:disabled{opacity:.45;cursor:not-allowed}
 .kp-app .kp-katman{margin:0 0 10px;overflow:hidden}
 .kp-app .kp-katman summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px 8px 14px;cursor:pointer;list-style:none}.kp-app .kp-katman summary::-webkit-details-marker{display:none}
 .kp-app .kp-katman summary>.p-ikon{color:var(--soluk);transition:transform .2s}.kp-app .kp-katman[open]>summary>.p-ikon{transform:rotate(180deg)}

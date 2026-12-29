@@ -35,7 +35,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.54'
+const SURUM = 'v2.55'
 
 // Yalnız görme yetkisi olan menü: içindeki bütün girişler ve düğmeler kapalı çizilir.
 const Sar = ({ salt, children }) => (salt ? <fieldset className="p-salt" disabled><p className="p-salt-not"><Ikon ad="goz" boy={18} />Bu menüyü yalnız görebilirsiniz.</p>{children}</fieldset> : children)

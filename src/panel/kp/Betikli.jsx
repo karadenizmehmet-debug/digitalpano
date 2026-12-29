@@ -28,6 +28,7 @@ function paketOzet(z) {
     if (g.adimlar && g.adimlar.length) p.push(g.adimlar.map((a) => ADIM_AD[a] || a).join(', '))
     if (g.duzen) p.push('masaüstü düzeni')
     if (g.otoGiris) p.push('otomatik giriş ' + (g.otoGiris === 'ac' ? 'açık' : 'kapalı'))
+    if (g.sifirla) p.push(g.sifirla === 'fabrika' ? 'fabrika ayarları' : 'betik ayarlarını geri alma')
     if (g.sistem) p.push('sistem güncellemesi' + (g.sistemZaman === 'hemen' ? ' (hemen)' : g.sistemZaman === 'acilista' ? ' (açılışta)' : ''))
     return { surum: g.surum, zaman: g.zaman, yazi: p.join(' · ') }
   } catch (e) { return null }
@@ -86,7 +87,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       setSurer(true)
       try {
         const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, otoGiris: on.otoGiris || null, dosya }, kasa.gizli)
+        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, otoGiris: on.otoGiris || null, sifirla: on.sifirla || null, dosya }, kasa.gizli)
         await betikPaketYaz(kimlik, alanlar); gonderimYaz(kimlik, alanlar.zarf)
         // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
         const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
@@ -110,6 +111,17 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         { deger: 'ac', ad: 'ogretmen hesabı kendiliğinden açılsın', alt: 'Otomatik giriş açılır.' }] }] })
     if (r) await gonder(hedef, { sormadan: true, ekler: [], otoGiris: r.secim })
   }
+  // Sıfırlama (v2.55, betik 2.19.0+): kilitli tahtadakiyle aynı iki iş; otomatik girişe ve panel bağlantısına dokunulmaz.
+  const sifirla = async (hedef, tur) => {
+    if (tur === 'fabrika') {
+      const ad = await dlg.sor({ baslik: hedef.ad + ': fabrika ayarlarına dönülsün mü?', tamam: 'Fabrika ayarlarına dön', tehlike: true, etiket: 'Onay için tahtanın adını yazın: ' + hedef.ad, max: 60,
+        metin: 'Betiğin ayarları geri alınır; tahta yeniden başlayınca öğretmen hesabının masaüstü ve görev çubuğu ayarları ilk haline döner. Öğretmen dosyaları, otomatik giriş ve panel bağlantısı kalır. Geri alınamaz.',
+        dogrula: (v) => (String(v.d).replace(/\s+/g, ' ').trim() === hedef.ad ? '' : 'Ad tutmuyor. ' + hedef.ad + ' yazın.') })
+      if (ad === null) return
+    } else if (!(await dlg.onay({ baslik: hedef.ad + ': betik ayarları geri alınsın mı?', tamam: 'Geri al',
+      metin: 'Tarayıcı ayarları, eklenen yer imleri, varsayılan tarayıcı ve sabitlenen masaüstü düzeni geri alınır. Otomatik giriş, panel bağlantısı ve öğretmen dosyaları kalır. Tahta kapalıysa açılınca yapılır.' }))) return
+    await gonder(hedef, { sormadan: true, ekler: [], sifirla: tur })
+  }
   // Güncelleme dosyası (v2.25): Tahtalar'daki "Hepsini güncelle…" ile seçilen tahta-kilit tar.gz ya da .sh, okul paketiyle
   // kilitsiz tahtalara gider (yalnız betik; adım yok). Onay çağıranda alınır. Dönen: { anlik, toplam } ya da null.
   // hedef (v2.28): verilirse yalnız o tahtaya, tahta paketiyle gider.
@@ -131,7 +143,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       return { anlik, surum: betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024))), toplam: hedef ? 1 : (tahtalar || []).length }
     } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
   }
-  return { gonder, otoGiris, dosyaGonder, surer, el }
+  return { gonder, otoGiris, sifirla, dosyaGonder, surer, el }
 }
 
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {

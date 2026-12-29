@@ -31,7 +31,7 @@ function useBetikKomut(t, d, b, say) {
 }
 
 
-function DurumTablo({ v }) {
+export function DurumTablo({ v }) {
   if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Bakım bölümünden betik gönderin.</p>
   const son = v.son && v.son.islem ? v.son : v.son_uygulama
   const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}

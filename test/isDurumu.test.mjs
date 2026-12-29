@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bekleyenGonderim, betikIsDurumu, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
+import { bekleyenGonderim, betikIsDurumu, betikPaketYap, istekGonder, istekYap, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
 import { kilitIsDurumu } from '../src/tahta/betik.js'
 import { anahtarUret } from '../src/tahta/imza.js'
 
@@ -36,4 +36,20 @@ test('betikli tahtaya mesaj: temizlenir, imzalanır, sonuç okunur', async () =>
   assert.throws(() => mesajIstegi({ okul: 'o', tahta: 't-1', metin: ' \n ' }, k.gizli), /boş/)
   const dene = (mesaj, ok = true) => mesajGonder({ okul: 'o', tahta: 't-1', metin: 'x', gizli: k.gizli, getir: async (u) => (u.includes('-yanit/') ? new Response(JSON.stringify({ mesaj })) : new Response('', { status: ok ? 200 : 500 })) })
   assert.equal(await dene('tamam'), 'tamam'); assert.equal(await dene('oturum-yok'), 'oturum-yok'); assert.equal(await dene('x'), 'yanit-yok'); assert.equal(await dene('tamam', false), 'ulasilamadi')
+})
+test('istek zili: karart, uyandır, durum', async () => {
+  const k = anahtarUret()
+  assert.throws(() => istekYap({ okul: 'o', tahta: 't-1', is: 'sil' }, k.gizli), /İstek/)
+  const dene = (b, is = 'durum') => istekGonder({ okul: 'o', tahta: 't-1', is, gizli: k.gizli, getir: async (u) => new Response(u.includes('-yanit/') ? JSON.stringify(b) : '') })
+  assert.deepEqual(await dene({ istek: 'tamam' }, 'karart'), { sonuc: 'tamam', durum: null })
+  assert.deepEqual(await dene({ istek: 'oturum-yok' }, 'karart'), { sonuc: 'oturum-yok', durum: null })
+  const uzun = 'a'.repeat(5000)   // düzenli durum yanıtı 1000 karakteri aşar
+  assert.deepEqual(await dene({ istek: 'tamam', durum: { surum: uzun } }), { sonuc: 'tamam', durum: { surum: uzun, kurulu: true } })
+  assert.equal((await dene('x')).sonuc, 'yanit-yok')
+})
+test('sıfırlama paketi yalnız tek tahtaya', async () => {
+  const k = anahtarUret(), yap = (o) => betikPaketYap({ okul: 'o', surum: 1, ...o }, k.gizli)
+  assert.equal(JSON.parse((await yap({ tahta: 't-1', sifirla: 'betik' })).zarf).govde.sifirla, 'betik')
+  await assert.rejects(yap({ sifirla: 'betik' }), /tek tahtaya/)
+  await assert.rejects(yap({ tahta: 't-1', sifirla: 'hepsi' }), /tek tahtaya/)
 })
