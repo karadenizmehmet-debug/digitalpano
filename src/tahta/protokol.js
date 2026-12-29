@@ -72,7 +72,7 @@ export const komutYap = ({ komut, hedef, meydanOkuma, sira, veri = {} }, panelGi
   imzala({ t: 'komut', komut, hedef, meydanOkuma, sira, veri }, panelGizli)
 
 // iptalSurum / yoneticiSurum / anaVar / sureSurum / ekranSurum: panel bunlara bakıp eksik ayarları tahtaya eşitler.
-// saglik (Faz 3b): { etap, kisayol, onarim, yardimciKaynak } — ETAP güncellemesi sonrası sorunlar panelde görünsün.
+// saglik (Faz 3b): { etap, kisayol, onarim, yardimciKaynak, yansit (1.0.59) } — ETAP güncellemesi sonrası sorunlar panelde görünsün.
 // ad: tahtada kayıtlı görünen ad; paneldekinden farklıysa panel 'ad-ayar' gönderir (eski tahta göndermez → null).
 // dersSurum: tahtadaki ders saatlerinin sürümü; bildirmeyen eski tahtaya (1.0.18 öncesi) 'ders-ayar' gönderilmez.
 // usb (1.0.19): son açan bellekler [{ no, seri, dosya, gizli, sektor, zaman }] — panel seriyi ve kopyaları gösterir,

@@ -11,6 +11,7 @@ import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/to
 const KILIT_KALDIR = '1.0.52'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { azYerYazi } from '../../tahta/panelDosya.js'
+import { yansitYazi } from '../../tahta/yansit.js'
 import { DosyaGonder } from './DosyaGonder.jsx'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
@@ -129,6 +130,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         </div>
         {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
         {bagli(d) && azYerYazi(d.bosMb) && <p className="kp-uyari">{azYerYazi(d.bosMb)}</p>}
+        {bagli(d) && yansitYazi(d.yansit) && <p className="kp-uyari">{yansitYazi(d.yansit)}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
         <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>

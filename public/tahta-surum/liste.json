@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.59",
+      "betik": "2.15.0",
+      "boyut": 1452467,
+      "sha256": "d49aa24e4af0f490e8f1cfcf1e2dfeb723b53058d5d7efea20c9329286c750cf",
+      "tarih": "29 Aralık 2026",
+      "not": "Tahta açıkken Yansıt düğmesi: telefon ya da tablet ekranı tahtada (CastHop). Tahta gereken paketleri internetten arkada kurar."
+    },
+    {
       "surum": "1.0.58",
       "betik": "2.15.0",
       "boyut": 1042918,
@@ -15,14 +23,6 @@
       "sha256": "b2b040e4ce20db9df42ddb2a3a8da36a93814ad810d12a938afe50c8b1235730",
       "tarih": "29 Aralık 2026",
       "not": "Masaüstü düzeni ilk kurulumda da gelir (betik 2.14.0)."
-    },
-    {
-      "surum": "1.0.56",
-      "betik": "2.13.0",
-      "boyut": 1041792,
-      "sha256": "3da4050618057734409f3920e839743523f1b49d47fd45915551ff0163cbd0d7",
-      "tarih": "29 Aralık 2026",
-      "not": "Masaüstü düzeni panelden öteki tahtalara gönderilir; bağlantı noktası yedek hatta sarı (betik 2.13.0)."
     }
   ]
 }
