@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.61",
+      "betik": "2.17.0",
+      "boyut": 1455800,
+      "sha256": "9782e446e8e3687deb58a1741adfcf83fc9939cea1e06d0a960b853914b3c044",
+      "tarih": "29 Aralık 2026",
+      "not": "Betik 2.17.0: hazır yer imleri EBA, YouTube, MEBİ; yeni tahta eski paketin ayarlarını almaz; yalnız betik kurulumunda sıfır ayar"
+    },
+    {
       "surum": "1.0.60",
       "betik": "2.16.0",
       "boyut": 1455629,
@@ -15,14 +23,6 @@
       "sha256": "d49aa24e4af0f490e8f1cfcf1e2dfeb723b53058d5d7efea20c9329286c750cf",
       "tarih": "29 Aralık 2026",
       "not": "Tahta açıkken Yansıt düğmesi: telefon ya da tablet ekranı tahtada (CastHop). Tahta gereken paketleri internetten arkada kurar."
-    },
-    {
-      "surum": "1.0.58",
-      "betik": "2.15.0",
-      "boyut": 1042918,
-      "sha256": "cfc8972df52f9da42bf23797968aceca3691522025d284871f659083565bb23f",
-      "tarih": "29 Aralık 2026",
-      "not": "Betikli tahtada otomatik girişi aç / kapat: panelden ya da Tahta Ayar > Sıfırla (betik 2.15.0)."
     }
   ]
 }

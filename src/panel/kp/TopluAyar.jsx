@@ -3,7 +3,7 @@
 // ilk hatada yayılım durur. Firestore'a yeni okuma yok: sonuç tahtanın imzalı durumundan okunur. İş bu tarayıcıda saklanır.
 import { useEffect, useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
+import { okulImleri, ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
 import { YAYILIM_KOMUT, HAL_AD, denemeAdayi, hepsineGonder, kalanlarlaSurdur, yayilimDurum, yayilimGonderiyor, yayilimHal, yayilimKoptu, yayilimOzet, yayilimSiradaki, yayilimYanit, yeniYayilim } from '../../tahta/yayilim.js'
 import { topluGonderen, topluYenilenir } from '../../tahta/toplu.js'
 import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
@@ -92,7 +92,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       veri = r.adimlar.length === ADIMLAR.length ? {} : { adimlar: r.adimlar }
       ne = r.adimlar.length === ADIMLAR.length ? 'Bütün adımlar' : r.adimlar.length + ' adım'
     } else if (tur === 'yer-imleri') {
-      const l = await new Promise((coz) => setYer({ ilk: (ayar.yerImleri && ayar.yerImleri[okul]) || [], coz }))
+      const l = await new Promise((coz) => setYer({ ilk: okulImleri(ayar, okul), coz }))
       setYer(null)
       if (!l) return
       tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [okul]: l } })).catch(() => {})

@@ -112,6 +112,9 @@ export function betikOzet(b, kilitSurum) {
   return { tur, yazi: p.join(' · ') }
 }
 
+// Hazır yer imleri (v2.53): betiğin ilk kurulum listesiyle aynı (tahta-kurulum.sh YER_IMLERI). Okul kendi listesini kaydedene dek görünür.
+export const HAZIR_IMLER = [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }, { ad: 'YouTube', url: 'https://www.youtube.com' }, { ad: 'MEBİ', url: 'https://mebi.eba.gov.tr' }]
+export const okulImleri = (ayar, okul) => { const l = ayar && ayar.yerImleri && ayar.yerImleri[okul]; return Array.isArray(l) ? l : HAZIR_IMLER }
 // Paneldeki yer imi satırları → tahtaya gidecek liste (boş satırlar atlanır). Denetimi yerImleriTemiz yapar.
 export const yerImiSatirlari = (l) => (Array.isArray(l) ? l : []).map((x) => ({ ad: String((x && x.ad) || '').trim(), url: String((x && x.url) || '').trim() })).filter((x) => x.ad || x.url)
 

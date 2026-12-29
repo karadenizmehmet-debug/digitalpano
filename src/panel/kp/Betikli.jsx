@@ -11,7 +11,7 @@
 //    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
+import { okulImleri, ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
 import { AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
 import { DUZEN_BETIK } from '../../tahta/protokol.js'
 import { useDiyalog, tarih } from './ortak.jsx'
@@ -48,7 +48,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
     const gonder = async (hedef = null, on = {}) => {
       const kimlik = paketKimligi(okul, hedef && hedef.tahta)
       const kendi = hedef && ayar.yerImleri && ayar.yerImleri[kimlik]
-      const imler = kendi || (ayar.yerImleri && ayar.yerImleri[okul]) || null
+      const imler = kendi || okulImleri(ayar, okul)
       const f = dosyaRef && dosyaRef.current
       let dosya = null, dosyaSurum = null
       if (f) {
@@ -155,11 +155,11 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
     try { await tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [yer.kimlik]: l } })); setYer(null); say('Yer imi listesi kaydedildi. Pakete eklemek için Gönder\'de seçin.') }
     catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
-  const tahtaYer = (x) => { const k = paketKimligi(okul, x.tahta), y = ayar.yerImleri || {}; setYer({ kimlik: k, ad: x.ad, ilk: y[k] || y[okul] || [] }) }
+  const tahtaYer = (x) => { const k = paketKimligi(okul, x.tahta), y = ayar.yerImleri || {}; setYer({ kimlik: k, ad: x.ad, ilk: y[k] || okulImleri(ayar, okul) }) }
 
   if (!okulKimligi) return <section className="kp-bolum"><div className="kp-yuzey ic"><p className="kp-uyari">Bu okulun kimliği ({okul}) betikli okul için uygun değil.</p></div></section>
   const oz = paket && paketOzet(paket.zarf)
-  const imSayi = ((ayar.yerImleri && ayar.yerImleri[okul]) || []).length
+  const imSayi = okulImleri(ayar, okul).length
   return (
     <>
       <section className="kp-bolum"><h2><span className="kp-kutu-ik civit"><Ikon ad="indir" boy={16} /></span>Kurulum</h2><div className="kp-yuzey ic">
@@ -170,7 +170,7 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
         <p className="kp-ipucu" style={{ marginBottom: 12 }}>Seçtikleriniz imzalanıp tek pakette gider. Açık tahtalar hemen, kapalılar açılışta bir kez uygular; siz yeniden gönderene kadar bir daha uygulamaz. Hemen alma Tahta Ayar v{ZIL_BETIK} ister: eski tahtalara önce "Yeni betik" ile v{ZIL_BETIK} gönderin (iki açılış sonra zil çalışır).</p>
         <p role="status" style={{ margin: '0 0 12px' }}>{paket === undefined ? 'Okunuyor…' : oz ? <><b>Son paket {oz.surum}</b> · {tarih(oz.zaman)}{oz.yazi ? ' · ' + oz.yazi : ''}</> : 'Henüz paket gönderilmedi.'}</p>
         <div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="kp-btn" onClick={() => setYer({ kimlik: okul, ad: okulAdi, ilk: (ayar.yerImleri && ayar.yerImleri[okul]) || [] })}><Ikon ad="liste" boy={18} />Yer imleri ({imSayi})</button>
+          <button type="button" className="kp-btn" onClick={() => setYer({ kimlik: okul, ad: okulAdi, ilk: okulImleri(ayar, okul) })}><Ikon ad="liste" boy={18} />Yer imleri ({imSayi})</button>
           <label className="kp-dosya" style={{ margin: 0 }}><input type="file" accept=".sh,.gz,text/x-shellscript,application/x-sh,application/gzip" onChange={(e) => { paketDosya.current = e.target.files[0] || null; setPaketAd(paketDosya.current ? paketDosya.current.name : '') }} />
             <span className="kp-btn">Güncelleme dosyası (isteğe bağlı)</span><span>{paketAd || 'Seçilmedi'}</span></label>
           {paketAd && <button type="button" className="kp-btn kp-btn-sade" onClick={() => { paketDosya.current = null; setPaketAd('') }}>Betiği çıkar</button>}
