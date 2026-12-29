@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
 import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { surumYazi } from '../../tahta/surumler.js'
 import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
 import { surumKarsilastir } from '../../tahta/toplu.js'
 import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
@@ -23,7 +24,7 @@ function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
 function useBetikKomut(t, d, b, say) {
   return async (adi, veri) => {
     if (!b || !bagli(d)) { say(t.ad + ': bağlı değil'); return null }
-    if (!betikDestekli(d.surum)) { say(t.ad + ': önce kilidi v' + BETIK_KILIT_SURUM + ' ya da sonrasına güncelleyin.'); return null }
+    if (!betikDestekli(d.surum)) { say(t.ad + ': önce uygulamayı güncelleyin.'); return null }
     try {
       const r = await b.komut(adi, veri)
       if (!r.ok) { say(t.ad + ': ' + hataYazi(r.veri)); return null }
@@ -34,12 +35,12 @@ function useBetikKomut(t, d, b, say) {
 
 
 export function DurumTablo({ v }) {
-  if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Aşağıdan betik sürümü gönderin.</p>
+  if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Aşağıdan betik dosyası gönderin.</p>
   const son = v.son && v.son.islem ? v.son : v.son_uygulama
   const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}
   const liste = (l) => (Array.isArray(l) && l.length ? l : null)
   const satirlar = [
-    ['Betik', 'v' + (v.kurulu_surum || v.surum || '?')],
+    ['Sürüm', surumYazi(v.kurulu_surum || v.surum) + ' (betik ' + (v.kurulu_surum || v.surum || '?') + ')'],
     ['Mod', MOD_AD[v.mod] || v.mod || '—'],
     ['Kurulum yolu', YOL_AD[v.kurulum_yolu] || v.kurulum_yolu || '—'],
     ['Son işlem', son ? (ISLEM_AD[son.islem] || son.islem) + ' · ' + (SONUC_AD[son.sonuc] || son.sonuc) + (sz ? ' · ' + tarih(sz) : '') : 'yok'],
@@ -94,7 +95,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
   // Masaüstü düzeni (v2.48): Tahta Ayar'da kaydedilen simge yerleri buradan alınır, başka tahtalara gönderilir.
   const kd = kayitliDuzen(ayar, t.okul)
   const duzenAl = async () => {
-    if (!duzenBetikDestekli(d.betik && d.betik.surum)) return say(t.ad + ': betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.')
+    if (!duzenBetikDestekli(d.betik && d.betik.surum)) return say(t.ad + ': önce uygulamayı güncelleyin.')
     const v = await kom('ayar-durum')
     if (!v) return
     const duzen = duzenTemiz(v.masaustu)
@@ -132,7 +133,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
   }
   return (
     <>
-      <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' && surum ? ' · v' + surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
+      <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' && surum ? ' · ' + surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
         {guncelleme}
         <Satir ikon="yenile" ad="Pardus'u güncelle" alt="Pardus/ETAP sistem güncellemeleri" f={sistem} ok="sag" />
       </div></Katman>
@@ -148,7 +149,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
       </div></Katman>
       {kilit}
       <Katman ikon="goz" baslik="Bilgi ve bakım" alt={oz.yazi} altTur={'kp-oz-' + oz.tur}><div className="kp-satirlar">
-        <Satir ikon="goz" ad="Durum" alt="Betik sürümü, son uygulama, bekleyen iş, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
+        <Satir ikon="goz" ad="Durum" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
         {bakim}
       </div></Katman>
@@ -200,7 +201,7 @@ export function BetikPaket({ t, d, b, kasa, say, durumYaz }) {
     const f = dosya.current
     if (!f) return say('Önce betiği (tahta-kurulum.sh) seçin.')
     if (!b || !bagli(d)) return say(t.ad + ': bağlı değil')
-    if (!betikDestekli(d.surum)) return say(t.ad + ': önce kilidi v' + BETIK_KILIT_SURUM + ' ya da sonrasına güncelleyin.')
+    if (!betikDestekli(d.surum)) return say(t.ad + ': önce uygulamayı güncelleyin.')
     if (!f.size || f.size > AZAMI_BETIK) return say('Bu dosya Tahta Ayar betiği değil (boyut).')
     const buf = await f.arrayBuffer(), surum = betikSurumOku(new TextDecoder().decode(buf))
     if (!surum) return say('Bu dosya Tahta Ayar betiği değil.')
@@ -216,7 +217,7 @@ export function BetikPaket({ t, d, b, kasa, say, durumYaz }) {
   }
   return (
     <>
-      <Satir ikon="yukle" ad="Betik sürümü gönder" alt={'tahta-kurulum.sh' + (d.betik && d.betik.surum ? ' · tahtada v' + d.betik.surum : '')} f={() => setAcik(!acik)} ok={acik ? 'asagi' : 'sag'} acik={acik} />
+      <Satir ikon="yukle" ad="Betik dosyası gönder" alt="Gerekmez, uygulama güncellemesi bunu da yeniler" f={() => setAcik(!acik)} ok={acik ? 'asagi' : 'sag'} acik={acik} />
       {acik && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>
         <label className="kp-dosya"><input type="file" accept=".sh,text/x-shellscript,application/x-sh" onChange={(e) => { dosya.current = e.target.files[0] || null; setDosyaAd(dosya.current ? dosya.current.name : '') }} />
           <span className="kp-btn">Betik seç</span><span>{dosyaAd || 'Seçilmedi'}</span></label>

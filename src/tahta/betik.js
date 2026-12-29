@@ -13,9 +13,9 @@ export const SISTEM_BETIK_SURUM = '2.4.0'
 const surumMu = (s) => typeof s === 'string' && /^\d+\.\d+\.\d+$/.test(s)
 // Sistem güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
 export function sistemEngel(kilitSurum, betikSurum) {
-  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Kilit v' + SISTEM_KILIT_SURUM + ' ya da sonrası gerekir.'
-  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar betiği yok. Önce Bilgi ve bakım > Betik sürümü gönder (v' + SISTEM_BETIK_SURUM + '+).'
-  if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Betik v' + SISTEM_BETIK_SURUM + ' ya da sonrası gerekir (tahtada v' + betikSurum + '). Önce Bilgi ve bakım > Betik sürümü gönder.'
+  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Önce uygulamayı güncelleyin (en az ' + SISTEM_KILIT_SURUM + ').'
+  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar kurulu değil. Önce Bilgi ve bakım > Betik dosyası gönder.'
+  if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Tahtadaki sürüm eski, önce uygulamayı güncelleyin.'
   return null
 }
 
@@ -23,8 +23,8 @@ export function sistemEngel(kilitSurum, betikSurum) {
 export const DUZEN_KILIT_SURUM = '1.0.56'
 export const duzenBetikDestekli = (betikSurum) => surumMu(betikSurum) && surumKarsilastir(betikSurum, DUZEN_BETIK) >= 0
 export function duzenEngel(kilitSurum, betikSurum) {
-  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, DUZEN_KILIT_SURUM) < 0) return 'Kilit v' + DUZEN_KILIT_SURUM + ' ya da sonrası gerekir. Önce güncelleme gönderin.'
-  if (!duzenBetikDestekli(betikSurum)) return 'Betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.'
+  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, DUZEN_KILIT_SURUM) < 0) return 'Önce uygulamayı güncelleyin (en az ' + DUZEN_KILIT_SURUM + ').'
+  if (!duzenBetikDestekli(betikSurum)) return 'Tahtadaki sürüm eski, önce uygulamayı güncelleyin.'
   return null
 }
 // Paneldeki kayıt { duzen, tahta: ad, zaman }: okulunki ayar.masaustuDuzenleri[okul] (v2.52), yoksa ortak ayar.masaustuDuzeni.
@@ -59,7 +59,7 @@ export const SIFIR_AD = { chrome: 'Chrome', firefox: 'Firefox', varsayilan: 'Var
 export const SIFIR_SECENEK = [['chrome', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['firefox', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['varsayilan', 'Önceki varsayılana döner'], ['duzen', 'Simge kilidi kalkar, simgeler yerinde kalır']].map(([deger, alt]) => ({ deger, ad: SIFIR_AD[deger], alt }))
 export const SIFIR_KILIT = '1.0.64'
 export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
-export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', 'sifirla-secili': 'Seçilenleri geri alma', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Ayarları geri alma', 'sifirla-fabrika': 'Fabrika ayarları', 'sifirla-secili': 'Seçilenleri geri alma', guncelle: 'Uygulama güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
 export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
 export const YOL_AD = { usb: 'USB', panel: 'Panel' }
 export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }
@@ -67,8 +67,8 @@ export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'T
 // Tahtanın 'ok:false' yanıtındaki hata kodları.
 export const HATA_AD = {
   gecersiz: 'İstek geçersiz.',
-  'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bilgi ve bakım > Betik sürümü gönder.',
-  'betik-eski': 'Tahtadaki betik eski: sistem güncellemesi v2.4.0, masaüstü düzeni v2.13.0 ister. Önce güncelleme gönderin.',
+  'betik-yok': 'Bu tahtada Tahta Ayar kurulu değil. Önce Bilgi ve bakım > Betik dosyası gönder.',
+  'betik-eski': 'Tahtadaki sürüm eski, önce uygulamayı güncelleyin.',
   onay: 'Tahta adı tutmadı.',
   mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',
   imza: 'İmza tutmadı.',
@@ -105,15 +105,14 @@ export const kuyrukYazi = (kilitli) => kilitli ? 'Tahta kilitli, hemen uygulanı
 
 // İmzalı durumdaki kısa betik özeti: { surum, yol, son: { islem, sonuc, zaman }, bekleyen: [islem] } ya da null.
 export function betikOzet(b, kilitSurum) {
-  if (!betikDestekli(kilitSurum)) return { tur: 'eski', yazi: 'Kilit v' + BETIK_KILIT_SURUM + ' ya da sonrası gerekir' }
-  if (!b || !b.surum) return { tur: 'yok', yazi: 'Betik kurulu değil' }
-  const p = ['v' + b.surum]
-  if (b.yol) p.push(YOL_AD[b.yol] || b.yol)
+  if (!betikDestekli(kilitSurum)) return { tur: 'eski', yazi: 'Önce uygulamayı güncelleyin' }
+  if (!b || !b.surum) return { tur: 'yok', yazi: 'Tahta Ayar kurulu değil' }
+  const p = []
   if (b.son && b.son.islem) p.push((ISLEM_AD[b.son.islem] || b.son.islem) + ': ' + (SONUC_AD[b.son.sonuc] || b.son.sonuc) + (b.son.islem === 'sistem-guncelle' && Number.isInteger(b.son.paket) ? ' (' + b.son.paket + ' paket)' : ''))
   if (b.son && b.son.yenidenBaslat) p.push('yeniden başlatma bekliyor (kilitlenince)')
   if (Array.isArray(b.bekleyen) && b.bekleyen.length) p.push(b.bekleyen.length + ' iş bekliyor')
   const tur = b.son && b.son.sonuc === 'hata' ? 'hata' : b.son && b.son.sonuc === 'uyari' ? 'uyari' : 'tamam'
-  return { tur, yazi: p.join(' · ') }
+  return { tur, yazi: p.join(' · ') || 'Henüz ayar gönderilmedi' }
 }
 
 // Kilitli tahtada gönderilen işin durumu (v2.54): tahtanın düzenli durum bildiriminden. betikIsDurumu ile aynı biçim.

@@ -64,7 +64,7 @@ export function betikEkle(l, aglar = {}) {
 }
 
 export const SEBEP_YAZI = {
-  bilinmiyor: 'Ağ bilgisi yok: tahta yeni sürümle (kilit 1.0.46, betik 2.9.0) bir kez açılıp panelde görünmeli',
+  bilinmiyor: 'Ağ bilgisi yok: tahta güncellendikten sonra bir kez açılıp panelde görünmeli',
   desteksiz: 'Ağ kartı uzaktan başlatmayı desteklemiyor',
   'gonderen-yok': 'Aynı ağda açık tahta yok: önce birini elle açın',
 }

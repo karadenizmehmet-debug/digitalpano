@@ -30,7 +30,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
   }
   // Kilidi kaldır (v2.44, kilit 1.0.52+): tahta kilitliyken, adı yazılarak. Betik tahtayı devralır, paket tahtada kalır.
-  const kaldirSebep = !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Kilit v' + KILIT_KALDIR + ' gerekir: önce güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
+  const kaldirSebep = !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
   const kilitKaldir = async () => {
     const y = await dlg.sor({ baslik: t.ad + ' tahtasından kilit kaldırılsın mı?', etiket: 'Onay için tahtanın adını yazın: ' + t.ad, tamam: 'Kilidi kaldır', max: 40,
       ipucu: 'Kilit kalkınca tahta herkese açık kalır. Tahta Kilitsiz tahtalar bölümüne geçer, oradan yönetirsiniz ve kilidi istediğinizde yeniden kurarsınız.' })
@@ -59,7 +59,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     if (gd.hata && !/olmalı\.$/.test(gd.hata)) return say(gd.hata)
     const surum = gd.surum ? gd.surum : ((await dlg.sor({ baslik: 'Paketin sürümü', etiket: 'Sürüm (ör. 1.2.3)', tamam: 'Devam' })) || '').trim()
     if (!/^\d+\.\d+\.\d+$/.test(surum)) return say('Sürüm X.Y.Z olmalı.')
-    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına v' + surum + ' gönderilecek. ' + (d.kilitli === false && acikkenAlir(d.surum) ? 'Tahta açık: paketi şimdi alır, kilitlenince kurar.' : 'Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.'), tamam: 'Gönder' }))) return
+    if (!(await dlg.onay({ baslik: 'Güncelleme gönderilsin mi?', metin: t.ad + ' tahtasına ' + surum + ' gönderilecek. ' + (d.kilitli === false && acikkenAlir(d.surum) ? 'Tahta açık: paketi şimdi alır, kilitlenince kurar.' : 'Kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle kilitli açılır.'), tamam: 'Gönder' }))) return
     try {
       const buf = await tar.arrayBuffer()
       const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
@@ -119,7 +119,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     <section className="kp-detay" aria-label={t.ad + ' ayrıntısı'}>
       <div className="kp-detay-bas">
         <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
-        <h2>{t.ad}<small>{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · v' + d.surum : ''}</small></h2>
+        <h2>{t.ad}<small>{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · sürüm ' + d.surum : ''}</small></h2>
       </div>
       <div className="kp-detay-ic">
         <div className={'kp-buyuk-durum ' + db.tur}>

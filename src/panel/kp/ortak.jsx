@@ -1,5 +1,6 @@
 // Kilit-Pano ortak arayüz parçaları: diyalog (prompt/confirm yerine), bildirim, süreli Aç düğmesi, durum yardımcıları.
 // Mehmet Karadeniz, 2026-2027
+import { sadeYazi } from '../../tahta/surumler.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Ikon } from '../Ikon.jsx'
@@ -258,6 +259,6 @@ export function IsDurumu({ v, zaman }) {
     <div className={'kp-is ' + v.tur} role="status">
       <b>{v.tur === 'suruyor' && <i className="kp-don" aria-hidden="true" />}{v.baslik}</b>{zaman ? <span className="kp-soluk"> · {onceYazi(zaman)}</span> : null}
       {v.yuzde != null && <div className="kp-ilerleme"><i style={{ width: v.yuzde + '%' }} /></div>}
-      {v.alt && <small>{v.alt}</small>}
+      {v.alt && <small>{sadeYazi(v.alt)}</small>}
     </div>)
 }

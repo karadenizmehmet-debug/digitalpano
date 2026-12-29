@@ -11,10 +11,10 @@ import { tahtaBaglan } from '../tahta/baglanti.js'
 import { duzenTemiz, tahtaAdiTemiz } from '../tahta/protokol.js'
 import { duzenKaydet, simgeSayisi, kilitIsDurumu, okulImleri, duzenBekletici, duzenBekletme, duzenYazi, duzenModuOku, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../tahta/betik.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
-import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
+import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
-import { yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
+import { sadeYazi, yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -149,10 +149,10 @@ function BetikKart({ x, ad, secim, secili, sec, basili, is, uyg, yeniBetik, acik
   const son = uyg && x.sonuc === 'tamam' ? uyg.kisa : x.zaman ? 'ayar ' + onceYazi(x.zaman) + (x.sonuc === 'hata' ? ' · hata' : x.sonuc === 'uyari' ? ' · uyarı' : '') : ''
   return (
     <li className={'kp-tahta kp-kilitsiz ' + tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
-      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + durumAd + ', ayrıntı'} title={x.ozet} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
+      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + durumAd + ', ayrıntı'} title={sadeYazi(x.ozet)} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
         <b className={adSinifi(ad)}>{ad}</b>
         {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'guc' : 'tahta'} boy={20} /></span>}
-        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca v' + yeniBetik + ' kurulur' : eski ? 'betik v2.7.0 gerekir' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.tur === 'bekliyor' ? 'ayar bekliyor' : son}</small></span>
+        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.tur === 'bekliyor' ? 'ayar bekliyor' : son}</small></span>
       </button>
       {!secim && <div className="kp-tahta-eylem">{basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Bekleniyor…</span>
         : baslat ? <button type="button" className="kp-btn" aria-label={ad + ': uzaktan başlat'} onClick={baslat}><Ikon ad="guc" boy={17} />Başlat</button>
@@ -562,7 +562,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     setOkul(o); setSecili({}); setDetayId(null); setBetikDetay(null)
     say('✓ ' + schools.find((x) => x.id === o).ad)
   }
-  const ust = <UstBant marka="Kilit-Pano" surum={surum} bolum="tahtalar" bolumSec={(b) => b === 'pano' && panoyaGec()} dark={dark} temaDegistir={temaDegistir} paylas={paylas}
+  const ust = <UstBant marka="Kilit-Pano" surum={'panel ' + surum} bolum="tahtalar" bolumSec={(b) => b === 'pano' && panoyaGec()} dark={dark} temaDegistir={temaDegistir} paylas={paylas}
     okul={schools.length > 1 ? { ad: okulAdi0, sec: okulDegistir } : null} kullanici={kullanici} menu={[{ ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: cikis }]} />
   const bildirim = <Bildirim msg={msg} kapat={() => say('')} />
   if (!kasa) return <>{ust}<main className="kp-govde"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></main>{bildirim}</>
@@ -627,8 +627,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const o = topluOzet(is0, surumlu)
     const parca = [o.sirada && o.sirada + ' tahta hemen', o.acik && o.acik + ' açık tahta kilitlenince', o.bagliDegil && o.bagliDegil + ' bağlı olmayan tahta bağlanınca', o.guncel && o.guncel + ' tahta zaten v' + surum + ' ya da yeni (atlanır)'].filter(Boolean)
     const toplam = hedef.length + ksHedef.length
-    if (!(await dlg.onay({ baslik: toplam + ' tahtaya v' + surum + ' gönderilsin mi?', tamam: 'Gönder',
-      metin: (hedef.length ? parca.join(', ') + '. Kilitli tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Açık tahta paketi şimdi alır, kilitlenince kurar (v' + ACIKKEN_ALIR + ' öncesi, kilitlenince alır); ders bölünmez. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' : '')
+    if (!(await dlg.onay({ baslik: toplam + ' tahtaya ' + surum + ' gönderilsin mi?', tamam: 'Gönder',
+      metin: (hedef.length ? parca.join(', ') + '. Kilitli tahtalar sırayla güncellenir, kilit ekranı birkaç saniyeliğine kapanıp yeni sürümle açılır. Açık tahta paketi şimdi alır, kilitlenince kurar; ders bölünmez. Kalan tahtalar bu cihazda panel açıkken alır; sayfa yenilense de iş sürer.' : '')
         + (kilitsizde ? (hedef.length ? ' ' : '') + ksHedef.length + ' kilitsiz tahta dosyadaki Tahta Ayar betiğini alır: açık olan hemen, kapalı olan açılışta.' : '') }))) return
     let kilitsiz = [], betikSurum = null
     if (kilitsizde) {
@@ -836,7 +836,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Kilitsiz tahtalara okul paketi ve okulun yer imleri (v2.25). Liste boşken de görünür: yeni kurulan tahta ilk paketle listeye girer.
   // v2.33: kilit + betik tek ZIP; belleğe konup tahtada Kilit-Pano simgesiyle kurulur.
   const usbIndir = !!surumler.length && <div className="kp-toplu-guncel">
-    <div><b>USB kurulum paketi</b> <span className="kp-soluk">· kilit v{surumler[0].surum} · betik v{surumler[0].betik}</span></div>
+    <div><b>USB kurulum paketi</b> <span className="kp-soluk">· sürüm {surumler[0].surum}</span></div>
     <small className="kp-soluk kp-blok">ZIP'i açıp içindekileri belleğe kopyalayın, tahtada Kilit-Pano simgesine çift tıklayın. İndirmek için GitHub'a giriş yapmış olmalısınız; giriş yoksa sayfa 404 gösterir.</small>
     <div className="kp-eylemler"><a className="kp-btn" href={usbPaketAdresi(surumler[0].surum)} target="_blank" rel="noopener"><Ikon ad="indir" boy={18} />Son sürümü indir</a></div>
   </div>
@@ -880,7 +880,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       gonderilirDuzen(ayar, okul) && { ad: 'Kilitsiz tahtalara masaüstü düzeni', alt: duzenYazi(kayitliDuzen(ayar, okul)), ikon: 'yukle', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['duzen'] }) }]],
     ['Sürüm ve kurulum', [
       { ad: 'Hepsini güncelle', alt: surumSec.iniyor ? 'İndiriliyor…' : 'Sürüm listeden seçilir', ikon: 'yukle', renk: 'yesil', kapali: guncelKapali, f: () => topluSec(buOkul) },
-      surumler.length && { ad: 'USB kurulum paketini indir', alt: 'Kilit v' + surumler[0].surum + ', betik v' + surumler[0].betik + ". ZIP içindekileri belleğe kopyala, tahtada Kilit-Pano simgesine çift tıkla. GitHub'a giriş yapmış olmalısın, yoksa 404 çıkar.", ikon: 'indir', renk: 'camgobegi', href: usbPaketAdresi(surumler[0].surum) }]]]
+      surumler.length && { ad: 'USB kurulum paketini indir', alt: 'Sürüm ' + surumler[0].surum + ". ZIP içindekileri belleğe kopyala, tahtada Kilit-Pano simgesine çift tıkla. GitHub'a giriş yapmış olmalısın, yoksa 404 çıkar.", ikon: 'indir', renk: 'camgobegi', href: usbPaketAdresi(surumler[0].surum) }]]]
 
   return (
     <>
@@ -923,7 +923,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 </div>}
                 {surumSec.el}
                 {!secim && !toplu && eskiTahta > 0 && <div className="kp-yeni-surum" role="status" title={surumler[0].not || undefined}>
-                  <span><b>{eskiTahta} tahta eski sürümde</b><small>Yeni sürüm v{surumler[0].surum}</small></span>
+                  <span><b>{eskiTahta} tahta eski sürümde</b><small>Yeni sürüm {surumler[0].surum}</small></span>
                   <button type="button" className="kp-btn kp-btn-birincil" disabled={yaySurer || bg.surer || surumSec.iniyor} onClick={() => topluSec(buOkul)}>{surumSec.iniyor ? 'İndiriliyor…' : 'Güncelle'}</button>
                 </div>}
                 {toplu && (() => {
@@ -934,16 +934,16 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   const hal = (h) => is.ids.filter((id) => topluHal(id, surumlu[id], is) === h), tamam = [...hal('kuruldu'), ...hal('guncel')], kapali = hal('bagli-degil'), eskiler = kapali.filter((id) => surumlu[id] && surumlu[id].surum), belirsiz = kapali.filter((id) => !eskiler.includes(id))
                   return (
                     <div className="kp-toplu-guncel" role="status">
-                      <div><b>Toplu güncelleme {is.ids.length ? 'v' + toplu.surum : 'betik v' + toplu.betikSurum}</b> <span className="kp-soluk">· {topluSayi(o, is.ids.length, ks.filter(ksTamam).length, ks.length)} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
+                      <div><b>Toplu güncelleme {toplu.surum}</b> <span className="kp-soluk">· {topluSayi(o, is.ids.length, ks.filter(ksTamam).length, ks.length)} güncel{o.hata ? ' · ' + o.hata + ' olmadı' : ''}</span></div>
                       {g && <div><small>{g.ad} gönderiliyor{yuzde != null ? ' · %' + yuzde : ''}</small><div className="kp-ilerleme"><i style={{ width: (yuzde || 0) + '%' }} /></div></div>}
                       {!g && !!o.sirada && topluGonderen(isler) && <small className="kp-soluk kp-blok">Sırada: başka okuldaki gönderim bitince başlar.</small>}
                       {!!hal('alindi').length && <small className="kp-blok">Paket tahtada, kilitlenince kurulacak: {hal('alindi').map(adi).join(', ')} (panel açık kalmasa da olur)</small>}
                       {!!hal('acik').length && <small className="kp-soluk kp-blok">Kilitlenince güncellenecek: {hal('acik').map(adi).join(', ')}. Panel açık olmalı.</small>}
-                      {!!eskiler.length && <small className="kp-soluk kp-blok">Bağlanınca güncellenecek: {eskiler.map((id) => adi(id) + ' (v' + surumlu[id].surum + ')').join(', ')}. Panel açık olmalı.</small>}
+                      {!!eskiler.length && <small className="kp-soluk kp-blok">Bağlanınca güncellenecek: {eskiler.map((id) => adi(id) + ' (' + surumlu[id].surum + ')').join(', ')}. Panel açık olmalı.</small>}
                       {!!belirsiz.length && <small className="kp-soluk kp-blok">Şu an bağlı değil, sürümü bilinmiyor: {belirsiz.map(adi).join(', ')}. Bağlanınca bakılır, eskiyse güncellenir.</small>}
                       {!!o.hata && <small className="kp-blok">Olmayan: {is.ids.filter((id) => ['hata', 'reddedildi'].includes(topluHal(id, surumlu[id], is))).map(adi).join(', ')}</small>}
                       {!!tamam.length && <small className="kp-blok">Güncel: {tamam.map(adi).join(', ')}</small>}
-                      {ks.length > ksBekleyen.length && <small className="kp-blok">Betiği güncel: {ks.filter(ksTamam).map((b) => b.ad + ' (v' + b.x.betik + ')').join(', ')}</small>}
+                      {ks.length > ksBekleyen.length && <small className="kp-blok">Kilitsizlerden güncel: {ks.filter(ksTamam).map((b) => b.ad).join(', ')}</small>}
                       {!!ksBekleyen.length && <small className="kp-soluk kp-blok">Kendisi güncellenecek: {ksBekleyen.map((b) => b.ad).join(', ')} (açıksa birkaç dakikada, kapalıysa açılınca; panel açık kalmasa da olur)</small>}
                       <div className="kp-eylemler">{o.bitti
                         ? <button type="button" className="kp-btn" onClick={topluKapat}>Kapat</button>

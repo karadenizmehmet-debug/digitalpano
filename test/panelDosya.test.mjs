@@ -15,7 +15,7 @@ test('az yer uyarısı 2 GB altında; bildirmeyen tahtada yok', () => {
 })
 test('gönderme koşulları', () => {
   const d = { durum: 'bağlı', surum: '1.0.53', kilitli: false }
-  assert.equal(dosyaSebep(d, T), null); assert.match(dosyaSebep({ ...d, kilitli: true }, T), /açın/); assert.match(dosyaSebep({ ...d, surum: '1.0.52' }, T), /1\.0\.53/); assert.match(dosyaSebep({ ...d, durum: 'ulaşılamıyor' }, T), /bağlı/); assert.match(dosyaSebep(d, { ad: 'x' }), /kutu/)
+  assert.equal(dosyaSebep(d, T), null); assert.match(dosyaSebep({ ...d, kilitli: true }, T), /açın/); assert.match(dosyaSebep({ ...d, surum: '1.0.52' }, T), /uygulamayı güncelleyin/); assert.match(dosyaSebep({ ...d, durum: 'ulaşılamıyor' }, T), /bağlı/); assert.match(dosyaSebep(d, { ad: 'x' }), /kutu/)
   assert.ok(KOMUTLAR.includes('dosya-ac'))
 })
 function ortam({ kilitli, sessiz, kapan } = {}) {

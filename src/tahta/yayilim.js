@@ -125,5 +125,5 @@ export function denemeAdayi(tur, d, surum) {
 }
 
 export const HAL_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', guncel: 'zaten güncel', hata: 'olmadı', gonderiliyor: 'gönderiliyor', bekleniyor: 'tahtada çalışıyor',
-  sirada: 'sırada', acik: 'açık, kilitlenince alır', 'bagli-degil': 'bağlı değil, bağlanınca alır', 'eski-kilit': 'kilit v1.0.24 öncesi, atlandı', 'betik-yok': 'betik kurulu değil, atlandı', 'sistem-yok': 'kilit v1.0.29 / betik v2.4.0 öncesi, atlandı', 'duzen-yok': 'kilit v1.0.56 / betik v2.13.0 öncesi, atlandı' }
+  sirada: 'sırada', acik: 'açık, kilitlenince alır', 'bagli-degil': 'bağlı değil, bağlanınca alır', 'eski-kilit': 'sürümü eski, atlandı', 'betik-yok': 'Tahta Ayar kurulu değil, atlandı', 'sistem-yok': 'sürümü eski, atlandı', 'duzen-yok': 'sürümü eski, atlandı' }
 export { basarili as yayilimBasarili }

@@ -37,7 +37,7 @@ function MasaustuDuzeni({ ayar, okul, okulAdi, say }) {
     <Katman sinif="dolgu" ikon="tahta" renk="mor" baslik="Masaüstü düzeni" alt={DUZEN_MOD_AD[mod] + (kd ? ', ' + duzenYazi(kd) : ', henüz düzen alınmadı')}>
       <div className="kp-seg" role="group" aria-label="Masaüstü düzeni">{Object.keys(DUZEN_MOD_AD).map((m) => <button type="button" key={m} aria-pressed={mod === m} onClick={() => sec(m)}>{DUZEN_MOD_AD[m]}</button>)}</div>
       <p style={{ margin: '12px 0 0' }}>{DUZEN_ACIKLAMA[mod]}</p>
-      <p className="kp-ipucu" style={{ marginTop: 8 }}>Yalnız {okulAdi} için geçerlidir, yeni kurulan tahta da bu ayarla başlar.{kd && !kendi ? ' Bu okuldan henüz düzen alınmadı, ortak düzen kullanılıyor.' : ''} Yalnız düzeni olan tahtada çalışır. Kilit v1.0.60, betik v2.16.0 gerekir; eski tahtada simgeler taşınabilir ve açılışta geri döner.</p>
+      <p className="kp-ipucu" style={{ marginTop: 8 }}>Yalnız {okulAdi} için geçerlidir, yeni kurulan tahta da bu ayarla başlar.{kd && !kendi ? ' Bu okuldan henüz düzen alınmadı, ortak düzen kullanılıyor.' : ''} Yalnız düzeni olan tahtada çalışır. 1.0.60'tan eski tahtada simgeler taşınabilir ve açılışta geri döner.</p>
     </Katman>)
 }
 

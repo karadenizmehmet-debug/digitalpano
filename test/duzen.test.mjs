@@ -19,7 +19,7 @@ test('duzenTemiz: yalnız kısayol ve bilinen klasör; fazlalık atılır, bozuk
 test('kayitliDuzen ve sürüm engeli', () => {
   assert.equal(kayitliDuzen({}), null); assert.equal(kayitliDuzen({ masaustuDuzeni: { duzen: {} } }), null)
   assert.equal(duzenYazi(kayitliDuzen({ masaustuDuzeni: { duzen, tahta: 'Bt', zaman: 1 } })), 'Bt tahtasından, 3 simge')
-  assert.match(duzenEngel('1.0.55', '2.13.0'), /Kilit v1\.0\.56/); assert.match(duzenEngel('1.0.56', '2.12.0'), /Betik v2\.13\.0/); assert.equal(duzenEngel('1.0.56', '2.13.0'), null)
+  assert.match(duzenEngel('1.0.55', '2.13.0'), /en az 1\.0\.56/); assert.match(duzenEngel('1.0.56', '2.12.0'), /uygulamayı güncelleyin/); assert.equal(duzenEngel('1.0.56', '2.13.0'), null)
 })
 
 test('kilitsiz pakette imzalı gider; düzensiz paketin gövdesi değişmez', async () => {

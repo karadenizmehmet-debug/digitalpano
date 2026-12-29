@@ -12,8 +12,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
 import { SIFIR_AD, SIFIR_SECENEK, okulImleri, ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
-import { seciliSifirDestekli, AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
-import { DUZEN_BETIK } from '../../tahta/protokol.js'
+import { seciliSifirDestekli, AZAMI_PAKET_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
+import { sadeYazi, surumYazi } from '../../tahta/surumler.js'
 import { useDiyalog, tarih } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { Ikon } from '../Ikon.jsx'
@@ -63,12 +63,12 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
       ekler.unshift({ deger: 'imler', ad: 'Yer imleri (sık kullanılanlar)', alt: (imler ? imler.length + ' site' + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') : 'Liste boş') + '. Gönder\'e basınca liste açılır: site ekleyip çıkarabilirsiniz.' })
       const kd = gonderilirDuzen(ayar, okul)
-      if (kd) ekler.push({ deger: 'duzen', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '. Tahta yeniden başlayınca yerleşir (betik v' + DUZEN_BETIK + '+).' })
+      if (kd) ekler.push({ deger: 'duzen', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '. Tahta yeniden başlayınca yerleşir.' })
       const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
       const metin = hedef
-        ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
-          + (eskiBetik ? ' Dikkat: tahtada betik v' + hedef.betik + ' var, tahta paketini v' + TAHTA_PAKET_BETIK + ' ve sonrası okur. Önce okul paketiyle yeni betiği gönderin.' : '')
-        : 'Açık tahtalar paketi hemen (betik v' + ZIL_BETIK + '+), kapalılar açılışta bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette betik v' + dosyaSurum + ' var; daha eski betikli tahtalar önce onu kurar.' : '')
+        ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen, kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
+          + (eskiBetik ? ' Dikkat: tahtadaki sürüm eski, önce uygulamayı güncelleyin.' : '')
+        : 'Açık tahtalar paketi hemen, kapalılar açılışta bir kez uygular. Yeniden başlatma yapılmaz.' + (dosya ? ' Pakette ' + surumYazi(dosyaSurum) + ' sürümü var; daha eski tahtalar önce onu kurar.' : '')
       const r = on.sormadan ? { adimlar: [], ekler: on.ekler, sistemZaman: 'acilista' } : await dlg.form({ baslik: hedef ? hedef.ad + ': tahta paketi gönderilsin mi?' : okulAdi + ': okul paketi gönderilsin mi?', tamam: 'Gönder', metin,
         alanlar: [
           { ad: 'adimlar', tur: 'kutular', etiket: 'Ayar adımları', deger: [], secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) },
@@ -77,7 +77,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
             { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
             { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
       if (!r) return
-      if (r.ekler.includes('duzen') && hedef && !duzenBetikDestekli(hedef.betik)) return say(hedef.ad + ': masaüstü düzeni için betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.')
+      if (r.ekler.includes('duzen') && hedef && !duzenBetikDestekli(hedef.betik)) return say(hedef.ad + ': önce uygulamayı güncelleyin.')
       let gidenImler = null
       if (r.ekler.includes('imler')) {
         gidenImler = await listeSor(hedef ? hedef.ad : okulAdi, imler || [], hedef ? 'Yalnız bu tahtanın sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.' : 'Okuldaki kilitsiz tahtaların sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.')
@@ -96,7 +96,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         const anlik = Object.values(z).filter(Boolean).length
         const toplam = hedef ? 1 : (tahtalar || []).length
         say(hedef
-          ? (anlik ? 'Paket gönderildi ✓ ' + hedef.ad + ' şimdi uyguluyor.' : 'Paket gönderildi ✓ ' + hedef.ad + ' kapalı ya da v' + ZIL_BETIK + ' öncesi: açılışta uygular.')
+          ? (anlik ? 'Paket gönderildi ✓ ' + hedef.ad + ' şimdi uyguluyor.' : 'Paket gönderildi ✓ ' + hedef.ad + ' kapalı, açılınca uygular.')
           : 'Paket gönderildi ✓ ' + anlik + ' tahta şimdi uyguluyor' + (toplam - anlik > 0 ? ', ' + (toplam - anlik) + ' tahta açılışta uygular.' : '.'))
         await yukle()
         // Sonuçlar birkaç saniyede gelir: bir kez daha bakılır (Firestore: tahta başına 1 okuma).
@@ -210,8 +210,8 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
       </div></section>
 
       <section className="kp-bolum"><h2><span className="kp-kutu-ik yesil"><Ikon ad="yukle" boy={16} /></span>Okul paketi</h2><div className="kp-yuzey ic">
-        <p className="kp-ipucu" style={{ marginBottom: 12 }}>Seçtikleriniz imzalanıp tek pakette gider. Açık tahtalar hemen, kapalılar açılışta bir kez uygular; siz yeniden gönderene kadar bir daha uygulamaz. Hemen alma Tahta Ayar v{ZIL_BETIK} ister: eski tahtalara önce "Yeni betik" ile v{ZIL_BETIK} gönderin (iki açılış sonra zil çalışır).</p>
-        <p role="status" style={{ margin: '0 0 12px' }}>{paket === undefined ? 'Okunuyor…' : oz ? <><b>Son paket {oz.surum}</b> · {tarih(oz.zaman)}{oz.yazi ? ' · ' + oz.yazi : ''}</> : 'Henüz paket gönderilmedi.'}</p>
+        <p className="kp-ipucu" style={{ marginBottom: 12 }}>Seçtikleriniz imzalanıp tek pakette gider. Açık tahtalar hemen, kapalılar açılışta bir kez uygular; siz yeniden gönderene kadar bir daha uygulamaz.</p>
+        <p role="status" style={{ margin: '0 0 12px' }}>{paket === undefined ? 'Okunuyor…' : oz ? <><b>Son paket {oz.surum}</b> · {tarih(oz.zaman)}{oz.yazi ? ' · ' + sadeYazi(oz.yazi) : ''}</> : 'Henüz paket gönderilmedi.'}</p>
         <div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="kp-btn" onClick={() => setYer({ kimlik: okul, ad: okulAdi, ilk: okulImleri(ayar, okul) })}><Ikon ad="liste" boy={18} />Yer imleri ({imSayi})</button>
           <label className="kp-dosya" style={{ margin: 0 }}><input type="file" accept=".sh,.gz,text/x-shellscript,application/x-sh,application/gzip" onChange={(e) => { paketDosya.current = e.target.files[0] || null; setPaketAd(paketDosya.current ? paketDosya.current.name : '') }} />
@@ -228,19 +228,19 @@ export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
             {tahtalar.map((t) => { const tp = tPaket[t.tahta], kendiIm = ayar.yerImleri && ayar.yerImleri[paketKimligi(okul, t.tahta)]; return (
               <tr key={t.tahta}>
                 <td><b>{t.ad}</b><br /><small className="kp-soluk kp-mono">{t.tahta}</small></td>
-                <td>v{t.betik}</td>
+                <td>{surumYazi(t.betik)}</td>
                 <td>{t.paket ?? '—'}{oz && t.paket !== null && t.paket < oz.surum ? <><br /><span className="kp-etiket turuncu">yeni paket bekliyor</span></> : null}
-                  {tp ? <><br /><small>Tahta paketi {tp.surum}{t.tahtaPaket !== null ? (t.tahtaPaket < tp.surum ? '' : ' ✓') : ''}{tp.yazi ? ' · ' + tp.yazi : ''}</small>
+                  {tp ? <><br /><small>Tahta paketi {tp.surum}{t.tahtaPaket !== null ? (t.tahtaPaket < tp.surum ? '' : ' ✓') : ''}{tp.yazi ? ' · ' + sadeYazi(tp.yazi) : ''}</small>
                     {t.tahtaPaket !== null && t.tahtaPaket < tp.surum ? <><br /><span className="kp-etiket turuncu">tahta paketi bekliyor</span></> : null}</> : null}</td>
                 <td><span className={'kp-etiket ' + (t.sonuc === 'hata' ? 'kirmizi' : t.sonuc === 'uyari' ? 'turuncu' : 'yesil')}>{SONUC_AD[t.sonuc] || t.sonuc}</span>
                   {t.paketSayisi !== null ? <> · {t.paketSayisi} paket</> : null}{t.yenidenBaslat ? <><br /><span className="kp-etiket turuncu">yeniden başlatma bekliyor</span></> : null}
-                  {t.ozet && <><br /><small>{t.ozet}</small></>}</td>
+                  {t.ozet && <><br /><small>{sadeYazi(t.ozet)}</small></>}</td>
                 <td>{t.zaman ? tarih(t.zaman) : '—'}</td>
                 <td><div className="kp-eylemler" style={{ flexWrap: 'wrap', gap: 6 }}>
                   <button type="button" className="kp-btn" disabled={surer} onClick={() => gonder(t)}><Ikon ad="yukle" boy={16} />Bu tahtaya gönder…</button>
                   <button type="button" className="kp-btn kp-btn-sade" onClick={() => tahtaYer(t)}><Ikon ad="liste" boy={16} />Yer imleri{kendiIm ? ' (' + kendiIm.length + ')' : ''}</button>
-                  {!tahtaPaketDestekli(t.betik) ? <small className="kp-soluk">Betik v{TAHTA_PAKET_BETIK}+ gerekir</small>
-                    : !zilDestekli(t.betik) && <small className="kp-soluk">Açılışta alır (hemen alma v{ZIL_BETIK}+)</small>}
+                  {!tahtaPaketDestekli(t.betik) ? <small className="kp-soluk">Önce uygulamayı güncelleyin</small>
+                    : !zilDestekli(t.betik) && <small className="kp-soluk">Açılışta alır</small>}
                 </div></td>
               </tr>) })}
           </tbody></table></div>)}

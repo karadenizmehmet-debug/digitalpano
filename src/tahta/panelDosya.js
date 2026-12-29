@@ -13,7 +13,7 @@ export const azYerYazi = (bosMb) => (Number.isInteger(bosMb) && bosMb < AZ_YER_M
 // Gönderilemiyorsa nedeni, gönderilebiliyorsa null.
 export function dosyaSebep(d, t) {
   if (d.durum !== 'bağlı') return 'Tahta açık ve bağlı olmalı'
-  if (!/^\d+\.\d+\.\d+$/.test(d.surum || '') || surumKarsilastir(d.surum, DOSYA_SURUM) < 0) return 'Kilit v' + DOSYA_SURUM + ' gerekir: önce güncelleyin'
+  if (!/^\d+\.\d+\.\d+$/.test(d.surum || '') || surumKarsilastir(d.surum, DOSYA_SURUM) < 0) return 'Önce uygulamayı güncelleyin'
   if (d.kilitli !== false) return 'Önce tahtayı açın'
   return t.yardimciAcik ? null : 'Kurulum bilgisinde kutu anahtarı eksik'
 }

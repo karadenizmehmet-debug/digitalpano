@@ -2,6 +2,19 @@
 // Sürüm eklemek: node scripts/tahta-surum-ekle.mjs <paket.tar.gz> "ne değişti". Paketi panel imzalar; burada imza yoktur.
 // Mehmet Karadeniz, 2026-2027
 import { surumKarsilastir } from './toplu.js'
+import { PAKETLER } from './paketler.js'
+
+// Panelde tahta için tek numara yazılır (v2.58): uygulamanın sürümü (1.0.64). İç betiğin numarası yalnız Durum tablosunda görünür.
+// Tabloda olmayan betik, kendinden önceki en yakın uygulama sürümüyle yazılır; hepsinden eskiyse null.
+export function uygulamaSurumu(betik) {
+  if (!SURUM.test(betik || '')) return null
+  if (PAKETLER[betik]) return PAKETLER[betik]
+  const e = Object.keys(PAKETLER).filter((b) => surumKarsilastir(b, betik) < 0).sort(surumKarsilastir)
+  return e.length ? PAKETLER[e[e.length - 1]] : null
+}
+export const surumYazi = (betik) => uygulamaSurumu(betik) || (SURUM.test(betik || '') ? '1.0.43 öncesi' : 'bilinmiyor')
+// Tahtanın ve paketin yazdığı "betik v2.20.0" sözleri ekranda "uygulama 1.0.64" olur
+export const sadeYazi = (m) => String(m || '').replace(/betik zaten v(\d+\.\d+\.\d+)/g, (_, b) => 'uygulama zaten ' + surumYazi(b)).replace(/betik v(\d+\.\d+\.\d+)/g, (_, b) => 'uygulama ' + surumYazi(b))
 
 const SURUM = /^\d+\.\d+\.\d+$/
 // Paket aslında .tar.gz'dir. Sitede .paket uzantısıyla durur: bazı sunucular .gz'yi yolda açtırır, özet tutmaz.
@@ -34,11 +47,11 @@ const kok = () => ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'taht
 export function uygulamaDurumu(surumler, { kilit = null, betik = null, bekleyen = null, gonderildi = false }) {
   const yeni = surumler && surumler[0], var_ = kilit || betik
   if (!yeni || !SURUM.test(var_ || '')) return null
-  const p = kilit ? null : surumler.find((s) => s.betik === betik), ad = kilit ? 'v' + kilit : p ? 'v' + p.surum + ' (betik v' + betik + ')' : 'betik v' + betik
-  if (surumKarsilastir(var_, kilit ? yeni.surum : yeni.betik) >= 0) return { tur: 'tamam', baslik: 'Uygulama güncel ✓', alt: 'Tahtada ' + (kilit || !p ? ad : 'v' + yeni.surum + ' (betik v' + betik + ')'), kisa: 'güncel ✓' }
-  if (bekleyen) return { tur: 'bekliyor', baslik: 'Güncelleme tahtada, kilitlenince kurulacak', alt: 'v' + bekleyen + ' bekliyor · şu an ' + ad, kisa: 'kilitlenince güncellenecek' }
+  const guncel = surumKarsilastir(var_, kilit ? yeni.surum : yeni.betik) >= 0, ad = kilit || (guncel && betik === yeni.betik ? yeni.surum : surumYazi(betik))
+  if (guncel) return { tur: 'tamam', baslik: 'Uygulama güncel ✓', alt: 'Tahtadaki sürüm: ' + ad, kisa: 'güncel ✓' }
+  if (bekleyen) return { tur: 'bekliyor', baslik: 'Güncelleme tahtada, kilitlenince kurulacak', alt: bekleyen + ' bekliyor · şu an ' + ad, kisa: 'kilitlenince güncellenecek' }
   if (gonderildi) return { tur: 'bekliyor', baslik: 'Güncelleme gönderildi, sonuç bekleniyor', alt: 'Şu an ' + ad, kisa: 'güncelleme bekliyor' }
-  return { tur: 'uyari', baslik: 'Güncelleme var: v' + yeni.surum, alt: 'Tahtada ' + ad, kisa: 'güncelleme var' }
+  return { tur: 'uyari', baslik: 'Güncelleme var: ' + yeni.surum, alt: 'Tahtadaki sürüm: ' + ad, kisa: 'güncelleme var' }
 }
 export async function surumListesi(al = fetch) {
   try { const r = await al(kok() + 'liste.json', { cache: 'no-store' }); return r.ok ? surumListesiCoz(await r.json()) : [] } catch (e) { return [] }

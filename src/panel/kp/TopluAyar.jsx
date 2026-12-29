@@ -81,7 +81,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
         { deger: 'uygula', ad: 'Ayarları uygula', alt: 'Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat' },
         { deger: 'yer-imleri', ad: 'Yer imleri', alt: 'Okulun yer imi listesi' },
         ...(kd ? [{ deger: 'masaustu', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '; tahta yeniden başlayınca yerleşir' }] : []),
-        { deger: 'paket', ad: 'Betik sürümü gönder', alt: 'tahta-kurulum.sh' },
+        { deger: 'paket', ad: 'Betik dosyası gönder', alt: 'tahta-kurulum.sh' },
         { deger: 'sistem', ad: 'Sistemi güncelle', alt: 'Pardus/ETAP güncellemeleri; gerekirse tahta kilitliyken yeniden başlar' }] })
     if (!tur) return
     let veri = null, surum = null, buf = null, manifesto = null, ne
@@ -114,12 +114,12 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       ne = 'Betik v' + surum
     }
     const adaylar = hedef.filter((t) => denemeAdayi(tur, durumRef.current[t.id], surum))
-    if (!adaylar.length) return say(tur === 'masaustu' ? 'Deneme için bağlı, kilidi v1.0.56 ve betiği v2.13.0 ya da sonrası bir tahta gerekli. Önce tahtaları güncelleyin.' : tur === 'sistem' ? 'Deneme için bağlı, kilidi v1.0.29 ya da sonrası ve betiği v2.4.0 ya da sonrası bir tahta gerekli.' : tur === 'paket' ? 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği v' + surum + ' öncesi (ya da betiksiz) bir tahta gerekli.' : 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği kurulu bir tahta gerekli.')
+    if (!adaylar.length) return say(tur === 'masaustu' ? 'Deneme için bağlı ve güncel bir tahta gerekli. Önce tahtaları güncelleyin.' : tur === 'sistem' ? 'Deneme için bağlı ve güncel bir tahta gerekli. Önce tahtaları güncelleyin.' : tur === 'paket' ? 'Deneme için bağlı ve betiği ' + surum + ' öncesi bir tahta gerekli.' : 'Deneme için bağlı ve güncel bir tahta gerekli.')
     const onceki = localStorage.getItem(DENEME_ANAHTAR + okul)
     const deneme = await dlg.sec({ baslik: 'Önce hangi tahtada denensin?', tamam: 'Denemeye gönder', etiket: 'Deneme tahtası',
       metin: ne + ' yalnız bu tahtaya gider; tahta açıksa kilitlenince. Sorunsuz biterse öteki ' + (hedef.length - 1) + ' tahtaya gönderebilirsiniz.',
       deger: adaylar.some((t) => t.id === onceki) ? onceki : adaylar[0].id,
-      secenekler: adaylar.map((t) => { const d = durumRef.current[t.id]; return { deger: t.id, ad: t.ad, alt: (d.kilitli ? 'Kilitli, hemen' : 'Açık, kilitlenince') + ' · ' + (d.betik && d.betik.surum ? 'betik v' + d.betik.surum : 'betik yok') } }) })
+      secenekler: adaylar.map((t) => { const d = durumRef.current[t.id]; return { deger: t.id, ad: t.ad, alt: (d.kilitli ? 'Kilitli, hemen' : 'Açık, kilitlenince') + ' · ' + (d.betik && d.betik.surum ? 'sürüm ' + d.surum : 'Tahta Ayar yok') } }) })
     if (deneme === null) return
     try { localStorage.setItem(DENEME_ANAHTAR + okul, deneme) } catch (e) {}
     if (ref.current) return say('Önceki tahta ayarları işi sürüyor.')
@@ -175,7 +175,7 @@ export function YayilimKart({ y, okul, tumu, durumlar }) {
         {is.asama === 'hepsi' && simdi && simdi !== is.deneme && <small>{ad(simdi)} · {HAL_AD[hal(simdi)]}{yuzde(simdi)}</small>}
         {is.asama === 'durdu' && <p className="kp-uyari kirmizi" role="alert"><b>Durdu.</b> {ad(is.hata.id)}: {is.hata.yazi}. {o.gonderilmedi ? o.gonderilmedi + ' tahtaya gönderilmedi.' : ''}</p>}
         {is.asama !== 'durdu' && !!bekleyenler.length && is.asama === 'hepsi' && <small className="kp-soluk kp-blok">Bekleyen: {bekleyenler.join(', ')} (açık olan kilitlenince, bağlı olmayan bağlanınca)</small>}
-        {!!atlananlar.length && is.asama !== 'deneme' && is.asama !== 'hazir' && <small className="kp-soluk kp-blok">Atlanan: {atlananlar.join(', ')} ({is.tur === 'masaustu' ? 'sürümü eski, önce güncelleyin' : 'kilit v1.0.24 öncesi ya da betik yok'})</small>}
+        {!!atlananlar.length && is.asama !== 'deneme' && is.asama !== 'hazir' && <small className="kp-soluk kp-blok">Atlanan: {atlananlar.join(', ')} ({is.tur === 'masaustu' ? 'sürümü eski, önce güncelleyin' : 'sürümü eski ya da Tahta Ayar yok'})</small>}
         {o.bitti && <small className="kp-blok">Bitti{o.hata ? ', ' + o.hata + ' tahtada olmadı' : ''}.</small>}
         <div className="kp-eylemler">
           {is.asama === 'hazir' && !!kalan && <button type="button" className="kp-btn kp-btn-birincil" onClick={() => y.hepsine(kalan)}>Hepsine gönder ({kalan})</button>}

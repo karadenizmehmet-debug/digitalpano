@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { basename, join } from 'node:path'
 import { betikDosyaSurum, betikDosyasiAyikla } from '../src/tahta/betikOkul.js'
 import { guncellemeDosyasi } from '../src/tahta/toplu.js'
+import { PAKETLER } from '../src/tahta/paketler.js'
 import { paketAdi, surumListesiCoz } from '../src/tahta/surumler.js'
 
 const [yol, not] = process.argv.slice(2)
@@ -21,4 +22,7 @@ const hepsi = surumListesiCoz({ surumler: [{ surum: gd.surum, betik, tarih, boyu
 copyFileSync(yol, join(dizin, paketAdi(gd.surum)))
 for (const s of hepsi.slice(3)) rmSync(join(dizin, paketAdi(s.surum)), { force: true })
 writeFileSync(liste, JSON.stringify({ surumler: hepsi.slice(0, 3) }, null, 2) + '\n')
+// Panel tahtada tek numara gösterir: betik sürümünden uygulama sürümüne
+const tablo = join(import.meta.dirname, '../src/tahta/paketler.js'), P = { ...PAKETLER, [betik]: gd.surum }, satir = Object.entries(P).map(([b, s]) => "  '" + b + "': '" + s + "',")
+writeFileSync(tablo, readFileSync(tablo, 'utf8').split('export const')[0] + 'export const PAKETLER = {\n' + satir.join('\n') + '\n}\n')
 console.log('Liste: ' + hepsi.slice(0, 3).map((s) => 'v' + s.surum + ' (betik v' + s.betik + ')').join(', '))
