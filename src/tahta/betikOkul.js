@@ -82,7 +82,7 @@ export const gidecekAdlar = (ayar, okul, betikler, kilitAdlari = {}) => betikler
   .filter((x) => adDestekli(x.betik) && tahtaKimligi(x.tahta))
   .map((x) => {
     const giden = ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)], bilir = surumKarsilastirBasit(x.betik, DUZEN_MOD_BETIK) >= 0
-    const mod = ayar && DUZEN_MODLARI.includes(ayar.duzenModu) ? ayar.duzenModu : 'kilitli', ozel = bilir && mod !== 'kilitli'   // kilitli: tahtanın varsayılanı
+    const secili = ayar && ayar.duzenModlari && ayar.duzenModlari[okul], mod = DUZEN_MODLARI.includes(secili) ? secili : 'kilitli', ozel = bilir && mod !== 'kilitli'   // kilitli: tahtanın varsayılanı
     // Adı verilmemiş tahtaya da ayar gitmeli: o zaman tahtanın kendi adı kullanılır.
     const ad = betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) || (ozel || (bilir && String(giden || '').includes(MOD_IZ)) ? x.ad : '')
     const iz = ad + (ozel ? MOD_IZ + mod : '')

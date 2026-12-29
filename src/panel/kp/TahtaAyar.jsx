@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
-import { duzenAktifMi, duzenBetikDestekli, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
 import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -89,7 +89,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     if (await kom('ayar-yer-imleri', { liste: l })) { setYerAcik(null); say(t.ad + ': yer imleri ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr')) }
   }
   // Masaüstü düzeni (v2.48): Tahta Ayar'da kaydedilen simge yerleri buradan alınır, başka tahtalara gönderilir.
-  const kd = kayitliDuzen(ayar)
+  const kd = kayitliDuzen(ayar, t.okul)
   const duzenAl = async () => {
     if (!duzenBetikDestekli(d.betik && d.betik.surum)) return say(t.ad + ': betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.')
     const v = await kom('ayar-durum')
@@ -97,10 +97,10 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     const duzen = duzenTemiz(v.masaustu)
     if (!duzen) return say(t.ad + ': kayıtlı düzen yok. Tahtada Tahta Ayar > Masaüstü > Bu düzeni kaydet\'e basın.')
     if (!(await dlg.onay({ baslik: t.ad + ' tahtasının düzeni alınsın mı?', tamam: 'Al', metin: simgeSayisi(duzen) + ' simgenin adı ve yeri panele kaydedilir' + (kd ? ', şimdiki kayıt (' + duzenYazi(kd) + ') değişir' : '') + '. Dosya alınmaz.' }))) return
-    try { await tahtaAyarIslem((a) => ({ ...a, masaustuDuzeni: { duzen, tahta: t.ad, zaman: Date.now() } })); say('✓ ' + t.ad + ' düzeni alındı. Şimdi öteki tahtalara gönderebilirsiniz.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
+    try { await tahtaAyarIslem((a) => duzenKaydet(a, t.okul, { duzen, tahta: t.ad, zaman: Date.now() })); say('✓ ' + t.ad + ' düzeni alındı. Şimdi öteki tahtalara gönderebilirsiniz.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   const duzenGonder = async () => {
-    if (!duzenAktifMi(ayar)) return say('Masaüstü düzeni pasif. Ayarlar > Masaüstü düzeni\'nden Kilitli ya da Taşınabilir yapın.')
+    if (!duzenAktifMi(ayar, t.okul)) return say('Masaüstü düzeni pasif. Ayarlar > Masaüstü düzeni\'nden Kilitli ya da Taşınabilir yapın.')
     const engel = duzenEngel(d.surum, d.betik && d.betik.surum)
     if (engel) return say(t.ad + ': ' + engel)
     if (!(await dlg.onay({ baslik: 'Masaüstü düzeni ' + t.ad + ' tahtasına gönderilsin mi?', tamam: 'Gönder',
@@ -126,7 +126,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
         <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
         <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
         <Satir ikon="indir" ad="Masaüstü düzenini al" alt="Bu tahtada sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
-        {kd && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenAktifMi(ayar) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
+        {kd && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
         <Satir ikon="goz" ad="Durum" alt="Betik sürümü, mod, son uygulama, bekleyen iş" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
         <Satir ikon="yukle" renk="yesil" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri (kilit v1.0.29, betik v2.4.0)" f={sistem} ok="sag" />

@@ -27,23 +27,28 @@ export function duzenEngel(kilitSurum, betikSurum) {
   if (!duzenBetikDestekli(betikSurum)) return 'Betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.'
   return null
 }
-// Paneldeki kayıt: ayar.masaustuDuzeni = { duzen, tahta: ad, zaman }. Bütün okullar aynı kaydı kullanır. Bozuksa null.
-export function kayitliDuzen(ayar) {
-  const k = ayar && ayar.masaustuDuzeni, duzen = k && duzenTemiz(k.duzen)
+// Paneldeki kayıt { duzen, tahta: ad, zaman }: okulunki ayar.masaustuDuzenleri[okul] (v2.52), yoksa ortak ayar.masaustuDuzeni.
+export function kayitliDuzen(ayar, okul) {
+  const o = ayar && ayar.masaustuDuzenleri && ayar.masaustuDuzenleri[okul], k = o && duzenTemiz(o.duzen) ? o : ayar && ayar.masaustuDuzeni, duzen = k && duzenTemiz(k.duzen)
   return duzen ? { duzen, tahta: String(k.tahta || '').slice(0, 60), zaman: Number.isFinite(k.zaman) ? k.zaman : null } : null
 }
 // Yeni eklenen ya da yeniden kurulan kilitli tahta (v2.49): ayar.duzenBekler[kimlik] işaretlenir, tahta uygun sürümle bağlanınca
 // panel düzeni bir kez gönderir ve işareti kaldırır.
-// Genel ayar (v2.52): ayar.duzenModu kilitli (varsayılan) | sabit | pasif. Pasifken hiçbir tahtaya düzen gitmez, tahtalar da geri yüklemez. Kayıt silinmez.
+// Okulun ayarı (v2.52): ayar.duzenModlari[okul] kilitli (varsayılan) | sabit | pasif. Pasifken hiçbir tahtaya düzen gitmez, tahtalar da geri yüklemez. Kayıt silinmez.
 export const DUZEN_MOD_AD = { kilitli: 'Kilitli', sabit: 'Taşınabilir', pasif: 'Pasif' }
-export const duzenModuOku = (ayar) => (ayar && DUZEN_MODLARI.includes(ayar.duzenModu) ? ayar.duzenModu : 'kilitli')
-export const duzenAktifMi = (ayar) => duzenModuOku(ayar) !== 'pasif'
-export const gonderilirDuzen = (ayar) => (duzenAktifMi(ayar) ? kayitliDuzen(ayar) : null)
+export const duzenModuOku = (ayar, okul) => { const m = ayar && ayar.duzenModlari && ayar.duzenModlari[okul]; return DUZEN_MODLARI.includes(m) ? m : 'kilitli' }
+export const duzenAktifMi = (ayar, okul) => duzenModuOku(ayar, okul) !== 'pasif'
+export const gonderilirDuzen = (ayar, okul) => (duzenAktifMi(ayar, okul) ? kayitliDuzen(ayar, okul) : null)
 export const duzenBekletici = (a, id) => ({ ...a, duzenBekler: { ...(a.duzenBekler || {}), [id]: true } })
 export const duzenBekletme = (a, id) => { const y = { ...(a.duzenBekler || {}) }; delete y[id]; return { ...a, duzenBekler: y } }
-export function gidecekDuzen(a, id, durum) {
-  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? gonderilirDuzen(a) : null
+export function gidecekDuzen(a, id, okul, durum) {
+  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? gonderilirDuzen(a, okul) : null
   return k && !duzenEngel(durum.surum, durum.betik && durum.betik.surum) ? k.duzen : null
+}
+// Alınan düzen okulun olur. Ortak kayıt (kendi düzeni olmayan okullar için) yoksa ya da bu okuldan gelmişse o da yenilenir.
+export function duzenKaydet(a, okul, kayit) {
+  const s = a.masaustuDuzeni, ortak = !s || !duzenTemiz(s.duzen) || s.okul === okul || (!s.okul && s.tahta === kayit.tahta)
+  return { ...a, masaustuDuzenleri: { ...(a.masaustuDuzenleri || {}), [okul]: kayit }, ...(ortak ? { masaustuDuzeni: { ...kayit, okul } } : {}) }
 }
 export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).length
 export const duzenYazi = (k) => (k ? k.tahta + ' tahtasından, ' + simgeSayisi(k.duzen) + ' simge' : 'Henüz düzen alınmadı')

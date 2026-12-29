@@ -41,7 +41,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     if (esitleniyor.current || !b.current) return
     const { ayar: a, kasa: k, t } = son.current   // bağlantı kurulduktan sonra ad değişmiş olabilir
     const okulAdi = (schools.find((x) => x.id === t.okul) || { ad: '' }).ad
-    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi), ders: (a.ders || {})[t.okul], duzenModu: duzenModuOku(a) }, t)
+    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi), ders: (a.ders || {})[t.okul], duzenModu: duzenModuOku(a, t.okul) }, t)
     if (!l.length) return
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
@@ -51,7 +51,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
   // Yeni eklenen tahtaya kayıtlı masaüstü düzeni (v2.49). Tahtada kaydedilmiş düzen varsa dokunulmaz. Olmazsa panel yeniden açılınca denenir.
   const duzenDenendi = useRef(false)
   const duzenIsle = async (durum) => {
-    const { ayar: a, t } = son.current, duzen = gidecekDuzen(a, t.id, durum)
+    const { ayar: a, t } = son.current, duzen = gidecekDuzen(a, t.id, t.okul, durum)
     if (!duzen || duzenDenendi.current || !b.current) return
     duzenDenendi.current = true
     try {
@@ -437,17 +437,19 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     })()
   }, [kasa, ayar, okul, betikler, liste, adTur])
   // Kayıtlı masaüstü düzeni okulların belgesine yazılır (v2.49): yeni kurulan kilitsiz tahta katılırken oradan alır.
-  // Yalnız düzen ya da okul listesi değişince bir kez yazılır.
+  // Yalnız okulun düzeni ya da ayarı değişince bir kez yazılır.
   const belgeSurer = useRef(false)
   useEffect(() => {
-    const kd = kasa && ayar && kayitliDuzen(ayar), idler = schools.map((x) => x.id).filter((x) => /^[a-z0-9-]{1,45}$/.test(x)).sort()
-    const mod = duzenModuOku(ayar), im = kd && kd.zaman + ':' + idler.join() + ':' + mod
-    if (!kd || !idler.length || ayar.duzenBelge === im || belgeSurer.current) return
+    if (!kasa || !ayar || belgeSurer.current) return
+    const giden = ayar.duzenBelgeleri || {}
+    const l = schools.map((x) => x.id).filter((o) => /^[a-z0-9-]{1,45}$/.test(o)).map((o) => ({ o, kd: kayitliDuzen(ayar, o), mod: duzenModuOku(ayar, o) }))
+      .filter((x) => x.kd).map((x) => ({ ...x, iz: x.kd.zaman + ':' + x.mod })).filter((x) => giden[x.o] !== x.iz)
+    if (!l.length) return
     belgeSurer.current = true
     ;(async () => {
       try {
-        for (const o of idler) await betikPaketYaz(duzenKimligi(o), betikDuzenPaketi({ okul: o, duzen: kd.duzen, mod }, kasa.gizli))
-        await tahtaAyarIslem((a) => ({ ...a, duzenBelge: im }))
+        for (const x of l) await betikPaketYaz(duzenKimligi(x.o), betikDuzenPaketi({ okul: x.o, duzen: x.kd.duzen, mod: x.mod }, kasa.gizli))
+        await tahtaAyarIslem((a) => ({ ...a, duzenBelgeleri: { ...(a.duzenBelgeleri || {}), ...Object.fromEntries(l.map((x) => [x.o, x.iz])) } }))
         belgeSurer.current = false
       } catch (e) { say('Masaüstü düzeni okullara yazılamadı: ' + (e.code || e.message)) }   // sayfa yenilenene dek yeniden denenmez
     })()
@@ -781,7 +783,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       buOkul.length && { ad: 'Kilitli tahtalara ayar', alt: 'Önce bir tahtada denenir, sonra hepsine gider', ikon: 'ayar', renk: 'camgobegi', kapali: !topluYenilenir(toplu) || yaySurer, f: () => yay.baslat(buOkul) },
       { ad: 'Kilitsiz tahtalara ayar', ikon: 'ayar', renk: 'camgobegi', kapali: bg.surer, f: () => bg.gonder(null) },
       { ad: 'Kilitsiz tahtalara yer imleri', alt: ((ayar.yerImleri && ayar.yerImleri[okul]) || []).length + ' site kayıtlı', ikon: 'liste', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['imler'], sormadan: true }) },
-      gonderilirDuzen(ayar) && { ad: 'Kilitsiz tahtalara masaüstü düzeni', alt: duzenYazi(kayitliDuzen(ayar)), ikon: 'yukle', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['duzen'] }) }]],
+      gonderilirDuzen(ayar, okul) && { ad: 'Kilitsiz tahtalara masaüstü düzeni', alt: duzenYazi(kayitliDuzen(ayar, okul)), ikon: 'yukle', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['duzen'] }) }]],
     ['Sürüm ve kurulum', [
       { ad: 'Hepsini güncelle', alt: surumSec.iniyor ? 'İndiriliyor…' : 'Sürüm listeden seçilir', ikon: 'yukle', renk: 'yesil', kapali: guncelKapali, f: () => topluSec(buOkul) },
       surumler.length && { ad: 'USB kurulum paketini indir', alt: 'Kilit v' + surumler[0].surum + ', betik v' + surumler[0].betik + ". ZIP içindekileri belleğe kopyala, tahtada Kilit-Pano simgesine çift tıkla. GitHub'a giriş yapmış olmalısın, yoksa 404 çıkar.", ikon: 'indir', renk: 'camgobegi', href: usbPaketAdresi(surumler[0].surum) }]]]
@@ -875,7 +877,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay duzen={gonderilirDuzen(ayar) && duzenYazi(kayitliDuzen(ayar))} guc={betikGuc} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay duzen={gonderilirDuzen(ayar, okul) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}

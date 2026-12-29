@@ -74,7 +74,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
     if (ref.current) return say(ref.current.okul === okul ? 'Önceki tahta ayarları işi sürüyor.' : 'Başka okulda tahta ayarları işi sürüyor. O bitince ya da kapatılınca başlatın.')
     if (!topluYenilenir(topluRef.current[okul])) return say('Kilit güncellemesi gönderilirken başlatılamaz.')
     if (!hedef.length) return
-    const kd = gonderilirDuzen(ayar)
+    const kd = gonderilirDuzen(ayar, okul)
     const tur = await dlg.sec({ baslik: 'Tahta ayarları: ' + hedef.length + ' tahta', tamam: 'Devam', etiket: 'Ne gönderilsin?',
       metin: 'Önce seçeceğiniz tek deneme tahtasına gider. Orada sorunsuz biterse öteki tahtalara gönderebilirsiniz. Hata olursa yayılım durur.',
       secenekler: [

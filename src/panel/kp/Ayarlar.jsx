@@ -23,21 +23,21 @@ function KilitEkrani({ ayar, say }) {
     </Katman>)
 }
 
-// Masaüstü düzeni (v2.52): bütün okullar için tek ayar. Kilitli tahta panel açıkken bağlanınca, kilitsiz tahta zille ya da açılışta öğrenir.
+// Masaüstü düzeni (v2.52): seçili okulun ayarı. Kilitli tahta panel açıkken bağlanınca, kilitsiz tahta zille ya da açılışta öğrenir.
 const DUZEN_ACIKLAMA = {
   kilitli: 'Simgeler sürüklenemez. Silinen kısayol tahta açılınca geri gelir.',
   sabit: 'Simgeler taşınabilir, tahta açılınca kayıtlı yerine döner.',
-  pasif: 'Hiçbir tahtanın düzenine dokunulmaz. Kayıtlı düzen silinmez.'
+  pasif: 'Bu okulda hiçbir tahtanın düzenine dokunulmaz. Kayıtlı düzen silinmez.'
 }
-function MasaustuDuzeni({ ayar, say }) {
-  const mod = duzenModuOku(ayar), kd = kayitliDuzen(ayar)
-  const sec = (m) => m !== mod && tahtaAyarIslem((a) => ({ ...a, duzenModu: m }))
-    .then(() => say('Masaüstü düzeni: ' + DUZEN_MOD_AD[m] + '. Tahtalar yeniden başlayınca geçerli olur.'), (e) => say('Olmadı: ' + (e.code || e.message)))
+function MasaustuDuzeni({ ayar, okul, okulAdi, say }) {
+  const mod = duzenModuOku(ayar, okul), kd = kayitliDuzen(ayar, okul), kendi = !!kd && !!(ayar.masaustuDuzenleri || {})[okul]
+  const sec = (m) => m !== mod && tahtaAyarIslem((a) => ({ ...a, duzenModlari: { ...(a.duzenModlari || {}), [okul]: m } }))
+    .then(() => say(okulAdi + ', masaüstü düzeni: ' + DUZEN_MOD_AD[m] + '. Tahtalar yeniden başlayınca geçerli olur.'), (e) => say('Olmadı: ' + (e.code || e.message)))
   return (
     <Katman sinif="dolgu" ikon="tahta" renk="mor" baslik="Masaüstü düzeni" alt={DUZEN_MOD_AD[mod] + (kd ? ', ' + duzenYazi(kd) : ', henüz düzen alınmadı')}>
       <div className="kp-seg" role="group" aria-label="Masaüstü düzeni">{Object.keys(DUZEN_MOD_AD).map((m) => <button type="button" key={m} aria-pressed={mod === m} onClick={() => sec(m)}>{DUZEN_MOD_AD[m]}</button>)}</div>
       <p style={{ margin: '12px 0 0' }}>{DUZEN_ACIKLAMA[mod]}</p>
-      <p className="kp-ipucu" style={{ marginTop: 8 }}>Bütün okullar için geçerlidir, yeni kurulan tahta da bu ayarla başlar. Yalnız düzeni olan tahtada çalışır. Kilit v1.0.60, betik v2.16.0 gerekir; eski tahtada simgeler taşınabilir ve açılışta geri döner.</p>
+      <p className="kp-ipucu" style={{ marginTop: 8 }}>Yalnız {okulAdi} için geçerlidir, yeni kurulan tahta da bu ayarla başlar.{kd && !kendi ? ' Bu okuldan henüz düzen alınmadı, ortak düzen kullanılıyor.' : ''} Yalnız düzeni olan tahtada çalışır. Kilit v1.0.60, betik v2.16.0 gerekir; eski tahtada simgeler taşınabilir ve açılışta geri döner.</p>
     </Katman>)
 }
 
@@ -132,7 +132,7 @@ export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSuruml
       <h2 className="kp-bolum-bas">Tahtalar</h2>
       <Sureler ayar={ayar} say={say} />
       <KilitEkrani ayar={ayar} say={say} />
-      <MasaustuDuzeni ayar={ayar} say={say} />
+      <MasaustuDuzeni ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} say={say} />
       <DersSaatleri ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} surumler={dersSurumleri} say={say} />
       <h2 className="kp-bolum-bas">Güvenlik</h2>
         <YoneticiSifre ayar={ayar} say={say} />
