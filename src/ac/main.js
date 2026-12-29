@@ -9,7 +9,7 @@ import { dosyaAdresCoz } from '../tahta/dosya.js'
 import { dosyaBaslat, dosyaSuruyor, dosyaBekliyor, yarimAdlar, ROLE_KOK } from './dosya.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.16'
+const SURUM = 'v2.16.1'
 const ROLE = ROLE_KOK + 'tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -130,7 +130,8 @@ function acikEkle(a, ad, sn, sinif, dosya) {
 }
 function acikSil(x) { acikListe = acikListe.filter((y) => y !== x); acikKaydet(); if (ekran === 'ana-ekran') acikCiz() }
 
-// Dönen: 'acik' | 'kilitli' | 'red' (bu açılış artık geçerli değil) | 'yok' (tahtaya ulaşılamadı)
+// Tahta bu telefonun açılışından sonra kilitlenip başka yoldan (panel, USB, başka öğretmen) yeniden açılmışsa 'baska':
+// gerçek kalan süre gösterilir, düğmeler gizlenir (v2.16.1). Dönen: 'acik' | 'baska' | 'kilitli' | 'red' (bu açılış artık geçerli değil) | 'yok' (tahtaya ulaşılamadı)
 // Aynı tahtanın işlemleri sırayla gider: sonraki önce varırsa tahta öncekini eski sanıp reddeder.
 const islemSirasi = new Map()   // tahta kimliği → son işlemin sözü
 function acikIslem(x, islem, ek) {
@@ -145,10 +146,13 @@ async function acikYolla(x, islem, ek) {
   const r = await tahtayaGonder(x, { t: 'ogretmen-islem', ac: islemIstegiYap(o.sertifika, x.t, x.n, Object.assign({ islem: islem, sira: x.sira }, ek), o.imzaGizli || kimlik.imza.gizli) })
   if (!r) return 'yok'
   if (r.kilitli) { acikSil(x); return 'kilitli' }
-  if (r.sonuc !== 'tamam') { acikSil(x); return 'red' }
-  x.bitis = bitisYap(r.kalanSn); x.dosya = r.dosya === true; acikKaydet(); return 'acik'
+  if (r.sonuc !== 'tamam' && (r.kilitli !== false || r.kalanSn === undefined)) { acikSil(x); return 'red' }
+  const once = !!x.baska
+  x.baska = r.sonuc !== 'tamam'; x.bitis = bitisYap(r.kalanSn); x.dosya = r.dosya === true; acikKaydet()
+  if (once !== x.baska) { if (ekran === 'ana-ekran') acikCiz(); if (acmaAcik === x) acmaCiz() }
+  return x.baska ? 'baska' : 'acik'
 }
-const ISLEM_NOT = { red: 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).', yok: 'Tahtaya ulaşılamadı, tekrar deneyin.' }
+const ISLEM_NOT = { baska: 'Tahta başka yoldan yeniden açılmış. Buradan yönetmek için QR\'ı yeniden okutun.', red: 'Tahta bu işlemi kabul etmedi (kilit başka yoldan değişmiş olabilir).', yok: 'Tahtaya ulaşılamadı, tekrar deneyin.' }
 
 function acikCiz() {
   const kutu = $('acik-tahtalar'); kutu.textContent = ''
@@ -166,9 +170,9 @@ function acikCiz() {
     uzat.onclick = () => bas('uzat', { dk: 10 }); kilitle.onclick = () => bas('kilitle')
     sure.dataset.t = x.t
     kalan.append(sure); if (x.bitis !== null) kalan.append(el('small', '', 'kaldı'))
-    ikili.append(uzat, kilitle); kart.append(el('b', '', ad + ' açık'), kalan, ikili)
+    ikili.append(uzat, kilitle); kart.append(el('b', '', ad + ' açık'), kalan, x.baska ? el('p', 'ipucu', 'Başka yoldan açıldı, buradan yönetilemez') : ikili)
     // Dosya yalnız bunu tanıyan tahtada (kilit 1.0.53+, tahta kendisi bildirir) görünür.
-    if (x.dosya) { const ds = el('button', 'ikinci', 'Dosya gönder / al'); ds.type = 'button'; ds.setAttribute('aria-label', ad + ' tahtasıyla dosya gönder ya da al'); ds.onclick = () => dosyaAc(x, ad); kart.append(ds) }
+    if (x.dosya && !x.baska) { const ds = el('button', 'ikinci', 'Dosya gönder / al'); ds.type = 'button'; ds.setAttribute('aria-label', ad + ' tahtasıyla dosya gönder ya da al'); ds.onclick = () => dosyaAc(x, ad); kart.append(ds) }
     kutu.append(kart)
   })
 }
@@ -180,6 +184,17 @@ function dosyaAc(a, ad) {
   dosyaBaslat({ a, o, gizli: o.imzaGizli || kimlik.imza.gizli, ad, gonder: (m) => tahtayaGonder(a, m) })
 }
 // Tahta bu arada başka yoldan kilitlenmiş ya da süresi panelden değişmiş olabilir: sessizce sorulur.
+// Panel ya da tahta kilitleyip yeniden açarsa telefona haber gelmez: sayfa öndeyken 15 sn'de bir sorulur (Firestore yok).
+async function acmaSor() {
+  const x = acmaAcik
+  if (!x || islemSirasi.has(x.t)) return
+  const s = await acikIslem(x, 'durum')
+  if (acmaAcik === x && (s === 'kilitli' || s === 'red')) acmaKilitlendi()
+}
+setInterval(() => {
+  if (!navigator.onLine || document.visibilityState !== 'visible') return
+  if (ekran === 'ana-ekran') acikSor(); else if (ekran === 'acma') acmaSor()
+}, 15000)
 function acikSor() { acikListe.slice().forEach((x) => { if (!islemSirasi.has(x.t)) acikIslem(x, 'durum') }) }
 setInterval(() => {
   const simdi = Date.now()
@@ -190,6 +205,12 @@ setInterval(() => {
 
 // Açılış: süre seçilir, büyük Aç düğmesi. Açıldıktan sonra kalan süre, +10 dk ve Kilitle (imzalı, bu açılışa bağlı).
 let acmaAcik = null, acmaNo = 0
+function acmaCiz() {
+  const x = acmaAcik
+  $('durum').textContent = x.baska ? sinifAdi(x) + ' başka yoldan açıldı' : '✓ ' + sinifAdi(x) + ' açıldı'; $('durum').className = 'buyuk' + (x.baska ? '' : ' tamam')
+  $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
+  $('ekle-btn').parentElement.hidden = x.baska === true; $('dosya-btn').hidden = !x.dosya || x.baska === true
+}
 function acmaKilitlendi() { acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = '🔒 Tahta kilitlendi'; $('durum').className = 'buyuk' }
 async function ac(o, a) {
   goster('acma'); $('kim').textContent = o.ad
@@ -201,11 +222,10 @@ async function ac(o, a) {
   acmaAcik = null; $('kontrol').hidden = true; $('durum').textContent = ''; $('durum').className = 'buyuk'; $('sifirla').hidden = true; $('ac-btn').disabled = false
   const acildi = (x) => {
     acmaAcik = x; $('sec').hidden = true; $('kod-kutu').hidden = true
-    $('durum').textContent = '✓ ' + sinifAdi(x) + ' açıldı'; $('durum').className = 'buyuk tamam'
-    $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
-    $('dosya-btn').hidden = !x.dosya; $('dosya-btn').onclick = () => dosyaAc(x, sinifAdi(x))
+    acmaCiz()
+    $('dosya-btn').onclick = () => dosyaAc(x, sinifAdi(x))
     // Kilitlenince yarım kalan dosya: hâlâ bu sayfadaysa kendiliğinden sürer, değilse yeniden seçilmesi istenir.
-    if (x.dosya && dosyaBekliyor(x.t)) dosyaAc(x, sinifAdi(x))
+    if (x.dosya && !x.baska && dosyaBekliyor(x.t)) dosyaAc(x, sinifAdi(x))
     else if (x.dosya && yarimAdlar(x.t).length) not('Yarım kalan dosya var. Sürdürmek için Dosya gönder / al\'a basın.')
   }
   const islem = async (ad, ek, btn) => {
@@ -224,7 +244,7 @@ async function ac(o, a) {
   $('kilitle-btn').onclick = () => islem('kilitle', {}, $('kilitle-btn'))
   // Sayfa yenilendiyse bu QR ile açılmış tahtanın denetimi sürer (QR ikinci kez kullanılamaz).
   const suren = acikListe.find((x) => x.t === a.t && x.n === a.n)
-  if (suren) { acildi(suren); return }
+  if (suren) { acildi(suren); acmaSor(); return }
   // v2.16: kod tahtaya elle yazıldıysa telefon bunu sorarak öğrenir (kilit 1.0.54+; eski tahta hep 'yanlis' der).
   // Tahta yalnız kodu yazan öğretmenin imzalı sorusuna 'tamam' der. En çok 5 dk, yalnız bu ekran öndeyken.
   const yokla = async () => {
@@ -524,4 +544,4 @@ async function surumKontrol() {
   } catch (e) {}
 }
 surumKontrol()
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { surumKontrol(); if (ekran === 'ana-ekran') acikSor() } })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { surumKontrol(); if (ekran === 'ana-ekran') acikSor(); else if (ekran === 'acma') acmaSor() } })
