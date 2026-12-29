@@ -11,7 +11,7 @@
 //    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, kayitliDuzen } from '../../tahta/betik.js'
+import { ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
 import { AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
 import { DUZEN_BETIK } from '../../tahta/protokol.js'
 import { useDiyalog, tarih } from './ortak.jsx'
@@ -59,7 +59,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       }
       const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
       ekler.unshift({ deger: 'imler', ad: 'Yer imleri (sık kullanılanlar)', alt: (imler ? imler.length + ' site' + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') : 'Liste boş') + '. Gönder\'e basınca liste açılır: site ekleyip çıkarabilirsiniz.' })
-      const kd = kayitliDuzen(ayar)
+      const kd = gonderilirDuzen(ayar)
       if (kd) ekler.push({ deger: 'duzen', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '. Tahta yeniden başlayınca yerleşir (betik v' + DUZEN_BETIK + '+).' })
       const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
       const metin = hedef

@@ -3,8 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { duzenTemiz } from '../src/tahta/protokol.js'
-import { duzenBekletici, duzenBekletme, duzenEngel, duzenYazi, gidecekDuzen, kayitliDuzen } from '../src/tahta/betik.js'
-import { betikDuzenPaketi, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
+import { duzenBekletici, duzenBekletme, duzenEngel, duzenModuOku, duzenYazi, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../src/tahta/betik.js'
+import { betikAdPaketi, betikDuzenPaketi, gidecekAdlar, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
+import { esitlemeler } from '../src/tahta/onay.js'
 import { denemeAdayi, yayilimHal, yeniYayilim } from '../src/tahta/yayilim.js'
 
 const duzen = { v: 1, ekran: '1920x1080', simgeler: [{ ad: 'e-tahta.desktop', yer: '89,717' }, { ad: 'Öğretmen Dosyaları', yer: '91,317' }], sabit: { home: '91,17' }, gorunur: { home: true, network: false } }
@@ -46,6 +47,33 @@ test('yeni tahta: yalnız işaretli ve uygun sürümlü tahtaya bir kez gider', 
 
 test('okul düzeni belgesi: okula imzalı', () => {
   const a = anahtarUret(), g = dogrula(JSON.parse(betikDuzenPaketi({ okul: 'o', duzen, zaman: 5 }, a.gizli).zarf), a.acik)
-  assert.deepEqual(g, { t: 'betik-duzen', okul: 'o', duzen, zaman: 5 }); assert.equal(duzenKimligi('o'), 'o--masaustu')
+  assert.deepEqual(g, { t: 'betik-duzen', okul: 'o', duzen, zaman: 5, mod: 'kilitli' }); assert.equal(duzenKimligi('o'), 'o--masaustu')
   assert.throws(() => betikDuzenPaketi({ okul: 'o', duzen: null }, a.gizli))
+})
+
+test('pasif (v2.52): hiçbir yoldan düzen gitmez, kayıt durur', () => {
+  const a = duzenBekletici({ duzenModu: 'pasif', masaustuDuzeni: { duzen, tahta: 'Bt', zaman: 1 } }, 'x')
+  assert.equal(gonderilirDuzen(a), null); assert.ok(kayitliDuzen(a)); assert.equal(gidecekDuzen(a, 'x', { surum: '1.0.60', betik: { surum: '2.16.0' } }), null)
+  assert.ok(gonderilirDuzen({ ...a, duzenModu: 'sabit' })); assert.equal(duzenModuOku({}), 'kilitli'); assert.equal(duzenModuOku({ duzenModu: 'x' }), 'kilitli')
+  const k = anahtarUret(), g = dogrula(JSON.parse(betikDuzenPaketi({ okul: 'o', duzen, mod: 'pasif', zaman: 5 }, k.gizli).zarf), k.acik)
+  assert.deepEqual(g, { t: 'betik-duzen', okul: 'o', duzen: null, zaman: 5, mod: 'pasif' })
+})
+
+test('kilitli tahta: farklıysa ve tahta bildiriyorsa eşitlenir', () => {
+  assert.deepEqual(esitlemeler({ betik: { duzenModu: 'kilitli' } }, { duzenModu: 'pasif' }, {}), [['ayar-masaustu', { mod: 'pasif' }]])
+  for (const d of [{ betik: { duzenModu: 'pasif' } }, { betik: {} }, { betik: null }, {}]) assert.deepEqual(esitlemeler(d, { duzenModu: 'pasif' }, {}), [])
+})
+
+test('kilitsiz tahta: ayar değişince ad belgesiyle birer kez gider, adsız tahtaya da', () => {
+  const b = [{ tahta: 't-1', betik: '2.16.0', ad: 'pc1' }, { tahta: 't-2', betik: '2.14.0', ad: 'pc2' }], isle = (a) => {
+    const l = gidecekAdlar(a, 'o', b); return [l.map((x) => [x.tahta, x.ad, x.duzenModu]), { ...a, betikAdGiden: { ...a.betikAdGiden, ...Object.fromEntries(l.map((x) => ['o--' + x.tahta, x.iz || x.ad])) } }] }
+  let a = { betikAdlari: { 'o--t-2': '7-A' }, betikAdGiden: { 'o--t-2': '7-A' } }, l
+  ;[l, a] = isle(a); assert.deepEqual(l, [])
+  ;[l, a] = isle({ ...a, duzenModu: 'pasif' }); assert.deepEqual(l, [['t-1', 'pc1', 'pasif']])
+  ;[l, a] = isle(a); assert.deepEqual(l, [])
+  b[1].betik = '2.16.0'; [l, a] = isle(a); assert.deepEqual(l, [['t-2', '7-A', 'pasif']])   // tahta güncellenince öğrenir
+  ;[l, a] = isle({ ...a, duzenModu: 'sabit' }); assert.deepEqual(l.map((x) => x[2]), ['sabit', 'sabit'])
+  ;[l, a] = isle({ ...a, duzenModu: 'kilitli' }); assert.deepEqual(l, [['t-1', 'pc1', 'kilitli'], ['t-2', '7-A', 'kilitli']])
+  ;[l, a] = isle(a); assert.deepEqual(l, [])
+  const k = anahtarUret(); assert.equal(dogrula(JSON.parse(betikAdPaketi({ okul: 'o', tahta: 't-1', ad: 'pc1', duzenModu: 'pasif' }, k.gizli).zarf), k.acik).duzenModu, 'pasif')
 })

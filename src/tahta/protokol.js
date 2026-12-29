@@ -46,6 +46,8 @@ const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 // Masaüstü düzeni (1.0.56): bir tahtadan alınıp ötekilere giden simge adları ve yerleri. Betikteki denetimin aynısı: yalnız
 // kısayollar ve bilinen klasörler, dosya içeriği yok. Geçersizse null, geçerliyse temiz kopya.
 export const DUZEN_BETIK = '2.13.0'
+// Genel ayar (1.0.60): kilitli = açılışta döner, sürüklenemez; sabit = sürüklenir, açılışta döner; pasif = dokunulmaz.
+export const DUZEN_MODLARI = ['kilitli', 'sabit', 'pasif']
 export const AZAMI_SIMGE = 80
 const SABIT_SIMGE = ['home', 'trash', 'computer', 'network'], DUZEN_KLASOR = ['Öğretmen Dosyaları', 'Gelen']
 const yerMi = (y) => typeof y === 'string' && /^\d{1,5},\d{1,5}$/.test(y)

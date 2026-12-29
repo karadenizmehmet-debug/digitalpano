@@ -3,7 +3,7 @@
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { imzala } from './imza.js'
-import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, duzenTemiz, yerImleriTemiz } from './protokol.js'
+import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
 // Tahtaya özel paketi okuyan ilk betik (v2.20).
@@ -67,26 +67,38 @@ export const otoGirisDestekli = (betik) => surumMu(betik) && surumKarsilastirBas
 export const AD_BETIK = '2.8.0'
 export const adDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, AD_BETIK) >= 0
 export const adKimligi = (okul, tahta) => paketKimligi(okul, tahta) + '--ad'
-export function betikAdPaketi({ okul, tahta, ad, zaman = Date.now() }, gizli) {
+// duzenModu (v2.52, betik 2.16.0+): masaüstü düzeninin genel ayarı aynı belgede gider, tahta ek okuma yapmaz.
+export const DUZEN_MOD_BETIK = '2.16.0'
+const MOD_IZ = '|duzen:'
+export function betikAdPaketi({ okul, tahta, ad, duzenModu, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
   const a = typeof ad === 'string' ? ad.trim() : ''
   if (!a || a.length > 60 || /[\x00-\x1f\x7f]/.test(a)) throw new Error('Tahta adı geçersiz')
-  return { zarf: JSON.stringify(imzala({ t: 'betik-ad', okul, tahta, ad: a, zaman }, gizli)) }
+  return { zarf: JSON.stringify(imzala({ t: 'betik-ad', okul, tahta, ad: a, zaman, ...(DUZEN_MODLARI.includes(duzenModu) ? { duzenModu } : {}) }, gizli)) }
 }
 // Adı henüz tahtaya gitmemiş kilitsiz tahtalar: [{ tahta, ad, betik }]. giden: ayar.betikAdGiden { '<okul>--<tahta>': ad }.
 // Panelde adı verilmemiş tahta (bilgisayar adıyla görünen) gönderilmez.
 export const gidecekAdlar = (ayar, okul, betikler, kilitAdlari = {}) => betikler
   .filter((x) => adDestekli(x.betik) && tahtaKimligi(x.tahta))
-  .map((x) => ({ tahta: x.tahta, betik: x.betik, ad: betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) }))
-  .filter((x) => x.ad && ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)] !== x.ad)
+  .map((x) => {
+    const giden = ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)], bilir = surumKarsilastirBasit(x.betik, DUZEN_MOD_BETIK) >= 0
+    const mod = ayar && DUZEN_MODLARI.includes(ayar.duzenModu) ? ayar.duzenModu : 'kilitli', ozel = bilir && mod !== 'kilitli'   // kilitli: tahtanın varsayılanı
+    // Adı verilmemiş tahtaya da ayar gitmeli: o zaman tahtanın kendi adı kullanılır.
+    const ad = betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) || (ozel || (bilir && String(giden || '').includes(MOD_IZ)) ? x.ad : '')
+    const iz = ad + (ozel ? MOD_IZ + mod : '')
+    return { giden, iz, y: { tahta: x.tahta, betik: x.betik, ad, ...(bilir ? { duzenModu: mod, iz } : {}) } }
+  })
+  .filter((x) => x.y.ad && x.giden !== x.iz)
+  .map((x) => x.y)
 
 // Okulun masaüstü düzeni (v2.49, betik 2.14.0+): betikPaket/<okul>--masaustu. Yalnız panele yeni katılan kilitsiz tahta, bir kez okur.
 export const duzenKimligi = (okul) => okul + '--masaustu'
-export function betikDuzenPaketi({ okul, duzen, zaman = Date.now() }, gizli) {
-  const d = duzenTemiz(duzen)
+// mod: genel ayar; pasifse yeni tahta düzen kurmaz.
+export function betikDuzenPaketi({ okul, duzen, mod = 'kilitli', zaman = Date.now() }, gizli) {
+  const kapali = mod === 'pasif', d = kapali ? null : duzenTemiz(duzen)
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
-  if (!d) throw new Error('Masaüstü düzeni geçersiz')
-  return { zarf: JSON.stringify(imzala({ t: 'betik-duzen', okul, duzen: d, zaman }, gizli)) }
+  if (!d && !kapali) throw new Error('Masaüstü düzeni geçersiz')
+  return { zarf: JSON.stringify(imzala({ t: 'betik-duzen', okul, duzen: d, zaman, mod }, gizli)) }
 }
 
 // Panelden indirilen kurulum dosyası: UZAK bölümüne okul ve panelin açık anahtarı yazılır (ikisi de gizli değil).

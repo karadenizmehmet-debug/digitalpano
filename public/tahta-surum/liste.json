@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.60",
+      "betik": "2.16.0",
+      "boyut": 1455629,
+      "sha256": "0d965d21c28e07b3732ad6e43f969afb28f0cb4990f920698810934b005ab0fd",
+      "tarih": "29 Aralık 2026",
+      "not": "Masaüstü simgeleri kilitlenir; panelden Kilitli, Taşınabilir ya da Pasif seçilir (betik 2.16.0)."
+    },
+    {
       "surum": "1.0.59",
       "betik": "2.15.0",
       "boyut": 1452467,
@@ -15,14 +23,6 @@
       "sha256": "cfc8972df52f9da42bf23797968aceca3691522025d284871f659083565bb23f",
       "tarih": "29 Aralık 2026",
       "not": "Betikli tahtada otomatik girişi aç / kapat: panelden ya da Tahta Ayar > Sıfırla (betik 2.15.0)."
-    },
-    {
-      "surum": "1.0.57",
-      "betik": "2.14.0",
-      "boyut": 1042175,
-      "sha256": "b2b040e4ce20db9df42ddb2a3a8da36a93814ad810d12a938afe50c8b1235730",
-      "tarih": "29 Aralık 2026",
-      "not": "Masaüstü düzeni ilk kurulumda da gelir (betik 2.14.0)."
     }
   ]
 }

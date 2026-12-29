@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
-import { duzenBetikDestekli, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { duzenAktifMi, duzenBetikDestekli, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
 import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -45,7 +45,7 @@ function DurumTablo({ v }) {
     ['Otomatik giriş', a.otomatik_giris ? a.otomatik_giris + (a.otomatik_giris_kaynagi ? ' (' + (a.otomatik_giris_kaynagi === 'kilit' ? 'kilit' : 'betik') + ')' : '') : 'kapalı'],
     ['Tarayıcılar', 'Chrome ' + (a.chrome ? 'ayarlı' : 'ayarsız') + ', Firefox ' + (a.firefox ? 'ayarlı' : 'ayarsız')],
     ['Ana sayfa', v.ana_sayfa || '—'],
-    ['Masaüstü', duzenTemiz(v.masaustu) ? 'sabit, ' + simgeSayisi(v.masaustu) + ' simge' : 'serbest'],
+    ['Masaüstü', duzenTemiz(v.masaustu) ? (v.masaustu_modu === 'pasif' ? 'pasif, ' : v.masaustu_modu === 'sabit' ? 'taşınabilir, ' : 'kilitli, ') + simgeSayisi(v.masaustu) + ' simge' : 'serbest'],
     ['Yer imleri', liste(v.yer_imleri) ? v.yer_imleri.map((x) => x.ad).join(', ') : 'yok']
   ]
   return (
@@ -100,6 +100,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     try { await tahtaAyarIslem((a) => ({ ...a, masaustuDuzeni: { duzen, tahta: t.ad, zaman: Date.now() } })); say('✓ ' + t.ad + ' düzeni alındı. Şimdi öteki tahtalara gönderebilirsiniz.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   const duzenGonder = async () => {
+    if (!duzenAktifMi(ayar)) return say('Masaüstü düzeni pasif. Ayarlar > Masaüstü düzeni\'nden Kilitli ya da Taşınabilir yapın.')
     const engel = duzenEngel(d.surum, d.betik && d.betik.surum)
     if (engel) return say(t.ad + ': ' + engel)
     if (!(await dlg.onay({ baslik: 'Masaüstü düzeni ' + t.ad + ' tahtasına gönderilsin mi?', tamam: 'Gönder',
@@ -125,7 +126,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
         <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
         <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
         <Satir ikon="indir" ad="Masaüstü düzenini al" alt="Bu tahtada sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
-        {kd && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenYazi(kd)} f={duzenGonder} ok="sag" />}
+        {kd && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenAktifMi(ayar) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
         <Satir ikon="goz" ad="Durum" alt="Betik sürümü, mod, son uygulama, bekleyen iş" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
         <Satir ikon="yukle" renk="yesil" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri (kilit v1.0.29, betik v2.4.0)" f={sistem} ok="sag" />

@@ -34,7 +34,7 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
 // Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
 // (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
 // kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
-export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders }, tahta) {
+export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders, duzenModu }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
@@ -50,6 +50,9 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders }, 
   if (ekran && (durum.ekranSurum || 0) < ekran.surum) l.push(['ekran-ayar', ekran])
   // Sürüm bildirmeyen eski tahta (1.0.18 öncesi) komutu tanımaz.
   if (ders && typeof durum.dersSurum === 'number' && durum.dersSurum < ders.surum) l.push(['ders-ayar', { surum: ders.surum, satirlar: ders.satirlar }])
+  // Masaüstü düzeninin genel ayarı (v2.52): bildirmeyen eski tahtaya (1.0.60 öncesi) gönderilmez.
+  const dm = durum.betik && durum.betik.duzenModu
+  if (duzenModu && typeof dm === 'string' && dm !== duzenModu) l.push(['ayar-masaustu', { mod: duzenModu }])
   if (sure && (durum.sureSurum || 0) < sure.surum) l.push(['sure-ayar', { surum: sure.surum, varsayilan: sure.varsayilan, azami: sure.azami, ...(Number.isInteger(sure.kapanma) ? { kapanma: sure.kapanma } : {}) }])
   return l
 }

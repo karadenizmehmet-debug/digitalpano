@@ -2,7 +2,7 @@
 // Saf mantık: paket imzası, sürüm, durum yazıları. Komutlar tahta-kilit 1.0.24 ve sonrasında vardır.
 import { imzala } from './imza.js'
 import { surumKarsilastir } from './toplu.js'
-import { BETIK_ADIMLARI, DUZEN_BETIK, duzenTemiz } from './protokol.js'
+import { BETIK_ADIMLARI, DUZEN_BETIK, DUZEN_MODLARI, duzenTemiz } from './protokol.js'
 
 export const BETIK_KILIT_SURUM = '1.0.24'
 export const AZAMI_BETIK = 2 * 1024 * 1024
@@ -34,10 +34,15 @@ export function kayitliDuzen(ayar) {
 }
 // Yeni eklenen ya da yeniden kurulan kilitli tahta (v2.49): ayar.duzenBekler[kimlik] işaretlenir, tahta uygun sürümle bağlanınca
 // panel düzeni bir kez gönderir ve işareti kaldırır.
+// Genel ayar (v2.52): ayar.duzenModu kilitli (varsayılan) | sabit | pasif. Pasifken hiçbir tahtaya düzen gitmez, tahtalar da geri yüklemez. Kayıt silinmez.
+export const DUZEN_MOD_AD = { kilitli: 'Kilitli', sabit: 'Taşınabilir', pasif: 'Pasif' }
+export const duzenModuOku = (ayar) => (ayar && DUZEN_MODLARI.includes(ayar.duzenModu) ? ayar.duzenModu : 'kilitli')
+export const duzenAktifMi = (ayar) => duzenModuOku(ayar) !== 'pasif'
+export const gonderilirDuzen = (ayar) => (duzenAktifMi(ayar) ? kayitliDuzen(ayar) : null)
 export const duzenBekletici = (a, id) => ({ ...a, duzenBekler: { ...(a.duzenBekler || {}), [id]: true } })
 export const duzenBekletme = (a, id) => { const y = { ...(a.duzenBekler || {}) }; delete y[id]; return { ...a, duzenBekler: y } }
 export function gidecekDuzen(a, id, durum) {
-  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? kayitliDuzen(a) : null
+  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? gonderilirDuzen(a) : null
   return k && !duzenEngel(durum.surum, durum.betik && durum.betik.surum) ? k.duzen : null
 }
 export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).length
