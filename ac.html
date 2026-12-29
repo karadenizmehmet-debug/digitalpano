@@ -67,8 +67,8 @@ label { display: block; font-weight: 500; font-size: 14px; color: var(--yazi2); 
 .adimlar > b { font-size: 12.5px; letter-spacing: .04em; color: var(--soluk) }
 .adimlar p { display: flex; gap: 12px; margin: 0; font-size: 14px; color: var(--yazi2); line-height: 1.45 }
 .adimlar p span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--civit-z); color: var(--civit); font-size: 12.5px; font-weight: 700; flex: none }
-#kod, .kisa-8 { font: 600 52px/1.1 ui-monospace, Consolas, monospace; letter-spacing: 6px; text-align: center; margin: 8px 0 }
-.kisa-8 { font-size: 38px; letter-spacing: 3px }
+#kod, .kisa-8 { font: 600 min(42px, 11.5vw)/1.2 ui-monospace, Consolas, monospace; letter-spacing: 2px; text-align: center; white-space: nowrap; margin: 8px 0 }
+.kisa-8 { font-size: min(38px, 10.5vw) }
 .kisa-okul { display: block; margin-top: 10px; text-align: center; color: var(--soluk) }
 .ipucu { color: var(--soluk); font-size: 14px; text-align: center; margin: 0 }
 .hata { color: var(--kirmizi); text-align: center; margin: 0 }
@@ -194,7 +194,7 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
     </div>
     <button id="sifirla" class="ikinci" type="button" hidden>Bu telefonun kaydını sıfırla ve yeniden başvur</button>
     <div id="kod-kutu" hidden>
-      <p class="ipucu" style="margin-top:14px">İnternet yoksa tahtadaki tuş takımına yazın:</p>
+      <p class="ipucu" style="margin-top:14px">Tahta açılmazsa bu kodu tahtadaki tuş takımına yazın:</p>
       <div id="kod"></div>
     </div>
   </div>
@@ -203,6 +203,7 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
     <p class="ipucu" id="dosya-tahta"></p>
     <p class="buyuk" id="dosya-durum" role="status"></p>
     <p class="ipucu" id="dosya-ipucu"></p>
+    <p class="ipucu" id="dosya-yarim" hidden></p>
     <button id="dosya-yeniden" class="ikinci" type="button" hidden>Yeniden dene</button>
     <button id="dosya-sec" class="ana dev" type="button">Dosya seç</button>
     <input id="dosya-girdi" type="file" multiple hidden>

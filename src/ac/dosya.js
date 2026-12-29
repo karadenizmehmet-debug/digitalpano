@@ -3,7 +3,7 @@
 import { dosyaIstegiYap, odaAdi, odaAnahtari, tekUret } from '../tahta/dosya.js'
 import { Aktarim, aktarimKimligi } from '../tahta/aktarim.js'
 import { hatKur, iceSunuculari, HAT_PARCA } from '../tahta/hat.js'
-import { boyutYazi, dosyaHata } from './mantik.js'
+import { boyutYazi, dosyaHata, yarimCoz } from './mantik.js'
 
 const ORT = import.meta.env || {}
 export const ROLE_KOK = ORT.VITE_ROLE_KOK || 'https://ppng.io/'
@@ -22,6 +22,18 @@ async function ekranTut(ac) {
 }
 // Aktarım sürerken sayfa kendini yenilemesin (yeni sürüm denetimi buna bakar).
 export const dosyaSuruyor = () => !!d && !!d.hat && d.suren.size > 0
+// Tahta kilitlenince telefondan gönderilen yarım dosya bu sayfada bekler; sayfa yenilenirse seçim kaybolur.
+export const dosyaBekliyor = (t) => !!d && (t === undefined || d.a.t === t) && [...d.suren].some((x) => x.startsWith('giden'))
+
+// Sayfa kapanırsa tarayıcı dosyayı bırakır: biten kadar adı saklanır ki aynı dosyanın yeniden seçilmesi istensin.
+const YARIM = 'ac-yarim'
+const yarimOku = () => { try { return yarimCoz(localStorage.getItem(YARIM), Date.now()) } catch (e) { return [] } }
+const yarimYaz = (l) => { try { localStorage.setItem(YARIM, JSON.stringify(l.slice(-20))) } catch (e) {} }
+export const yarimAdlar = (t) => yarimOku().filter((x) => x.t === t && !(d && d.a.t === t && d.suren.has('giden' + x.id))).map((x) => x.ad)
+function yarimGoster() {
+  const l = d ? yarimAdlar(d.a.t) : []
+  $('dosya-yarim').hidden = !l.length; $('dosya-yarim').textContent = l.length ? 'Yarım kaldı: ' + l.join(', ') + '. Aynı dosyayı yeniden seçin, kaldığı yerden sürer.' : ''
+}
 
 const satirlar = new Map()
 function satir(o) {
@@ -38,6 +50,11 @@ function olay(o) {
   const s = satir(o), n = o.yon + o.id
   const suruyor = o.tur === 'sirada' || o.tur === 'basladi' || o.tur === 'ilerleme' || o.tur === 'bekliyor'
   if (suruyor) d.suren.add(n); else d.suren.delete(n)
+  if (o.yon === 'giden' && o.tur !== 'ilerleme' && o.tur !== 'bekliyor') {
+    const l = yarimOku().filter((x) => x.t !== d.a.t || x.id !== o.id)
+    if (suruyor) l.push({ t: d.a.t, id: o.id, ad: o.ad, zaman: Date.now() })
+    yarimYaz(l); yarimGoster()
+  }
   ekranTut(d.suren.size > 0); $('dosya-acik').hidden = !d.suren.size
   if (o.tur === 'sirada') s.alt.textContent = 'Sırada'
   if (o.tur === 'basladi' || (o.tur !== 'ilerleme' && suruyor && !s.dg.firstChild)) { s.p.hidden = false; s.alt.className = ''; s.dg.replaceChildren(dugme('İptal', () => d && d.akt.iptal(o.id))) }
@@ -61,6 +78,12 @@ function indirilir(s, o) {
 const bellekDepo = async ({ ad, tur }) => {
   let p = []
   return { var: 0, yaz: async (v) => { p.push(v.slice()) }, bitir: async () => { const f = new File(p, ad, { type: tur || 'application/octet-stream' }); p = []; return f }, birak: async () => {}, sil: async () => { p = [] } }
+}
+
+// Android aynı dosyayı her seçişte başka tarihle verebilir: tarih yerine baştan, ortadan ve sondan 64 KB'a bakılır.
+async function dosyaOrnegi(f) {
+  const P = 65536, orta = Math.max(0, Math.floor(f.size / 2) - P / 2)
+  return new Uint8Array(await new Blob([f.slice(0, P), f.slice(orta, orta + P), f.slice(Math.max(0, f.size - P))]).arrayBuffer())
 }
 
 function durumYaz(yazi, tamam) { $('dosya-durum').textContent = yazi; $('dosya-durum').className = 'buyuk' + (tamam ? ' tamam' : '') }
@@ -104,7 +127,7 @@ async function bagla(x) {
 function kapandi(x, neden) {
   if (neden === 'devir') { x.no++; hatBirak(x); durumYaz('Tahtaya başkası bağlandı'); $('dosya-ipucu').textContent = 'Onun işi bitince yeniden bağlanabilirsiniz, yarım kalan dosya sürer.'; yenidenGoster(true); return }
   x.no++; hatBirak(x); durumYaz('Tahta kilitlendi'); yenidenGoster(false); $('dosya-sec').disabled = true; $('dosya-acik').hidden = true
-  $('dosya-ipucu').textContent = x.suren.size ? 'Yarım kalan dosya tahtada 1 gün bekler. Tahtayı yeniden açıp aynı dosyayı seçin, kaldığı yerden sürer.' : 'Dosya göndermek için tahtayı yeniden açın.'
+  $('dosya-ipucu').textContent = x.suren.size ? 'Bu sayfayı kapatmadan tahtayı yeniden açın, dosya kaldığı yerden sürer.' : 'Dosya göndermek için tahtayı yeniden açın.'
 }
 
 // a: { t, n, p, o } açık tahta ya da Dosya QR'ı; o: telefonun o okuldaki kaydı; gonder: tahtaya yedek hattan tek mesaj.
@@ -117,7 +140,7 @@ export function dosyaBaslat({ a, o, gizli, ad, gonder }) {
   const ayni = eski && eski.a.t === a.t
   if (eski && !ayni) { eski.akt.birak(); satirlar.clear(); $('dosya-liste').textContent = '' }
   d = { a, o, gizli, gonder, no: 0, bos: 0, kopuk: false, hat: null, bagli: false, yavas: false, zaman: null, suren: ayni ? eski.suren : new Set(), akt: ayni ? eski.akt : new Aktarim({ depoAc: bellekDepo, azami: GELEN_AZAMI, olay }) }
-  $('dosya-ipucu').textContent = ''; bagla(d)
+  $('dosya-ipucu').textContent = ''; yarimGoster(); bagla(d)
 }
 if (typeof document !== 'undefined' && $('dosya-sec')) {
   $('dosya-yeniden').onclick = () => d && bagla(d)
@@ -128,8 +151,8 @@ if (typeof document !== 'undefined' && $('dosya-sec')) {
       const x = d
       if (!x) return
       let ilk
-      try { ilk = new Uint8Array(await f.slice(0, 65536).arrayBuffer()) } catch (h) { olay({ tur: 'hata', yon: 'giden', id: f.name, ad: f.name, boyut: f.size, kod: 'okunamadi' }); continue }
-      const id = await aktarimKimligi({ ad: f.name, boyut: f.size, degisme: f.lastModified, ilk })
+      try { ilk = await dosyaOrnegi(f) } catch (h) { olay({ tur: 'hata', yon: 'giden', id: f.name, ad: f.name, boyut: f.size, kod: 'okunamadi' }); continue }
+      const id = await aktarimKimligi({ ad: f.name, boyut: f.size, degisme: 0, ilk })
       if (x.suren.has('giden' + id)) continue
       if (x.yavas && f.size > YEDEK_AZAMI && !x.akt.giden.size) $('dosya-ipucu').textContent = 'Yavaş bağlantıda büyük dosya gitmeyebilir (en çok 100 MB).'
       x.akt.dosyaGonder({ id, ad: f.name, boyut: f.size, tur: f.type, dilim: async (b, s) => new Uint8Array(await f.slice(b, s).arrayBuffer()) }).catch(() => {})

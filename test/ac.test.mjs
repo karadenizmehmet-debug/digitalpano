@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import nacl from 'tweetnacl'
-import { kodAyir, adresCoz, acikCoz, tahtaAdi, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi } from '../src/ac/mantik.js'
+import { kodAyir, adresCoz, acikCoz, tahtaAdi, firestoreAlanlari, firestoreOku, paketAc, sureAdim, sureYazi, betikAdresi, yarimCoz } from '../src/ac/mantik.js'
 import { validSlug, okulFromPath } from '../src/lib/okul.js'
 
 test('adresCoz', () => {
@@ -112,4 +112,9 @@ test('dosya boyutu ve hata yazıları', async () => {
 test('açık tahta kaydı dosya desteğini taşır', async () => {
   const { acikCoz } = await import('../src/ac/mantik.js'), x = { t: 'pano-1', n: 'aa', p: 'x-pano-1', o: 'pano', sira: 0, bitis: null, dosya: true }
   assert.equal(acikCoz(JSON.stringify([x]), 0)[0].dosya, true)
+})
+test('yarım dosya listesi: bozuk ve 1 günden eski kayıt atılır', () => {
+  const g = 24 * 3600 * 1000, x = { t: 'pano-bt', id: 'a1', ad: 'v.mp4', zaman: 2 * g }
+  assert.deepEqual(yarimCoz(JSON.stringify([x, { ...x, zaman: g - 1 }, { ...x, ad: '' }, null]), 2 * g), [x])
+  assert.deepEqual(yarimCoz('{', 0), []); assert.deepEqual(yarimCoz(null, 0), [])
 })

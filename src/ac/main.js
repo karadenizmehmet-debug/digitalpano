@@ -6,10 +6,10 @@ import '@fontsource/ibm-plex-sans/600.css'
 import { adresCoz, acikCoz, tahtaAdi, okulEtiketi, sureAdim, sureYazi, betikAdresi, kodAyir, firestoreAlanlari, firestoreOku, paketAc, kimlikUret, rastgeleKimlik, ortamTuru, davetMetniCoz, davetSorguCoz, BELGE_KOK, API_ANAHTARI } from './mantik.js'
 import { acIstegiYap, islemIstegiYap, kisaOgretmenKodu, ogretmenKodu, parmakIzi } from '../tahta/ogretmen.js'
 import { dosyaAdresCoz } from '../tahta/dosya.js'
-import { dosyaBaslat, dosyaSuruyor, ROLE_KOK } from './dosya.js'
+import { dosyaBaslat, dosyaSuruyor, dosyaBekliyor, yarimAdlar, ROLE_KOK } from './dosya.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.14'
+const SURUM = 'v2.15'
 const ROLE = ROLE_KOK + 'tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)
@@ -203,6 +203,9 @@ async function ac(o, a) {
     $('durum').textContent = '✓ ' + sinifAdi(x) + ' açıldı'; $('durum').className = 'buyuk tamam'
     $('kontrol').hidden = false; $('kalan').textContent = kalanYaz(x)
     $('dosya-btn').hidden = !x.dosya; $('dosya-btn').onclick = () => dosyaAc(x, sinifAdi(x))
+    // Kilitlenince yarım kalan dosya: hâlâ bu sayfadaysa kendiliğinden sürer, değilse yeniden seçilmesi istenir.
+    if (x.dosya && dosyaBekliyor(x.t)) dosyaAc(x, sinifAdi(x))
+    else if (x.dosya && yarimAdlar(x.t).length) not('Yarım kalan dosya var. Sürdürmek için Dosya gönder / al\'a basın.')
   }
   const islem = async (ad, ek, btn) => {
     const x = acmaAcik
@@ -222,16 +225,14 @@ async function ac(o, a) {
   const suren = acikListe.find((x) => x.t === a.t && x.n === a.n)
   if (suren) { acildi(suren); return }
   if (!navigator.onLine) { $('sec').hidden = true; $('durum').textContent = 'İnternet yok'; $('kod-kutu').hidden = false; return }
-  $('sec').hidden = false; $('kod-kutu').hidden = true
+  $('sec').hidden = false; $('kod-kutu').hidden = false   // v2.15: kod internet olsa da hemen görünür
   const dkYaz = () => { $('sure-dk').textContent = dk + ' dk' }
   dkYaz()
   $('sure-az').onclick = () => { dk = sureAdim(dk, -1); dkYaz() }
   $('sure-cok').onclick = () => { dk = sureAdim(dk, 1); dkYaz() }
   $('ac-btn').onclick = async () => {
     $('ac-btn').disabled = true; $('durum').textContent = 'Tahta açılıyor…'
-    const kodGec = setTimeout(() => { if (burada()) $('kod-kutu').hidden = false }, 8000)
     const r = await tahtayaGonder(a, { t: 'ogretmen-ac', ac: acIstegiYap(o.sertifika, a.t, a.n, gizli, dk) })
-    clearTimeout(kodGec)
     if (r && r.sonuc === 'acildi') {
       const x = acikEkle(a, o.ad, r.kalanSn === undefined ? dk * 60 : r.kalanSn, r.tahta, r.dosya)
       if (burada()) acildi(x); else if (ekran === 'ana-ekran') acikCiz()
@@ -239,7 +240,6 @@ async function ac(o, a) {
     }
     if (!burada()) return
     $('ac-btn').disabled = false
-    $('kod-kutu').hidden = false
     $('durum').textContent = r && r.sonuc === 'yanlis' ? 'Bu QR kullanılmış ya da erişiminiz kapalı' : 'Tahtaya ulaşılamadı'
     if (r && r.sonuc === 'yanlis') {
       $('sec').hidden = true; not('Tahtada QR yenilendiyse tekrar okutun.')
@@ -371,7 +371,8 @@ function anaEkran(k) {
   $('qr-ac').onclick = () => qrOkut()
   $('kisa-ac').onclick = () => kisaIle(k)
   $('kisa-cevap').hidden = true
-  $('kisa-kod').oninput = () => { $('kisa-cevap').hidden = true }
+  // v2.15: 6. hane yazılınca internetsiz kod hemen çıkar.
+  $('kisa-kod').oninput = () => { $('kisa-cevap').hidden = true; const kod = $('kisa-kod').value.replace(/\D/g, ''); if (kod.length === 6) kisaCevap(k, kod) }
   $('kisa-kod').onkeydown = (e) => { if (e.key === 'Enter') kisaIle(k) }
 }
 
@@ -410,8 +411,7 @@ async function kisaIle(k) {
     return not(uretildi ? '' : 'Bu telefon henüz kayıtlı değil. Kayıt için internet gerekir.')
   }
   $('kisa-ac').disabled = true; not('Tahta aranıyor…')
-  // Tahtanın interneti yoksa yanıt gelmez: 4 sn sonra internetsiz kod da görünür, arama sürer.
-  const kodGec = setTimeout(() => { if (ekran === 'ana-ekran') kisaCevap(k, kod) }, 4000)
+  kisaCevap(k, kod)
   const kutu = 'ogr-' + rastgeleKimlik(8), dur = new AbortController(), z = setTimeout(() => dur.abort(), 12000)
   try {
     const cevap = fetch(ROLE + kutu, { signal: dur.signal, cache: 'no-store' }).then((r) => r.json())
@@ -424,7 +424,7 @@ async function kisaIle(k) {
   } catch (e) {
     const uretildi = await kisaCevap(k, kod)
     not(uretildi ? 'Tahtaya internetten ulaşılamadı. Yukarıdaki 6 haneli kodu tahtaya yazın.' : 'Tahta bulunamadı. Kodu kontrol edin; tahtada kod değiştiyse yenisini yazın.')
-  } finally { clearTimeout(z); clearTimeout(kodGec); dur.abort(); $('kisa-ac').disabled = false }
+  } finally { clearTimeout(z); dur.abort(); $('kisa-ac').disabled = false }
 }
 
 // Sayfanın kendi QR okuyucusu: önce tarayıcının BarcodeDetector'ı, yoksa jsQR (yalnız gerekince indirilir).
@@ -485,17 +485,23 @@ else if (dosyaAdresCoz(location.hash)) { const f = dosyaAdresCoz(location.hash);
 else if (!location.hash || location.hash === '#') { if (location.search) adresTemizle(); anaEkran(kimlik) }
 else goster('bozuk')
 // Sayfa açıkken yeni bir QR ya da davet bağlantısı açılırsa (yalnız # değişir) baştan yükle.
-window.addEventListener('hashchange', () => location.reload())
+// Yarım dosya bekliyorsa yenilenmez: yenilenen sayfa seçilen dosyayı kaybeder, tahta açılınca sürdüremezdi (v2.15).
+window.addEventListener('hashchange', () => {
+  const a = adresCoz(location.hash), f = dosyaAdresCoz(location.hash)
+  if (!dosyaBekliyor() || !(a || f)) return location.reload()
+  not(''); window.scrollTo(0, 0)
+  if (a) basla(kimlik, a); else dosyaAc(f, tahtaAdi(f.t, f.o))
+})
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('ac-sw.js', { scope: './ac' }).catch(() => {})
 
 // Yeni sürüm yayınlandıysa sayfa kendini yeniler (açılışta ve uygulamaya her dönüşte). Aynı sürüm için bir kez.
 async function surumKontrol() {
-  if (!navigator.onLine || dosyaSuruyor()) return
+  if (!navigator.onLine || dosyaSuruyor() || dosyaBekliyor()) return
   try {
     const benim = betikAdresi(document.documentElement.outerHTML)
     const yayin = betikAdresi(await (await fetch(location.pathname, { cache: 'no-store' })).text())
     if (!benim || !yayin || benim === yayin) return
-    if (sessionStorage.getItem('ac-yenilendi') === yayin || dosyaSuruyor()) return
+    if (sessionStorage.getItem('ac-yenilendi') === yayin || dosyaSuruyor() || dosyaBekliyor()) return
     sessionStorage.setItem('ac-yenilendi', yayin); location.reload()
   } catch (e) {}
 }

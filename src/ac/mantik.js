@@ -121,6 +121,13 @@ export function davetMetniCoz(metin) {
 // Öğretmen kodu okunurken ikişer ayrılır: 12 34 56
 export const kodAyir = (k) => String(k).replace(/(..)(?=.)/g, '$1 ')
 
+// Yarım kalan gönderimler (localStorage): { t, id, ad, zaman }. Tahta yarımı 1 gün saklar, liste de öyle.
+export function yarimCoz(metin, simdi) {
+  let l
+  try { l = JSON.parse(metin) } catch (e) { return [] }
+  return Array.isArray(l) ? l.filter((x) => x && [x.t, x.id, x.ad].every((s) => typeof s === 'string' && s) && x.zaman > simdi - 24 * 3600 * 1000) : []
+}
+
 export function boyutYazi(b) {
   const v = (x, n) => x.toFixed(n).replace('.', ',')
   return b < 1024 ? b + ' B' : b < 1048576 ? v(b / 1024, 0) + ' KB' : b < 1073741824 ? v(b / 1048576, 1) + ' MB' : v(b / 1073741824, 2) + ' GB'
