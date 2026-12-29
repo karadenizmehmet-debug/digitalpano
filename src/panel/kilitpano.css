@@ -399,6 +399,7 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 .kp-app .kp-tahta.acik .kp-ekran b.uzun~.kp-ekran-alt strong{font-size:17px}
 .kp-app .kp-ekran-ik{opacity:.85;align-self:start}
 .kp-app .kp-ekran-sec{display:grid;place-items:center;width:26px;height:26px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}.kp-app .kp-tahta.secili .kp-ekran-sec{border-color:#fff;background:#fff;color:var(--mavi)}
+.kp-app .kp-tahta .kp-ekran{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .kp-app .kp-detay .kp-bolum+.kp-katman{margin-top:18px}
 .kp-app .kp-ekran-alt{grid-column:1/-1;align-self:end;min-width:0}
 .kp-app .kp-ekran-alt strong{display:block;font-size:15px;font-weight:650;line-height:1.25}

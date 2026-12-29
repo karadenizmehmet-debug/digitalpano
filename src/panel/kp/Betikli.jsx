@@ -148,7 +148,30 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       return { anlik, surum: betikDosyaSurum(new TextDecoder().decode(dosya.subarray(0, 1024))), toplam: hedef ? 1 : (tahtalar || []).length }
     } catch (e) { say('Kilitsiz tahtalara gönderilemedi: ' + (e.code || e.message)); return null } finally { setSurer(false) }
   }
-  return { gonder, otoGiris, sifirla, dosyaGonder, surer, el }
+  // Seçilen tahtalara (v2.57): her tahtaya kendi paketi. l: [{ x, ad, alan }], alan betikPaketYap alanları (dosya da olabilir).
+  // Dönen: { giden: [tahta], anlik, olmayan: [ad] }. Panel kaydı tek yazmada, zil hepsine birden.
+  const topluGonder = async (l) => {
+    const giden = [], olmayan = [], kayit = {}
+    setSurer(true)
+    try {
+      for (const { x, ad, alan } of l) {
+        const kimlik = paketKimligi(okul, x.tahta)
+        try {
+          const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
+          const alanlar = await betikPaketYap({ okul, tahta: x.tahta, surum: ((onceki && onceki.surum) || 0) + 1, ...alan }, kasa.gizli)
+          await betikPaketYaz(kimlik, alanlar)
+          const { surum, zaman, yazi } = paketOzet(alanlar.zarf); kayit[kimlik] = { surum, zaman, yazi }; giden.push(x.tahta)
+        } catch (e) { olmayan.push(ad) }
+      }
+      if (!giden.length) return { giden, anlik: 0, olmayan }
+      tahtaAyarIslem((a) => ({ ...a, betikGonderim: { ...(a.betikGonderim || {}), ...kayit } })).catch(() => {})
+      const z = await zilCal(okul, l.map((o) => o.x).filter((x) => giden.includes(x.tahta) && zilDestekli(x.betik)).map((x) => x.tahta))
+      const anlik = Object.values(z).filter(Boolean).length
+      if (anlik) setTimeout(() => { yukle().catch(() => {}) }, 20000)
+      return { giden, anlik, olmayan }
+    } finally { setSurer(false) }
+  }
+  return { gonder, otoGiris, sifirla, topluGonder, dosyaGonder, surer, el }
 }
 
 export function BetikliOkul({ okul, okulAdi, kasa, ayar, say }) {
