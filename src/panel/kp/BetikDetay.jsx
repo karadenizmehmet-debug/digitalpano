@@ -6,7 +6,7 @@ import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { duzenBetikDestekli } from '../../tahta/betik.js'
 import { IsDurumu, Katman, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
-import { betikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
+import { yeniBetikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
 import { useSurumSec } from './SurumSec.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
 
@@ -31,7 +31,7 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosya
   const sifirSebep = istekDestekli(x.betik) ? null : 'Betik v' + ISTEK_BETIK + ' gerekir: önce güncelleme gönderin'
   const yap = async (is, f) => { setMesgul(is); try { return await f() } finally { setMesgul('') } }
   const durumGetir = async () => { if (tablo) return setTablo(null); const v = await yap('durum', () => istek(x, ad, 'durum')); if (v) setTablo(v) }
-  const uyg = uygulamaDurumu(surumler, { betik: x.betik, gonderildi: betikBekler(is) })
+  const uyg = uygulamaDurumu(surumler, { betik: x.betik, gonderildi: yeniBetikBekler(is) })
   const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
   return (
     <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>

@@ -53,4 +53,4 @@ export async function paketIndir(s, al = fetch) {
   return { name: 'tahta-kilit-' + s.surum + '.tar.gz', size: buf.byteLength, arrayBuffer: async () => buf }
 }
 // Betikli tahtaya giden bekleyen pakette yeni betik var mı? is: betikIsDurumu
-export const betikBekler = (is) => !!is && (is.tur === 'bekliyor' || is.tur === 'suruyor') && /betik v\d/.test(is.alt || '')
+export const yeniBetikBekler = (is) => !!is && (is.tur === 'bekliyor' || is.tur === 'suruyor') && /betik v\d/.test(is.alt || '')
