@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.55",
+      "betik": "2.12.0",
+      "boyut": 1039254,
+      "sha256": "ea64d05a5b44c296ee1c1a24eba57aaed2e6f84d7d7e7eb4febbd1c6463a8e67",
+      "tarih": "29 Aralık 2026",
+      "not": "Masaüstü simgelerini sabitleme (Tahta Ayar > Masaüstü, betik 2.12.0)."
+    },
+    {
       "surum": "1.0.54",
       "betik": "2.11.0",
       "boyut": 1033871,
@@ -15,14 +23,6 @@
       "sha256": "5a20acbf9221dd62147d5b4803b67b8d71697ef18e98211e7e36360148d4e383",
       "tarih": "28 Aralık 2026",
       "not": "Telefonla dosya gönder / al (Gelen klasörü), internetsiz öğretmen kodu 6 hane."
-    },
-    {
-      "surum": "1.0.52",
-      "betik": "2.11.0",
-      "boyut": 1014284,
-      "sha256": "1d2b0c13bbdb9765125729eec23773c45316835351f5619f77ecc4ea9eda736d",
-      "tarih": "28 Aralık 2026",
-      "not": "Kilit panelden kaldırılıp yeniden kurulabilir (betik 2.11.0). Yalnız betikli tahtada önce bir kez USB gerekir."
     }
   ]
 }
