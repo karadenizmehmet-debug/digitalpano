@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bekleyenGonderim, betikIsDurumu, betikPaketYap, istekGonder, istekYap, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
+import { bekleyenGonderim, betikIsDurumu, seciliSifirDestekli, betikPaketYap, istekGonder, istekYap, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
 import { kilitIsDurumu } from '../src/tahta/betik.js'
 import { anahtarUret } from '../src/tahta/imza.js'
 
@@ -52,4 +52,7 @@ test('sıfırlama paketi yalnız tek tahtaya', async () => {
   assert.equal(JSON.parse((await yap({ tahta: 't-1', sifirla: 'betik' })).zarf).govde.sifirla, 'betik')
   await assert.rejects(yap({ sifirla: 'betik' }), /tek tahtaya/)
   await assert.rejects(yap({ tahta: 't-1', sifirla: 'hepsi' }), /tek tahtaya/)
+  assert.deepEqual(JSON.parse((await yap({ tahta: 't-1', sifirla: ['chrome', 'duzen'] })).zarf).govde.sifirla, ['chrome', 'duzen'])
+  for (const s of [[], ['saat'], ['chrome', 'x']]) await assert.rejects(yap({ tahta: 't-1', sifirla: s }), /tek tahtaya/)
+  assert.deepEqual(['2.19.0', '2.20.0', '?'].map(seciliSifirDestekli), [false, true, false])
 })

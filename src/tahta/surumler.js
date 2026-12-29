@@ -28,6 +28,18 @@ export function eskiSayisi(yeni, kilitliler, durumlar, kilitsizler) {
 }
 
 const kok = () => ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'tahta-surum/'
+// Tahtadaki uygulama güncel mi (v2.56)? surumler: listenin tamamı (en yeni başta). Kilitli tahtada kilit sürümü, kilitsizde betik sürümü bakılır;
+// ikisi de listedeki paket numarasıyla yazılır. bekleyen: tahtanın alıp kilitlenince kuracağı sürüm. gonderildi: güncelleme gitti, sonuç gelmedi.
+// Dönen: { tur: tamam | uyari | bekliyor, baslik, alt, kisa } ya da null (sürüm ya da liste bilinmiyor).
+export function uygulamaDurumu(surumler, { kilit = null, betik = null, bekleyen = null, gonderildi = false }) {
+  const yeni = surumler && surumler[0], var_ = kilit || betik
+  if (!yeni || !SURUM.test(var_ || '')) return null
+  const p = kilit ? null : surumler.find((s) => s.betik === betik), ad = kilit ? 'v' + kilit : p ? 'v' + p.surum + ' (betik v' + betik + ')' : 'betik v' + betik
+  if (surumKarsilastir(var_, kilit ? yeni.surum : yeni.betik) >= 0) return { tur: 'tamam', baslik: 'Uygulama güncel ✓', alt: 'Tahtada ' + (kilit || !p ? ad : 'v' + yeni.surum + ' (betik v' + betik + ')'), kisa: 'güncel ✓' }
+  if (bekleyen) return { tur: 'bekliyor', baslik: 'Güncelleme tahtada, kilitlenince kurulacak', alt: 'v' + bekleyen + ' bekliyor · şu an ' + ad, kisa: 'kilitlenince güncellenecek' }
+  if (gonderildi) return { tur: 'bekliyor', baslik: 'Güncelleme gönderildi, sonuç bekleniyor', alt: 'Şu an ' + ad, kisa: 'güncelleme bekliyor' }
+  return { tur: 'uyari', baslik: 'Güncelleme var: v' + yeni.surum, alt: 'Tahtada ' + ad, kisa: 'güncelleme var' }
+}
 export async function surumListesi(al = fetch) {
   try { const r = await al(kok() + 'liste.json', { cache: 'no-store' }); return r.ok ? surumListesiCoz(await r.json()) : [] } catch (e) { return [] }
 }
@@ -40,3 +52,5 @@ export async function paketIndir(s, al = fetch) {
   if (buf.byteLength !== s.boyut || ozet !== s.sha256) throw new Error('inen paket bozuk, yeniden deneyin')
   return { name: 'tahta-kilit-' + s.surum + '.tar.gz', size: buf.byteLength, arrayBuffer: async () => buf }
 }
+// Betikli tahtaya giden bekleyen pakette yeni betik var mı? is: betikIsDurumu
+export const betikBekler = (is) => !!is && (is.tur === 'bekliyor' || is.tur === 'suruyor') && /betik v\d/.test(is.alt || '')

@@ -4,7 +4,9 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
-import { duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
+import { surumKarsilastir } from '../../tahta/toplu.js'
 import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -32,7 +34,7 @@ function useBetikKomut(t, d, b, say) {
 
 
 export function DurumTablo({ v }) {
-  if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Bakım bölümünden betik gönderin.</p>
+  if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Aşağıdan betik sürümü gönderin.</p>
   const son = v.son && v.son.islem ? v.son : v.son_uygulama
   const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}
   const liste = (l) => (Array.isArray(l) && l.length ? l : null)
@@ -57,7 +59,8 @@ export function DurumTablo({ v }) {
 }
 
 // Tahta ayrıntısındaki "Tahta ayarları" bölümü.
-export function TahtaAyarBolum({ t, d, b, ayar, say }) {
+// uyg: uygulamaDurumu. guncelleme, dosya, kilit, bakim: ayrıntı sayfasının kendi satırları (v2.56: betikli tahtayla aynı başlık ve sıra).
+export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, bakim }) {
   const dlg = useDiyalog()
   const kom = useBetikKomut(t, d, b, say)
   const [durum, setDurum] = useState(null), [yerAcik, setYerAcik] = useState(null)
@@ -116,24 +119,41 @@ export function TahtaAyarBolum({ t, d, b, ayar, say }) {
     if (await kom('ayar-sistem-guncelle', {})) say(t.ad + ': sistem güncellemesi ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
   }
   const sifirla = async () => {
+    if (/^\d/.test(d.surum || '') && surumKarsilastir(d.surum, SIFIR_KILIT) >= 0 && seciliSifirDestekli(d.betik && d.betik.surum)) {
+      const r = await dlg.form({ baslik: t.ad + ': hangi ayarlar geri alınsın?', tamam: 'Geri al', metin: 'Yalnız seçtikleriniz geri alınır. Kilit, otomatik giriş ve öğretmen dosyaları değişmez. ' + (d.kilitli ? 'Tahta kilitli, hemen yapılır.' : 'Tahta kilitlenince yapılır.'),
+        alanlar: [{ ad: 'adimlar', tur: 'kutular', etiket: 'Geri alınacaklar', deger: [], zorunlu: true, secenekler: SIFIR_SECENEK }] })
+      if (!r) return
+      if (await kom('ayar-sifirla', r.adimlar.length === SIFIR_SECENEK.length ? { tur: 'betik' } : { tur: 'secili', adimlar: r.adimlar })) say(t.ad + ': geri alma ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
+      return
+    }
     if (!(await dlg.onay({ baslik: t.ad + ': betik ayarları geri alınsın mı?', tamam: 'Geri al',
       metin: 'Betiğin yaptığı tarayıcı ve masaüstü ayarları geri alınır. Kilit, otomatik giriş ve öğretmen dosyaları değişmez. ' + (d.kilitli ? 'Tahta kilitli, hemen yapılır.' : 'Tahta kilitlenince yapılır.') }))) return
     if (await kom('ayar-sifirla', { tur: 'betik' })) say(t.ad + ': sıfırlama ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
   }
   return (
-    <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ve sistem" alt={oz.yazi} altTur={'kp-oz-' + oz.tur}>
-      <div className="kp-satirlar">
-        <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
-        <Satir ikon="liste" ad="Yer imleri" alt={'Tarayıcılardaki sık kullanılanlar (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
-        <Satir ikon="indir" ad="Masaüstü düzenini al" alt="Bu tahtada sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
-        {kd && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
-        <Satir ikon="goz" ad="Durum" alt="Betik sürümü, mod, son uygulama, bekleyen iş" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
+    <>
+      <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' && surum ? ' · v' + surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
+        {guncelleme}
+        <Satir ikon="yenile" ad="Pardus'u güncelle" alt="Pardus/ETAP sistem güncellemeleri" f={sistem} ok="sag" />
+      </div></Katman>
+      <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ayarları" alt="Chrome, Firefox, yer imleri, geri alma"><div className="kp-satirlar">
+        <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
+        <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={'Sık kullanılan siteler (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
+        <Satir ikon="geri" ad="Ayarları geri al…" alt="Chrome, Firefox, varsayılan tarayıcı, masaüstü düzeni: seçtiğiniz geri alınır" f={sifirla} ok="sag" />
+      </div></Katman>
+      <Katman ikon="duzen" renk="mor" baslik="Masaüstü ve dosya" alt="Simge düzeni, dosya gönderme"><div className="kp-satirlar">
+        <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt="Sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
+        {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
+        {dosya}
+      </div></Katman>
+      {kilit}
+      <Katman ikon="goz" baslik="Bilgi ve bakım" alt={oz.yazi} altTur={'kp-oz-' + oz.tur}><div className="kp-satirlar">
+        <Satir ikon="goz" ad="Durum" alt="Betik sürümü, son uygulama, bekleyen iş, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
-        <Satir ikon="yukle" renk="yesil" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri (kilit v1.0.29, betik v2.4.0)" f={sistem} ok="sag" />
-        <Satir ikon="yenile" ad="Sıfırla (betik)" alt="Betiğin yaptığı ayarlar geri alınır" f={sifirla} ok="sag" />
-      </div>
+        {bakim}
+      </div></Katman>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
-    </Katman>)
+    </>)
 }
 
 // Yer imi düzenleyici: satır satır ad + adres; gönderirken tahtanın da kullandığı denetimden geçer.

@@ -14,7 +14,7 @@ import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
-import { eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
+import { betikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
@@ -97,13 +97,13 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
 
 // Tahta kartı (v2.34): sınıftaki tahtanın ekranı gibi görünür. Kilitli = karanlık, açık = yeşil ve kalan süre, bağlantısız = sönük.
 // Ekrana dokununca ayrıntı (seçim modunda işaretler), altındaki tek düğme o an yapılacak işi yapar.
-function TahtaKart({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene, baslat, kimlikOnay, aktif }) {
+function TahtaKart({ t, d, uyg, adlar, usbler, secim, secili, sec, detay, hizli, dene, baslat, kimlikOnay, aktif }) {
   const db = durumBilgi(d), acik = db.tur === 'acik'
   const isD = kilitIsDurumu(d.betik, d.kilitli)
   const acan = acik && d.acan ? acanYazi(d.acan, t.okul, adlar, usbler) : ''
   const alt = d.baslatildi ? 'bir iki dakika sürebilir' : acik ? acan
     : d.durum === 'bağlı' && isD && isD.tur === 'suruyor' ? (isD.yuzde != null ? 'güncelleniyor %' + isD.yuzde : 'ayar uygulanıyor…')
-    : d.kimlik || d.deneniyor ? '' : d.sonDeneme && db.tur === 'yok' ? onceYazi(d.sonDeneme) + ' denendi' : db.tur !== 'kilitli' && d.alindi ? 'son durum ' + onceYazi(d.alindi) : ''
+    : d.kimlik || d.deneniyor ? '' : d.sonDeneme && db.tur === 'yok' ? onceYazi(d.sonDeneme) + ' denendi' : db.tur === 'kilitli' && d.durum === 'bağlı' ? (uyg ? uyg.kisa : '') : db.tur !== 'kilitli' && d.alindi ? 'son durum ' + onceYazi(d.alindi) : ''
   const buyuk = acik ? kalanYazi(kalanSn(d)).replace(' kaldı', '').replace(/^süresiz$/, 'Süresiz') : db.ad
   return (
     <li className={'kp-tahta ' + db.tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
@@ -126,10 +126,10 @@ function TahtaKart({ t, d, adlar, usbler, secim, secili, sec, detay, hizli, dene
 
 const adSinifi = (ad) => (String(ad || '').length > 8 ? 'uzun' : undefined)
 // Kilitsiz (yalnız betik) tahta kartı. Durum yedek hattan "selam"la ölçülür; kilit işi yok, düğmesi ayar gönderir.
-function BetikKart({ x, ad, is, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
+function BetikKart({ x, ad, is, uyg, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
   const eski = !zilDestekli(x.betik)
   const tur = eski ? 'yok' : basliyor ? 'baglaniyor' : betikTur(acik), durumAd = basliyor ? 'Başlatılıyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
-  const son = x.zaman ? 'ayar ' + onceYazi(x.zaman) + (x.sonuc === 'hata' ? ' · hata' : x.sonuc === 'uyari' ? ' · uyarı' : '') : ''
+  const son = uyg && x.sonuc === 'tamam' ? uyg.kisa : x.zaman ? 'ayar ' + onceYazi(x.zaman) + (x.sonuc === 'hata' ? ' · hata' : x.sonuc === 'uyari' ? ' · uyarı' : '') : ''
   return (
     <li className={'kp-tahta kp-kilitsiz ' + tur + (aktif ? ' aktif' : '')}>
       <button type="button" className="kp-ekran" aria-label={ad + ', ' + durumAd + ', ayrıntı'} title={x.ozet} onClick={() => detay(x.tahta)}>
@@ -911,12 +911,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 })()}
                 <YayilimKart y={yay} okul={okul} tumu={tumu} durumlar={durumlar} />
                 {!!buOkul.length && <ul className="kp-izgara" aria-label="Kilitli tahtalar">
-                  {gorunen.map((t) => <TahtaKart key={t.id} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
+                  {gorunen.map((t) => <TahtaKart key={t.id} uyg={uygulamaDurumu(surumler, { kilit: surumlu[t.id] && surumlu[t.id].surum, bekleyen: dur(t.id).bekleyenSurum })} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
                 </ul>}
                 {!secim && !!betikGorunen.length && <>
                   <h2 className="kp-bolum-bas">Kilitsiz tahtalar</h2>
                   <ul className="kp-izgara" aria-label="Kilitsiz tahtalar">
-                    {betikGorunen.map((b) => <BetikKart key={'b:' + b.x.tahta} is={betikIs(b.x)} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
+                    {betikGorunen.map((b) => <BetikKart key={'b:' + b.x.tahta} is={betikIs(b.x)} uyg={uygulamaDurumu(surumler, { betik: b.x.betik, gonderildi: betikBekler(betikIs(b.x)) })} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
                   </ul></>}
                 {!gorunen.length && !betikGorunen.length && <p className="kp-bolum-bos">{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</p>}
                 {!!secililer.length && (

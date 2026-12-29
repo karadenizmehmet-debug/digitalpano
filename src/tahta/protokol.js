@@ -45,6 +45,8 @@ const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
 
 // Masaüstü düzeni (1.0.56): bir tahtadan alınıp ötekilere giden simge adları ve yerleri. Betikteki denetimin aynısı: yalnız
 // kısayollar ve bilinen klasörler, dosya içeriği yok. Geçersizse null, geçerliyse temiz kopya.
+// Seçmeli geri alma (1.0.64): ayar-sifirla { tur: 'secili', adimlar } — betik 2.20.0+ ister.
+export const SIFIR_ADIMLARI = ['chrome', 'firefox', 'varsayilan', 'duzen'], SIFIR_BETIK = '2.20.0'
 export const DUZEN_BETIK = '2.13.0'
 // Genel ayar (1.0.60): kilitli = açılışta döner, sürüklenemez; sabit = sürüklenir, açılışta döner; pasif = dokunulmaz.
 export const DUZEN_MODLARI = ['kilitli', 'sabit', 'pasif']

@@ -4,6 +4,7 @@ import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.js'
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
 import { AcDugmesi, DURUM_IKON, IsDurumu, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { uygulamaDurumu } from '../../tahta/surumler.js'
 import { kilitIsDurumu } from '../../tahta/betik.js'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
@@ -109,6 +110,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
   const aginfo = ayar.aglar && ayar.aglar[t.id], uzakYazi = aginfo && aginfo.wol === 'acik' ? 'Aynı ağda açık bir tahta ve BIOS ayarı varsa uzaktan başlatılabilir' : 'Uzaktan yeniden açılamaz; biri gidip açmalı'
   const ac = (dk) => kom('ac', acmaVerisi(dk))
   const ks = kalanSn(d)
+  const uyg = uygulamaDurumu(surumler, { kilit: d.surum || (ayar.surumler || {})[t.id], bekleyen: d.bekleyenSurum })
   const isD = kilitIsDurumu(d.betik, d.kilitli)
   const buyuk = acik ? kalanYazi(ks).replace(/^süresiz$/, 'Süresiz açık') : db.tur === 'kilitli' ? 'Kilitli' : db.tur === 'bekliyor' ? 'Bağlandı' : db.ad
   const satir = (ikon, renk, ad, alt, f, ok, ekSinif) => (
@@ -134,6 +136,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         {bagli(d) && azYerYazi(d.bosMb) && <p className="kp-uyari">{azYerYazi(d.bosMb)}</p>}
         {bagli(d) && yansitYazi(d.yansit) && <p className="kp-uyari">{yansitYazi(d.yansit)}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
+        {d.ilerleme == null && uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
         {bagli(d) && <IsDurumu v={isD} zaman={isD && isD.zaman} />}
         <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
@@ -154,35 +157,35 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             <button type="button" key={ad} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{ad}</button>))}
         </div>
 
-        <Katman ikon="kilit" renk="civit" baslik="Kilit ekranı" alt={(iletim && ILETIM[iletim]) || (ekranOzel === 'pano' ? 'Hep pano' : ekranOzel === 'sade' ? 'Sade ekran' : 'Okulun ayarı: ' + (genelMod === 'sade' ? 'sade ekran' : 'dijital pano'))}>
+        <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
+          guncelleme={<>
+            {satir('yukle', 'yesil', 'Uygulamayı güncelle', sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle) }, 'sag')}
+            {sec.el}
+          </>}
+          dosya={<DosyaGonder t={t} d={d} b={b} say={say} />}
+          kilit={<Katman ikon="kilit" renk="civit" baslik="Kilit ve giriş" alt={(iletim && ILETIM[iletim]) || 'Kilit ekranı: ' + (ekranOzel === 'pano' ? 'hep pano' : ekranOzel === 'sade' ? 'sade ekran' : 'okulun ayarı')}>
           <div className="kp-secenekler" role="radiogroup" aria-label="Bu tahtanın kilit ekranı">
             {[['', 'Okulun genel ayarı', 'Şu an: ' + (genelMod === 'sade' ? 'sade ekran' : 'dijital pano')], ['pano', 'Bu tahtada hep pano', ''], ['sade', 'Bu tahtada sade ekran', 'Yalnız okul adı ve saat']].map(([m, ad, alt]) => (
               <label key={m} className={ekranOzel === m ? 'secili' : ''}><input type="radio" name={'ekran-' + t.id} checked={ekranOzel === m} onChange={() => ekranSec(m)} /><span>{ad}{alt && <small>{alt}</small>}</span></label>))}
           </div>
-        </Katman>
-
-        <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} />
-
-        <Katman ikon="yenile" baslik="Bakım" alt="Dosya gönder, USB bellek, açılış kaydı, güncelleme, yeniden başlatma">
           <div className="kp-satirlar">
-            <DosyaGonder t={t} d={d} b={b} say={say} />
-            {satir('usb', 'mor', 'USB bellek tanıt', 'Belleği önce bu tahtaya takın', usbTanit, 'sag')}
-            {satir('qr', '', 'Yeniden kuruldu, QR okut', 'Pardus baştan kurulduysa: ad ve ayarlar kalır', yenidenKur, 'sag')}
             <button type="button" className="kp-satir" aria-expanded={!!kayitlar} onClick={kayitGetir}><span className="kp-kutu-ik"><Ikon ad="liste" boy={19} /></span><span className="kp-satir-ad"><b>Açılış kaydı</b><small>Son 30 açılış: kim, ne zaman, nasıl</small></span><span className="kp-ok-ikon"><Ikon ad={kayitlar ? 'asagi' : 'sag'} boy={18} /></span></button>
             {kayitlar && <div className="kp-satir-ic" style={{ paddingLeft: 14 }}>{!kayitlar.length ? <small className="kp-soluk">Kayıt yok.</small> : (
               <table className="kp-tablo sabit"><thead><tr><th>Zaman</th><th>Yol</th><th>Kim</th></tr></thead>
                 <tbody>{kayitlar.slice(0, 30).map((k, i) => <tr key={i}><td>{tarih(k.zaman)}</td><td>{YOL[k.yol] || k.yol}</td><td>{k.kim ? kimAdi(k.kim) : '—'}</td></tr>)}</tbody></table>)}</div>}
-            {satir('yukle', '', 'Güncelleme gönder', sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle) }, 'sag')}
-            {sec.el}
-            <BetikPaket t={t} d={d} b={b} kasa={kasa} say={say} durumYaz={durumYaz} />
-            {satir('yenile', '', 'Yeniden başlat', 'Onay sorar', () => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' }))}
+            {satir('usb', 'mor', 'USB bellek tanıt', 'Belleği önce bu tahtaya takın', usbTanit, 'sag')}
+            {satir('kilitAcik', '', 'Kilidi kaldır', kaldirSebep || 'Tahta betikle yönetilir, sonra yeniden kurulabilir', () => (kaldirSebep ? say(t.ad + ': ' + kaldirSebep) : kilitKaldir()), 'sag')}
           </div>
-        </Katman>
+        </Katman>}
+          bakim={<>
+            {satir('qr', '', 'Yeniden kuruldu, QR okut', 'Pardus baştan kurulduysa: ad ve ayarlar kalır', yenidenKur, 'sag')}
+            <BetikPaket t={t} d={d} b={b} kasa={kasa} say={say} durumYaz={durumYaz} />
+          </>} />
 
-        <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Her biri önce onay sorar" sinif="tehlike">
+        <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Yeniden başlat, kapat, fabrika, listeden sil · onay sorar" sinif="tehlike">
           <div className="kp-satirlar kp-tehlikeli">
+            {satir('yenile', '', 'Yeniden başlat', 'Onay sorar', () => kom('yeniden-baslat', {}, { baslik: t.ad + ' yeniden başlatılsın mı?', metin: 'Tahta kapanıp açılır; açık oturum kapanır.', tamam: 'Yeniden başlat' }))}
             {satir('guc', 'kirmizi', 'Tahtayı kapat', uzakYazi, () => kom('kapat', {}, { baslik: t.ad + ' kapatılsın mı?', metin: 'Tahta tamamen kapanır. ' + uzakYazi + '.', tamam: 'Tahtayı kapat', tehlike: true }), null, 'kirmizi')}
-            {satir('kilitAcik', 'kirmizi', 'Kilidi kaldır', kaldirSebep || 'Tahta betikle yönetilir, sonra yeniden kurulabilir', () => (kaldirSebep ? say(t.ad + ': ' + kaldirSebep) : kilitKaldir()), null, 'kirmizi')}
             {satir('yenile', 'kirmizi', 'Fabrika ayarları', 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır', fabrika, null, 'kirmizi')}
             {satir('cop', 'kirmizi', 'Listeden sil', 'Yeniden eklemek için kurulum QR\'ı gerekir', async () => { if (await dlg.onay({ baslik: t.ad + ' listeden silinsin mi?', metin: 'Tahta bu panelden kaldırılır. Yeniden eklemek için kurulum QR\'ı gerekir.', tamam: 'Listeden sil', tehlike: true })) { sil(t.id); geri() } }, null, 'kirmizi')}
           </div>

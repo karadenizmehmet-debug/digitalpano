@@ -11,8 +11,8 @@
 //    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
-import { okulImleri, ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
-import { AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
+import { SIFIR_AD, SIFIR_SECENEK, okulImleri, ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
+import { seciliSifirDestekli, AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
 import { DUZEN_BETIK } from '../../tahta/protokol.js'
 import { useDiyalog, tarih } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
@@ -28,7 +28,7 @@ function paketOzet(z) {
     if (g.adimlar && g.adimlar.length) p.push(g.adimlar.map((a) => ADIM_AD[a] || a).join(', '))
     if (g.duzen) p.push('masaüstü düzeni')
     if (g.otoGiris) p.push('otomatik giriş ' + (g.otoGiris === 'ac' ? 'açık' : 'kapalı'))
-    if (g.sifirla) p.push(g.sifirla === 'fabrika' ? 'fabrika ayarları' : 'betik ayarlarını geri alma')
+    if (g.sifirla) p.push(Array.isArray(g.sifirla) ? g.sifirla.map((a) => SIFIR_AD[a] || a).join(', ') + ' geri alma' : g.sifirla === 'fabrika' ? 'fabrika ayarları' : 'betik ayarlarını geri alma')
     if (g.sistem) p.push('sistem güncellemesi' + (g.sistemZaman === 'hemen' ? ' (hemen)' : g.sistemZaman === 'acilista' ? ' (açılışta)' : ''))
     return { surum: g.surum, zaman: g.zaman, yazi: p.join(' · ') }
   } catch (e) { return null }
@@ -118,6 +118,11 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         metin: 'Betiğin ayarları geri alınır; tahta yeniden başlayınca öğretmen hesabının masaüstü ve görev çubuğu ayarları ilk haline döner. Öğretmen dosyaları, otomatik giriş ve panel bağlantısı kalır. Geri alınamaz.',
         dogrula: (v) => (String(v.d).replace(/\s+/g, ' ').trim() === hedef.ad ? '' : 'Ad tutmuyor. ' + hedef.ad + ' yazın.') })
       if (ad === null) return
+    } else if (seciliSifirDestekli(hedef.betik)) {
+      const r = await dlg.form({ baslik: hedef.ad + ': hangi ayarlar geri alınsın?', tamam: 'Geri al', metin: 'Yalnız seçtikleriniz geri alınır. Otomatik giriş, panel bağlantısı ve öğretmen dosyaları değişmez. Tahta kapalıysa açılınca yapılır.',
+        alanlar: [{ ad: 'adimlar', tur: 'kutular', etiket: 'Geri alınacaklar', deger: [], zorunlu: true, secenekler: SIFIR_SECENEK }] })
+      if (!r) return
+      tur = r.adimlar.length === SIFIR_SECENEK.length ? 'betik' : r.adimlar
     } else if (!(await dlg.onay({ baslik: hedef.ad + ': betik ayarları geri alınsın mı?', tamam: 'Geri al',
       metin: 'Tarayıcı ayarları, eklenen yer imleri, varsayılan tarayıcı ve sabitlenen masaüstü düzeni geri alınır. Otomatik giriş, panel bağlantısı ve öğretmen dosyaları kalır. Tahta kapalıysa açılınca yapılır.' }))) return
     await gonder(hedef, { sormadan: true, ekler: [], sifirla: tur })

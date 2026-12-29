@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.64",
+      "betik": "2.20.0",
+      "boyut": 1459689,
+      "sha256": "6199d90dfdd092d9c355e141c5edaf4ac84ebc76ff0cfc34a67ca44f9472647d",
+      "tarih": "29 Aralık 2026",
+      "not": "Ayarları seçerek geri alma (Chrome, Firefox, varsayılan tarayıcı, masaüstü düzeni)"
+    },
+    {
       "surum": "1.0.63",
       "betik": "2.19.0",
       "boyut": 1458886,
@@ -15,14 +23,6 @@
       "sha256": "83310a5f99dde6fdd72ef22c3e43527ebcbec33a20a6079dffef58a9bc327669",
       "tarih": "29 Aralık 2026",
       "not": "Betik 2.18.0: güncellemede yüzde ve 'Lütfen tahtayı kapatmayınız', betikli tahtaya mesaj, panelde bitti bilgisi"
-    },
-    {
-      "surum": "1.0.61",
-      "betik": "2.17.0",
-      "boyut": 1455800,
-      "sha256": "9782e446e8e3687deb58a1741adfcf83fc9939cea1e06d0a960b853914b3c044",
-      "tarih": "29 Aralık 2026",
-      "not": "Betik 2.17.0: hazır yer imleri EBA, YouTube, MEBİ; yeni tahta eski paketin ayarlarını almaz; yalnız betik kurulumunda sıfır ayar"
     }
   ]
 }

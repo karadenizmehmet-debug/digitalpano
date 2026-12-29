@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { ISTEK_BETIK, istekDestekli, MESAJ_BETIK, mesajDestekli, GUC_BETIK, ZIL_BETIK, betikTur, KILIT_KUR_BETIK, OTO_GIRIS_BETIK, gucDestekli, kilitKurDestekli, otoGirisDestekli, zilDestekli } from '../../tahta/betikOkul.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { duzenBetikDestekli } from '../../tahta/betik.js'
-import { IsDurumu, Katman } from './ortak.jsx'
+import { IsDurumu, Katman, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { betikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
 import { useSurumSec } from './SurumSec.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
 
@@ -30,6 +31,7 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosya
   const sifirSebep = istekDestekli(x.betik) ? null : 'Betik v' + ISTEK_BETIK + ' gerekir: önce güncelleme gönderin'
   const yap = async (is, f) => { setMesgul(is); try { return await f() } finally { setMesgul('') } }
   const durumGetir = async () => { if (tablo) return setTablo(null); const v = await yap('durum', () => istek(x, ad, 'durum')); if (v) setTablo(v) }
+  const uyg = uygulamaDurumu(surumler, { betik: x.betik, gonderildi: betikBekler(is) })
   const dene = async () => { setDeneniyor(true); try { await yokla(x.tahta) } finally { setDeneniyor(false) } }
   return (
     <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>
@@ -43,15 +45,15 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosya
           <div><em>DURUM</em><b>{durum}</b>
             <small>{eski ? 'Bu bilgi için betik v' + ZIL_BETIK + ' ya da sonrası gerekir. Aşağıdan güncelleme gönderin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
         </div>
+        {uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
         <IsDurumu v={is} zaman={is && (is.tur === 'tamam' || is.tur === 'uyari' || is.tur === 'hata') ? x.zaman : null} />
         {x.yenidenBaslat && is && is.tur !== 'suruyor' && <p className="kp-ipucu" style={{ margin: '0 0 12px' }}>Tahta yeniden başlatma bekliyor.</p>}
-        <div className="kp-detay-eylem">
-          {!eski && acik === false && (basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
+        {!eski && acik === false && <div className="kp-detay-eylem">
+          {(basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
             : !baslatSebep ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button>
             : <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>)}
-          <button type="button" className={'kp-btn kp-btn-buyuk' + (!eski && acik === false && !baslatSebep ? '' : ' kp-btn-birincil')} disabled={surer} onClick={() => gonder(hedef)}><Ikon ad="yukle" boy={18} />Ayar gönder…</button>
-          {!eski && acik === false && <button type="button" className="kp-btn kp-btn-buyuk" disabled={deneniyor} onClick={dene}>{deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>}
-        </div>
+          <button type="button" className="kp-btn kp-btn-buyuk" disabled={deneniyor} onClick={dene}>{deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
+        </div>}
 
         <div className="kp-hizli">
           {[['mesaj', 'Mesaj', mesajSebep || 'Mesaj gönder, tahtada 15 sn görünür', !!mesajSebep, () => mesaj(x, ad)], ['karart', 'Karart', istekSebep || 'Ekranı karart', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'karart'))],
@@ -60,34 +62,33 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosya
         </div>
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
 
-        <div className="kp-bolum"><h3>Tahta ayarları</h3><div className="kp-satirlar">
-          <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={imSayi + ' site · düzenleyip bu tahtaya gönder'} kapali={surer} f={() => gonder(hedef, { ekler: ['imler'], sormadan: true })} />
-          <Satir ikon="indir" ad="Masaüstü düzenini al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Bu tahtada sabitlenen simge yerlerini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
-          {duzen && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Betik v2.13.0 gerekir: önce güncelleme gönderin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => gonder(hedef, { ekler: ['duzen'] })} />}
-          <Satir ikon="kilit" ad="Otomatik giriş" alt={otoGirisDestekli(x.betik) ? 'Aç ya da kapat · yeniden başlayınca geçerli olur' : 'Betik v' + OTO_GIRIS_BETIK + ' gerekir: önce güncelleme gönderin'} kapali={surer || !otoGirisDestekli(x.betik)} f={() => otoGiris(hedef)} />
-          <Satir ikon="yenile" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri" kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
-          <Satir ikon="goz" ad="Durum" alt={mesgul === 'durum' ? 'Tahtaya soruluyor…' : istekSebep || 'Betik sürümü, son uygulama, tarayıcılar, yer imleri'} kapali={!tablo && (!!istekSebep || !!mesgul)} f={durumGetir} ok={tablo ? 'asagi' : 'sag'} />
-          {tablo && <div className="kp-satir-ic"><DurumTablo v={tablo} /></div>}
-          <Satir ikon="yenile" ad="Sıfırla (betik)" alt={sifirSebep || 'Betiğin yaptığı ayarlar geri alınır, otomatik giriş kalır'} kapali={surer || !!sifirSebep} f={() => sifirla(hedef, 'betik')} />
-        </div></div>
-
-        <Katman ikon="yenile" baslik="Bakım" alt="Ad, güncelleme"><div className="kp-satirlar">
-          <Satir ikon="kalem" ad="Adı değiştir" alt="Yalnız panelde görünür" f={() => adDegistir(x, ad)} />
-          <Satir ikon="yukle" ad="Güncelleme gönder" alt={sec.iniyor ? 'Paket indiriliyor…' : 'Sürüm listeden seçilir · yalnız betik yenilenir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
+        {/* v2.56: kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı başlıklar, aynı sıra */}
+        <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' ? ' · v' + surumler[0].surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
+          <Satir ikon="yukle" renk="yesil" ad="Uygulamayı güncelle" alt={sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
+          <Satir ikon="yenile" ad="Pardus'u güncelle" alt="Pardus/ETAP sistem güncellemeleri" kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
         </div></Katman>
-
-        <Katman ikon="kilit" baslik="Kilit" alt="Bu tahtaya kilit kur"><div className="kp-satirlar">
+        <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ayarları" alt="Chrome, Firefox, yer imleri, geri alma"><div className="kp-satirlar">
+          <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" kapali={surer} f={() => gonder(hedef)} />
+          <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={imSayi + ' site · düzenleyip gönder'} kapali={surer} f={() => gonder(hedef, { ekler: ['imler'], sormadan: true })} />
+          <Satir ikon="geri" ad="Ayarları geri al…" alt={sifirSebep || 'Chrome, Firefox, varsayılan tarayıcı, masaüstü düzeni: seçtiğiniz geri alınır'} kapali={surer || !!sifirSebep} f={() => sifirla(hedef, 'betik')} />
+        </div></Katman>
+        <Katman ikon="duzen" renk="mor" baslik="Masaüstü" alt="Simge düzeni"><div className="kp-satirlar">
+          <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Sabitlenen simge yerlerini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
+          {duzen && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Betik v2.13.0 gerekir: önce güncelleme gönderin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => gonder(hedef, { ekler: ['duzen'] })} />}
+        </div></Katman>
+        <Katman ikon="kilit" renk="civit" baslik="Kilit ve giriş" alt="Otomatik giriş, bu tahtaya kilit kurma"><div className="kp-satirlar">
+          <Satir ikon="kilit" ad="Otomatik giriş" alt={otoGirisDestekli(x.betik) ? 'Aç ya da kapat · yeniden başlayınca geçerli olur' : 'Betik v' + OTO_GIRIS_BETIK + ' gerekir: önce güncelleme gönderin'} kapali={surer || !otoGirisDestekli(x.betik)} f={() => otoGiris(hedef)} />
           <Satir ikon="kilit" ad="Kilidi kur" alt={kurSebep || 'USB gerekmez, paket tahtada (v' + depo + ')'} kapali={!!kurSebep || surer} f={() => kilitKur(x, ad)} />
         </div></Katman>
-
-        <Katman ikon="guc" renk="kirmizi" baslik="Kapat, yeniden başlat, sıfırla" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
+        <Katman ikon="goz" baslik="Bilgi ve bakım" alt={'Betik' + (x.betik !== '?' ? ' v' + x.betik : '') + (x.zaman ? ' · son sonuç ' + onceYazi(x.zaman) : '')}><div className="kp-satirlar">
+          <Satir ikon="goz" ad="Durum" alt={mesgul === 'durum' ? 'Tahtaya soruluyor…' : istekSebep || 'Betik sürümü, son uygulama, tarayıcılar, yer imleri'} kapali={!tablo && (!!istekSebep || !!mesgul)} f={durumGetir} ok={tablo ? 'asagi' : 'sag'} />
+          {tablo && <div className="kp-satir-ic"><DurumTablo v={tablo} /></div>}
+        </div></Katman>
+        <Katman ikon="guc" renk="kirmizi" baslik="Kapat, sıfırla, sil" alt="Yeniden başlat, kapat, fabrika, listeden sil · onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
           <Satir ikon="yenile" ad="Yeniden başlat" alt={gucAlt} kapali={gucKapali} f={() => guc(x, ad, 'yeniden-baslat')} />
           <Satir ikon="guc" renk="kirmizi" ad="Tahtayı kapat" alt={gucKapali || !baslatSebep || baslatSebep === 'gonderen-yok' ? gucAlt : gucAlt + '. Uzaktan yeniden açılamaz'} kapali={gucKapali} f={() => guc(x, ad, 'kapat')} />
           <Satir ikon="yenile" renk="kirmizi" ad="Fabrika ayarları" alt={sifirSebep || 'Tahta Ayar betiği; tahtanın adı yazılarak onaylanır'} kapali={surer || !!sifirSebep} f={() => sifirla(hedef, 'fabrika')} />
-        </div></Katman>
-
-        <Katman ikon="cop" renk="kirmizi" baslik="Listeden sil" alt="Önce onay sorar" sinif="tehlike"><div className="kp-satirlar kp-tehlikeli">
           <Satir ikon="cop" renk="kirmizi" ad="Listeden sil" alt="Tahtadaki betiğe dokunmaz" ok={null} f={() => sil(x, ad)} />
         </div></Katman>
       </div>

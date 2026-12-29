@@ -3,7 +3,7 @@
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { imzala } from './imza.js'
-import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
+import { SIFIR_ADIMLARI, SIFIR_BETIK, AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
 // Tahtaya özel paketi okuyan ilk betik (v2.20).
@@ -44,7 +44,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
   if (govde.sistem) govde.sistemZaman = sistemZaman
   if (duzen !== null) { govde.duzen = duzenTemiz(duzen); if (!govde.duzen) throw new Error('Masaüstü düzeni geçersiz') }   // v2.48, betik 2.13.0+
   if (otoGiris !== null) { if (!['ac', 'kapat'].includes(otoGiris)) throw new Error('Otomatik giriş seçimi geçersiz'); govde.otoGiris = otoGiris }   // v2.50, betik 2.15.0+
-  if (sifirla !== null) { if (tahta === null || !['betik', 'fabrika'].includes(sifirla)) throw new Error('Sıfırlama yalnız tek tahtaya gönderilir'); govde.sifirla = sifirla }   // v2.55, betik 2.19.0+
+  if (sifirla !== null) { if (tahta === null || !(['betik', 'fabrika'].includes(sifirla) || (Array.isArray(sifirla) && sifirla.length && sifirla.every((a) => SIFIR_ADIMLARI.includes(a))))) throw new Error('Sıfırlama yalnız tek tahtaya gönderilir'); govde.sifirla = sifirla }   // v2.55, betik 2.19.0+
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -220,6 +220,7 @@ export async function mesajGonder({ okul, tahta, metin, gizli, getir, kok, sureM
 // Karart, uyandır, durum (v2.55, betik 2.19.0+): imzalı "istek" zili. Durum yanıtı düzen ve yer imlerini de taşır.
 // Dönen: { sonuc: tamam | oturum-yok | saat | hata | yanit-yok | ulasilamadi, durum }
 export const ISTEK_BETIK = '2.19.0'
+export const seciliSifirDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, SIFIR_BETIK) >= 0
 export const istekDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ISTEK_BETIK) >= 0
 export function istekYap({ okul, tahta, is, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')

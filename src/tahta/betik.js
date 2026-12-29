@@ -14,8 +14,8 @@ const surumMu = (s) => typeof s === 'string' && /^\d+\.\d+\.\d+$/.test(s)
 // Sistem güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
 export function sistemEngel(kilitSurum, betikSurum) {
   if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Kilit v' + SISTEM_KILIT_SURUM + ' ya da sonrası gerekir.'
-  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar betiği yok. Önce Bakım > Betik sürümü gönder (v' + SISTEM_BETIK_SURUM + '+).'
-  if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Betik v' + SISTEM_BETIK_SURUM + ' ya da sonrası gerekir (tahtada v' + betikSurum + '). Önce Bakım > Betik sürümü gönder.'
+  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar betiği yok. Önce Bilgi ve bakım > Betik sürümü gönder (v' + SISTEM_BETIK_SURUM + '+).'
+  if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Betik v' + SISTEM_BETIK_SURUM + ' ya da sonrası gerekir (tahtada v' + betikSurum + '). Önce Bilgi ve bakım > Betik sürümü gönder.'
   return null
 }
 
@@ -54,8 +54,12 @@ export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).lengt
 export const duzenYazi = (k) => (k ? k.tahta + ' tahtasından, ' + simgeSayisi(k.duzen) + ' simge' : 'Henüz düzen alınmadı')
 
 export const ADIM_AD = { chrome: 'Chrome ayarları', firefox: 'Firefox ayarları', varsayilan: 'Varsayılan tarayıcı', klasor: 'Masaüstü klasörleri', temizlik: 'Temizlik', saat: 'Saat eşitleme' }
+// Geri alınabilen ayarlar (v2.56). Klasör, temizlik ve saat geri alınmaz: klasörde öğretmen dosyaları vardır, ötekiler kalıcı ayar bırakmaz.
+export const SIFIR_AD = { chrome: 'Chrome', firefox: 'Firefox', varsayilan: 'Varsayılan tarayıcı', duzen: 'Masaüstü düzeni' }
+export const SIFIR_SECENEK = [['chrome', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['firefox', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['varsayilan', 'Önceki varsayılana döner'], ['duzen', 'Simge kilidi kalkar, simgeler yerinde kalır']].map(([deger, alt]) => ({ deger, ad: SIFIR_AD[deger], alt }))
+export const SIFIR_KILIT = '1.0.64'
 export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
-export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', 'sifirla-secili': 'Seçilenleri geri alma', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
 export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
 export const YOL_AD = { usb: 'USB', panel: 'Panel' }
 export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }
@@ -63,7 +67,7 @@ export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'T
 // Tahtanın 'ok:false' yanıtındaki hata kodları.
 export const HATA_AD = {
   gecersiz: 'İstek geçersiz.',
-  'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bakım > Betik sürümü gönder.',
+  'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bilgi ve bakım > Betik sürümü gönder.',
   'betik-eski': 'Tahtadaki betik eski: sistem güncellemesi v2.4.0, masaüstü düzeni v2.13.0 ister. Önce güncelleme gönderin.',
   onay: 'Tahta adı tutmadı.',
   mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',
