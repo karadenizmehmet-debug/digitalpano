@@ -250,3 +250,14 @@ export function UstBant({ marka, surum, bolum, bolumSec, okul, dark, temaDegisti
 export async function okulSor(dlg, schools, okul) {
   return dlg.sec({ baslik: 'Okul seçin', tamam: 'Seç', deger: okul, secenekler: schools.map((s) => ({ deger: s.id, ad: s.ad })) })
 }
+
+// Gönderilen işin durumu (v2.54): bekliyor / uygulanıyor / bitti / hata. v: betikIsDurumu ya da kilitIsDurumu
+export function IsDurumu({ v, zaman }) {
+  if (!v) return null
+  return (
+    <div className={'kp-is ' + v.tur} role="status">
+      <b>{v.tur === 'suruyor' && <i className="kp-don" aria-hidden="true" />}{v.baslik}</b>{zaman ? <span className="kp-soluk"> · {onceYazi(zaman)}</span> : null}
+      {v.yuzde != null && <div className="kp-ilerleme"><i style={{ width: v.yuzde + '%' }} /></div>}
+      {v.alt && <small>{v.alt}</small>}
+    </div>)
+}

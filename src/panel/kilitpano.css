@@ -214,6 +214,12 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app .kp-buyuk-durum.yok em{color:var(--kirmizi-y)}
 .kp-app .kp-uyari{padding:10px 12px;border-radius:10px;background:var(--amber-z);color:var(--amber-y);font-size:14px;margin:0 0 12px}
 .kp-app .kp-uyari.kirmizi{background:var(--kirmizi-z);color:var(--kirmizi-y)}
+.kp-app .kp-is{margin:0 0 12px;padding:10px 12px;border-radius:10px;border-left:4px solid var(--cizgi2);background:var(--zemin);overflow-wrap:anywhere}
+.kp-app .kp-is small{display:block;margin-top:3px;color:var(--soluk);font-size:14px}
+.kp-app .kp-is.suruyor{border-color:var(--mavi)}
+.kp-app .kp-is.tamam{border-color:#2f9e5f}
+.kp-app .kp-is.uyari,.kp-app .kp-is.bekliyor{border-color:#d99a1c}
+.kp-app .kp-is.hata{border-color:#d14343}
 .kp-app .kp-ilerleme{height:6px;border-radius:3px;background:var(--cizgi2);overflow:hidden;margin:6px 0 2px}
 .kp-app .kp-ilerleme i{display:block;height:100%;background:var(--mavi)}
 .kp-app .kp-eylemler{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}

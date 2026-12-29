@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { usbJetonYap, manifestoYap, kalanYazi, acanYazi } from '../../tahta/usb.js'
 import { YOL, usbKaydiAc, usbKaydiSil, usbSor } from './yardim.js'
-import { AcDugmesi, DURUM_IKON, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { AcDugmesi, DURUM_IKON, IsDurumu, Katman, acmaVerisi, bagli, durumBilgi, kalanSn, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { kilitIsDurumu } from '../../tahta/betik.js'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
 import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/toplu.js'
@@ -108,6 +109,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
   const aginfo = ayar.aglar && ayar.aglar[t.id], uzakYazi = aginfo && aginfo.wol === 'acik' ? 'Aynı ağda açık bir tahta ve BIOS ayarı varsa uzaktan başlatılabilir' : 'Uzaktan yeniden açılamaz; biri gidip açmalı'
   const ac = (dk) => kom('ac', acmaVerisi(dk))
   const ks = kalanSn(d)
+  const isD = kilitIsDurumu(d.betik, d.kilitli)
   const buyuk = acik ? kalanYazi(ks).replace(/^süresiz$/, 'Süresiz açık') : db.tur === 'kilitli' ? 'Kilitli' : db.tur === 'bekliyor' ? 'Bağlandı' : db.ad
   const satir = (ikon, renk, ad, alt, f, ok, ekSinif) => (
     <button type="button" className={'kp-satir' + (ekSinif ? ' ' + ekSinif : '')} onClick={f}><span className={'kp-kutu-ik ' + renk}><Ikon ad={ikon} boy={19} /></span><span className="kp-satir-ad"><b>{ad}</b>{alt && <small>{alt}</small>}</span>{ok && <span className="kp-ok-ikon"><Ikon ad={ok} boy={18} /></span>}</button>)
@@ -132,6 +134,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         {bagli(d) && azYerYazi(d.bosMb) && <p className="kp-uyari">{azYerYazi(d.bosMb)}</p>}
         {bagli(d) && yansitYazi(d.yansit) && <p className="kp-uyari">{yansitYazi(d.yansit)}</p>}
         {d.ilerleme != null && <div style={{ margin: '0 0 12px' }}><small className="kp-soluk">Güncelleme gönderiliyor · %{d.ilerleme}</small><div className="kp-ilerleme"><i style={{ width: d.ilerleme + '%' }} /></div></div>}
+        {bagli(d) && <IsDurumu v={isD} zaman={isD && isD.zaman} />}
         <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
             : !bagli(d) ? <>

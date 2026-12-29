@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.62",
+      "betik": "2.18.0",
+      "boyut": 1458220,
+      "sha256": "83310a5f99dde6fdd72ef22c3e43527ebcbec33a20a6079dffef58a9bc327669",
+      "tarih": "29 Aralık 2026",
+      "not": "Betik 2.18.0: güncellemede yüzde ve 'Lütfen tahtayı kapatmayınız', betikli tahtaya mesaj, panelde bitti bilgisi"
+    },
+    {
       "surum": "1.0.61",
       "betik": "2.17.0",
       "boyut": 1455800,
@@ -15,14 +23,6 @@
       "sha256": "0d965d21c28e07b3732ad6e43f969afb28f0cb4990f920698810934b005ab0fd",
       "tarih": "29 Aralık 2026",
       "not": "Masaüstü simgeleri kilitlenir; panelden Kilitli, Taşınabilir ya da Pasif seçilir (betik 2.16.0)."
-    },
-    {
-      "surum": "1.0.59",
-      "betik": "2.15.0",
-      "boyut": 1452467,
-      "sha256": "d49aa24e4af0f490e8f1cfcf1e2dfeb723b53058d5d7efea20c9329286c750cf",
-      "tarih": "29 Aralık 2026",
-      "not": "Tahta açıkken Yansıt düğmesi: telefon ya da tablet ekranı tahtada (CastHop). Tahta gereken paketleri internetten arkada kurar."
     }
   ]
 }

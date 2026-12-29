@@ -112,6 +112,16 @@ export function betikOzet(b, kilitSurum) {
   return { tur, yazi: p.join(' · ') }
 }
 
+// Kilitli tahtada gönderilen işin durumu (v2.54): tahtanın düzenli durum bildiriminden. betikIsDurumu ile aynı biçim.
+export function kilitIsDurumu(b, kilitli) {
+  if (!b) return null
+  const s = b.son, ad = s && (ISLEM_AD[s.islem] || s.islem), sira = (Array.isArray(b.bekleyen) ? b.bekleyen : []).map((x) => ISLEM_AD[x] || x).join(', '), y = Number.isInteger(b.yuzde) ? b.yuzde : null
+  if (s && s.sonuc === 'calisiyor') return { tur: 'suruyor', baslik: ad + ' uygulanıyor' + (y !== null ? ' · %' + y : ''), alt: sira ? 'Sırada: ' + sira : '', yuzde: y }
+  if (sira) return { tur: 'bekliyor', baslik: kilitli ? 'Sırada, birazdan başlar' : 'Bekliyor, tahta kilitlenince uygulanır', alt: sira, yuzde: null }
+  if (!s || !s.islem) return null
+  return { tur: s.sonuc, baslik: ad + (s.sonuc === 'hata' ? ': tamamlanamadı' : s.sonuc === 'uyari' ? ': bitti, uyarı var' : ': bitti ✓'), alt: s.yenidenBaslat ? 'Tahta yeniden başlatma bekliyor' : '', yuzde: null, zaman: zamanCoz(s.zaman) }
+}
+
 // Hazır yer imleri (v2.53): betiğin ilk kurulum listesiyle aynı (tahta-kurulum.sh YER_IMLERI). Okul kendi listesini kaydedene dek görünür.
 export const HAZIR_IMLER = [{ ad: 'EBA', url: 'https://www.eba.gov.tr' }, { ad: 'YouTube', url: 'https://www.youtube.com' }, { ad: 'MEBİ', url: 'https://mebi.eba.gov.tr' }]
 export const okulImleri = (ayar, okul) => { const l = ayar && ayar.yerImleri && ayar.yerImleri[okul]; return Array.isArray(l) ? l : HAZIR_IMLER }

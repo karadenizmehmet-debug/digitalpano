@@ -155,7 +155,8 @@ export function wolIstegi({ okul, tahta, macler = [], zaman = Date.now() }, gizl
 export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, sureMs }) {
   const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
   const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0, depo: surumMu(b.depo) ? b.depo : null } : null
-  return { teslim, bilgi }
+  const i = b && b.is && typeof b.is === 'object' ? b.is : null, sayi = (v) => (Number.isInteger(v) ? v : null)
+  return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
 async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000 }) {
@@ -196,6 +197,23 @@ export async function gucGonder({ okul, tahta, islem, gizli, getir, kok, sureMs 
   const { teslim, b } = await yanitliZil({ okul, tahta, ...gucIstegi({ okul, tahta, islem }, gizli), getir, kok, sureMs })
   if (!teslim) return 'ulasilamadi'
   return b && ['tamam', 'mesgul', 'saat', 'suruyor', 'hata', 'depo-yok'].includes(b.guc) ? b.guc : 'yanit-yok'
+}
+
+// Betikli tahtaya mesaj (v2.54, betik 2.18.0+): imzalı "mesaj" zili, açık oturumun ekranında 15 sn görünür.
+// Dönen: tamam | oturum-yok (giriş ekranında) | saat | hata | yanit-yok | ulasilamadi
+export const MESAJ_BETIK = '2.18.0', AZAMI_MESAJ = 500
+export const mesajDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, MESAJ_BETIK) >= 0
+export function mesajIstegi({ okul, tahta, metin, zaman = Date.now() }, gizli) {
+  if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
+  const m = String(metin || '').replace(/\r\n?/g, '\n').replace(/[^\P{C}\n\u200d]/gu, '').trim().slice(0, AZAMI_MESAJ).replace(/[\ud800-\udbff]$/, '')
+  if (!m) throw new Error('Mesaj boş')
+  const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+  return { yanit, govde: 'mesaj ' + JSON.stringify(imzala({ t: 'betik-mesaj', okul, tahta, metin: m, yanit, zaman }, gizli)) }
+}
+export async function mesajGonder({ okul, tahta, metin, gizli, getir, kok, sureMs }) {
+  const { teslim, b } = await yanitliZil({ okul, tahta, ...mesajIstegi({ okul, tahta, metin }, gizli), getir, kok, sureMs })
+  if (!teslim) return 'ulasilamadi'
+  return b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.mesaj) ? b.mesaj : 'yanit-yok'
 }
 
 // Tek güncelleme dosyası (v2.22): tahta-kilit-X.Y.Z.tar.gz içindeki kurulum/betik/tahta-kurulum.sh çıkarılır.
@@ -273,3 +291,20 @@ export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, ses
   const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman) && !(sessiz[t] >= SESSIZ_KAPALI)
   return [t, r[t] === true ? true : yeni ? undefined : false]
 }))
+
+// Gönderilen işin durumu (v2.54). Panel son gönderdiği paketi ayar.betikGonderim[<okul> | <okul>--<tahta>] = { surum, zaman, yazi }'da saklar;
+// tahta uyguladığı sürümü betikDurum'a (canli: yanıt hattından, Firestore'suz) bildirir. Bildirdiği küçükse iş sürüyor ya da bekliyor.
+export function bekleyenGonderim(gonderim, okul, x, canli = null) {
+  const g = gonderim || {}, bak = (k, a, b) => { const p = g[k]; return p && Number.isInteger(p.surum) && p.surum > Math.max(a || 0, b || 0) ? p : null }
+  const o = bak(okul, x.paket, canli && canli.paket), t = bak(paketKimligi(okul, x.tahta), x.tahtaPaket, canli && canli.tahtaPaket)
+  if (!o && !t) return null
+  return { yazi: [o, t].filter(Boolean).map((p) => p.yazi).filter(Boolean).join(' · '), zaman: Math.max(o ? o.zaman : 0, t ? t.zaman : 0) }
+}
+// Dönen: { tur: bekliyor | suruyor | tamam | uyari | hata, baslik, alt, yuzde } ya da null (hiç iş olmadı).
+export function betikIsDurumu(x, { gonderim, okul, acik, canli = null }) {
+  const b = bekleyenGonderim(gonderim, okul, x, canli), y = canli && canli.suruyor && Number.isInteger(canli.yuzde) ? canli.yuzde : null
+  if (canli && canli.suruyor && acik !== false) return { tur: 'suruyor', baslik: 'Uygulanıyor' + (y !== null ? ' · %' + y : ''), alt: (b && b.yazi) || 'Tahtada bir güncelleme sürüyor', yuzde: y }
+  if (b) return acik === false ? { tur: 'bekliyor', baslik: 'Bekliyor, tahta açılınca uygulanır', alt: b.yazi, yuzde: null } : { tur: 'suruyor', baslik: 'Gönderildi, sonuç bekleniyor', alt: b.yazi, yuzde: null }
+  if (!x.zaman) return null
+  return { tur: x.sonuc, baslik: x.sonuc === 'hata' ? 'Tamamlanamadı' : x.sonuc === 'uyari' ? 'Bitti, uyarı var' : 'Bitti ✓', alt: x.ozet, yuzde: null }
+}

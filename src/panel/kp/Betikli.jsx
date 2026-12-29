@@ -38,6 +38,8 @@ function paketOzet(z) {
 export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle, dosyaRef = null }) {
   const dlg = useDiyalog()
   const [surer, setSurer] = useState(false)
+  // Son gönderilen paket (v2.54): tahtanın bildirdiği sürümle karşılaştırılır, "bekliyor / bitti" buradan bilinir.
+  const gonderimYaz = (kimlik, zarf) => { const { surum, zaman, yazi } = paketOzet(zarf); tahtaAyarIslem((a) => ({ ...a, betikGonderim: { ...(a.betikGonderim || {}), [kimlik]: { surum, zaman, yazi } } })).catch(() => {}) }
   // Yer imi listesi (v2.26): Ayar gönder penceresinde "Yer imleri" seçilince liste düzenleyici açılır; kaydedilen liste pakete girer.
   const [yd, setYd] = useState(null)
   const listeSor = (ad, ilk, metin) => new Promise((coz) => setYd({ ad, ilk, metin, coz }))
@@ -85,7 +87,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       try {
         const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
         const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, otoGiris: on.otoGiris || null, dosya }, kasa.gizli)
-        await betikPaketYaz(kimlik, alanlar)
+        await betikPaketYaz(kimlik, alanlar); gonderimYaz(kimlik, alanlar.zarf)
         // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
         const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
         say('Paket kaydedildi, tahtalara haber veriliyor…')
@@ -119,7 +121,8 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
     try {
       const kimlik = paketKimligi(okul, hedef && hedef.tahta)
       const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-      await betikPaketYaz(kimlik, await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: [], dosya }, kasa.gizli))
+      const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: [], dosya }, kasa.gizli)
+      await betikPaketYaz(kimlik, alanlar); gonderimYaz(kimlik, alanlar.zarf)
       const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)
       const z = hedefler.length ? await zilCal(okul, hedefler) : {}
       const anlik = Object.values(z).filter(Boolean).length
