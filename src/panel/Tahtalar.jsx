@@ -9,6 +9,7 @@ import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { tahtaAdiTemiz } from '../tahta/protokol.js'
+import { duzenYazi, kayitliDuzen } from '../tahta/betik.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, ACIKKEN_ALIR, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
@@ -749,7 +750,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     ['Ayar gönder', [
       buOkul.length && { ad: 'Kilitli tahtalara ayar', alt: 'Önce bir tahtada denenir, sonra hepsine gider', ikon: 'ayar', renk: 'camgobegi', kapali: !topluYenilenir(toplu) || yaySurer, f: () => yay.baslat(buOkul) },
       { ad: 'Kilitsiz tahtalara ayar', ikon: 'ayar', renk: 'camgobegi', kapali: bg.surer, f: () => bg.gonder(null) },
-      { ad: 'Kilitsiz tahtalara yer imleri', alt: ((ayar.yerImleri && ayar.yerImleri[okul]) || []).length + ' site kayıtlı', ikon: 'liste', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['imler'], sormadan: true }) }]],
+      { ad: 'Kilitsiz tahtalara yer imleri', alt: ((ayar.yerImleri && ayar.yerImleri[okul]) || []).length + ' site kayıtlı', ikon: 'liste', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['imler'], sormadan: true }) },
+      kayitliDuzen(ayar) && { ad: 'Kilitsiz tahtalara masaüstü düzeni', alt: duzenYazi(kayitliDuzen(ayar)), ikon: 'yukle', renk: 'mor', kapali: bg.surer, f: () => bg.gonder(null, { ekler: ['duzen'] }) }]],
     ['Sürüm ve kurulum', [
       { ad: 'Hepsini güncelle', alt: surumSec.iniyor ? 'İndiriliyor…' : 'Sürüm listeden seçilir', ikon: 'yukle', renk: 'yesil', kapali: guncelKapali, f: () => topluSec(buOkul) },
       surumler.length && { ad: 'USB kurulum paketini indir', alt: 'Kilit v' + surumler[0].surum + ', betik v' + surumler[0].betik + ". ZIP içindekileri belleğe kopyala, tahtada Kilit-Pano simgesine çift tıkla. GitHub'a giriş yapmış olmalısın, yoksa 404 çıkar.", ikon: 'indir', renk: 'camgobegi', href: usbPaketAdresi(surumler[0].surum) }]]]
@@ -843,7 +845,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay guc={betikGuc} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay duzen={kayitliDuzen(ayar) && duzenYazi(kayitliDuzen(ayar))} guc={betikGuc} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || ((ayar.yerImleri || {})[okul]) || []).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}

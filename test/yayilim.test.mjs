@@ -14,7 +14,7 @@ test('deneme tahtası başa alınır, listede olmayan deneme reddedilir', () => 
   assert.equal(is.asama, 'deneme')
   assert.throws(() => yeniYayilim({ tur: 'uygula', okul: 'o', deneme: 'x', ids }))
   assert.throws(() => yeniYayilim({ tur: 'sifirla', okul: 'o', deneme: 'a', ids }))
-  assert.deepEqual(YAYILIM_KOMUT, { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle', sistem: 'ayar-sistem-guncelle' })
+  assert.deepEqual(YAYILIM_KOMUT, { uygula: 'ayar-uygula', 'yer-imleri': 'ayar-yer-imleri', paket: 'ayar-guncelle', sistem: 'ayar-sistem-guncelle', masaustu: 'ayar-masaustu' })
 })
 
 test('deneme bitmeden öteki tahtalara gitmez; kuyruğa alınan iş durumdan sonuçlanır', () => {

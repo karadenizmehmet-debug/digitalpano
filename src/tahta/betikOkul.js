@@ -3,7 +3,7 @@
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { imzala } from './imza.js'
-import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, yerImleriTemiz } from './protokol.js'
+import { AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
 // Tahtaya özel paketi okuyan ilk betik (v2.20).
@@ -30,7 +30,7 @@ export function betikDosyaSurum(metin) {
 // tahta (v2.20, betik 2.6.0+): verilirse paket yalnız o tahtanındır (t: 'betik-tahta'), betikPaket/<okul>--<tahta>'ya yazılır.
 // sistemZaman (v2.21, betik 2.7.0+): 'hemen' = zil gelince hemen; 'acilista' = zil gelince ertelenir, tahta açılırken yapılır.
 export const SISTEM_ZAMANLARI = ['hemen', 'acilista']
-export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', dosya = null, zaman = Date.now() }, gizli) {
+export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], yerImleri = null, sistem = false, sistemZaman = 'acilista', duzen = null, dosya = null, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul)) throw new Error('Okul kimliği geçersiz')
   if (tahta !== null && !tahtaKimligi(tahta)) throw new Error('Tahta kimliği geçersiz')
   if (!Number.isInteger(surum) || surum < 1) throw new Error('Paket sürümü geçersiz')
@@ -42,6 +42,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
     ? { t: 'betik-okul', okul, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
     : { t: 'betik-tahta', okul, tahta, surum, zaman, adimlar, yerImleri: imler, sistem: sistem === true, betik: null }
   if (govde.sistem) govde.sistemZaman = sistemZaman
+  if (duzen !== null) { govde.duzen = duzenTemiz(duzen); if (!govde.duzen) throw new Error('Masaüstü düzeni geçersiz') }   // v2.48, betik 2.13.0+
   const alanlar = {}
   if (dosya) {
     const u = dosya instanceof Uint8Array ? dosya : new Uint8Array(dosya)
@@ -52,7 +53,7 @@ export async function betikPaketYap({ okul, tahta = null, surum, adimlar = [], y
     govde.betik = { surum: s, sha256: hex(h), boyut: u.length }
     alanlar.dosya = b64(u)
   }
-  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik) throw new Error('Pakette yapılacak iş yok')
+  if (!govde.adimlar.length && govde.yerImleri === null && !govde.sistem && !govde.betik && !govde.duzen) throw new Error('Pakette yapılacak iş yok')
   return { zarf: JSON.stringify(imzala(govde, gizli)), ...alanlar }
 }
 

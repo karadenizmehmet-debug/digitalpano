@@ -3,14 +3,14 @@
 // ilk hatada yayılım durur. Firestore'a yeni okuma yok: sonuç tahtanın imzalı durumundan okunur. İş bu tarayıcıda saklanır.
 import { useEffect, useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku } from '../../tahta/betik.js'
+import { ADIMLAR, AZAMI_BETIK, betikManifestoYap, betikSurumOku, duzenYazi, kayitliDuzen } from '../../tahta/betik.js'
 import { YAYILIM_KOMUT, HAL_AD, denemeAdayi, hepsineGonder, kalanlarlaSurdur, yayilimDurum, yayilimGonderiyor, yayilimHal, yayilimKoptu, yayilimOzet, yayilimSiradaki, yayilimYanit, yeniYayilim } from '../../tahta/yayilim.js'
 import { topluGonderen, topluYenilenir } from '../../tahta/toplu.js'
 import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
 import { useDiyalog } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 
-const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü', sistem: 'Sistem güncellemesi' }
+const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü', sistem: 'Sistem güncellemesi', masaustu: 'Masaüstü düzeni' }
 const DENEME_ANAHTAR = 'kp-deneme:'
 
 export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef }) {
@@ -74,11 +74,13 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
     if (ref.current) return say(ref.current.okul === okul ? 'Önceki tahta ayarları işi sürüyor.' : 'Başka okulda tahta ayarları işi sürüyor. O bitince ya da kapatılınca başlatın.')
     if (!topluYenilenir(topluRef.current[okul])) return say('Kilit güncellemesi gönderilirken başlatılamaz.')
     if (!hedef.length) return
+    const kd = kayitliDuzen(ayar)
     const tur = await dlg.sec({ baslik: 'Tahta ayarları: ' + hedef.length + ' tahta', tamam: 'Devam', etiket: 'Ne gönderilsin?',
       metin: 'Önce seçeceğiniz tek deneme tahtasına gider. Orada sorunsuz biterse öteki tahtalara gönderebilirsiniz. Hata olursa yayılım durur.',
       secenekler: [
         { deger: 'uygula', ad: 'Ayarları uygula', alt: 'Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat' },
         { deger: 'yer-imleri', ad: 'Yer imleri', alt: 'Okulun yer imi listesi' },
+        ...(kd ? [{ deger: 'masaustu', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '; tahta yeniden başlayınca yerleşir' }] : []),
         { deger: 'paket', ad: 'Betik sürümü gönder', alt: 'tahta-kurulum.sh' },
         { deger: 'sistem', ad: 'Sistemi güncelle', alt: 'Pardus/ETAP güncellemeleri; gerekirse tahta kilitliyken yeniden başlar' }] })
     if (!tur) return
@@ -96,6 +98,9 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [okul]: l } })).catch(() => {})
       veri = { liste: l }
       ne = l.length + ' yer imi'
+    } else if (tur === 'masaustu') {
+      veri = { duzen: kd.duzen }
+      ne = 'Masaüstü düzeni (' + duzenYazi(kd) + ')'
     } else if (tur === 'sistem') {
       veri = {}
       ne = 'Sistem güncellemesi'
@@ -109,7 +114,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       ne = 'Betik v' + surum
     }
     const adaylar = hedef.filter((t) => denemeAdayi(tur, durumRef.current[t.id], surum))
-    if (!adaylar.length) return say(tur === 'sistem' ? 'Deneme için bağlı, kilidi v1.0.29 ya da sonrası ve betiği v2.4.0 ya da sonrası bir tahta gerekli.' : tur === 'paket' ? 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği v' + surum + ' öncesi (ya da betiksiz) bir tahta gerekli.' : 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği kurulu bir tahta gerekli.')
+    if (!adaylar.length) return say(tur === 'masaustu' ? 'Deneme için bağlı, kilidi v1.0.56 ve betiği v2.13.0 ya da sonrası bir tahta gerekli. Önce tahtaları güncelleyin.' : tur === 'sistem' ? 'Deneme için bağlı, kilidi v1.0.29 ya da sonrası ve betiği v2.4.0 ya da sonrası bir tahta gerekli.' : tur === 'paket' ? 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği v' + surum + ' öncesi (ya da betiksiz) bir tahta gerekli.' : 'Deneme için bağlı, kilidi v1.0.24 ya da sonrası ve betiği kurulu bir tahta gerekli.')
     const onceki = localStorage.getItem(DENEME_ANAHTAR + okul)
     const deneme = await dlg.sec({ baslik: 'Önce hangi tahtada denensin?', tamam: 'Denemeye gönder', etiket: 'Deneme tahtası',
       metin: ne + ' yalnız bu tahtaya gider; tahta açıksa kilitlenince. Sorunsuz biterse öteki ' + (hedef.length - 1) + ' tahtaya gönderebilirsiniz.',
@@ -156,7 +161,7 @@ export function YayilimKart({ y, okul, tumu, durumlar }) {
   const dh = hal(is.deneme), yuzde = (id) => (durumlar[id] && durumlar[id].ilerleme != null ? ' · %' + durumlar[id].ilerleme : '')
   const simdi = is.gonderen || Object.keys(is.bekleyen)[0]
   const liste = (f) => is.ids.filter((id) => id !== is.deneme && f(hal(id))).map(ad)
-  const bekleyenler = liste((h) => h === 'acik' || h === 'bagli-degil'), atlananlar = liste((h) => h === 'eski-kilit' || h === 'betik-yok')
+  const bekleyenler = liste((h) => h === 'acik' || h === 'bagli-degil'), atlananlar = liste((h) => h === 'eski-kilit' || h === 'betik-yok' || h === 'duzen-yok')
   const kalan = is.ids.length - 1, uyari = is.uyarilar && is.uyarilar[is.deneme]
   const sinif = is.asama === 'durdu' ? ' durdu' : is.asama === 'hazir' || o.bitti ? ' tamam' : ''
   return (
@@ -170,7 +175,7 @@ export function YayilimKart({ y, okul, tumu, durumlar }) {
         {is.asama === 'hepsi' && simdi && simdi !== is.deneme && <small>{ad(simdi)} · {HAL_AD[hal(simdi)]}{yuzde(simdi)}</small>}
         {is.asama === 'durdu' && <p className="kp-uyari kirmizi" role="alert"><b>Durdu.</b> {ad(is.hata.id)}: {is.hata.yazi}. {o.gonderilmedi ? o.gonderilmedi + ' tahtaya gönderilmedi.' : ''}</p>}
         {is.asama !== 'durdu' && !!bekleyenler.length && is.asama === 'hepsi' && <small className="kp-soluk kp-blok">Bekleyen: {bekleyenler.join(', ')} (açık olan kilitlenince, bağlı olmayan bağlanınca)</small>}
-        {!!atlananlar.length && is.asama !== 'deneme' && is.asama !== 'hazir' && <small className="kp-soluk kp-blok">Atlanan: {atlananlar.join(', ')} (kilit v1.0.24 öncesi ya da betik yok)</small>}
+        {!!atlananlar.length && is.asama !== 'deneme' && is.asama !== 'hazir' && <small className="kp-soluk kp-blok">Atlanan: {atlananlar.join(', ')} ({is.tur === 'masaustu' ? 'sürümü eski, önce güncelleyin' : 'kilit v1.0.24 öncesi ya da betik yok'})</small>}
         {o.bitti && <small className="kp-blok">Bitti{o.hata ? ', ' + o.hata + ' tahtada olmadı' : ''}.</small>}
         <div className="kp-eylemler">
           {is.asama === 'hazir' && !!kalan && <button type="button" className="kp-btn kp-btn-birincil" onClick={() => y.hepsine(kalan)}>Hepsine gönder ({kalan})</button>}

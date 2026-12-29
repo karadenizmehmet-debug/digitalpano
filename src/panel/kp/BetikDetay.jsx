@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { GUC_BETIK, ZIL_BETIK, betikTur, KILIT_KUR_BETIK, gucDestekli, kilitKurDestekli, zilDestekli } from '../../tahta/betikOkul.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
-import { SONUC_AD } from '../../tahta/betik.js'
+import { SONUC_AD, duzenBetikDestekli } from '../../tahta/betik.js'
 import { Katman, onceYazi, tarih } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
@@ -17,7 +17,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, baslat, baslatSebep, basliyor, guc, kilitKur, depo }) {
+export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false)
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
@@ -46,6 +46,7 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, dosyaGonder, yo
 
         <div className="kp-bolum"><h3>Tahta ayarları</h3><div className="kp-satirlar">
           <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={imSayi + ' site · düzenleyip bu tahtaya gönder'} kapali={surer} f={() => gonder(hedef, { ekler: ['imler'], sormadan: true })} />
+          {duzen && <Satir ikon="yukle" renk="mor" ad="Masaüstü düzenini gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Betik v2.13.0 gerekir: önce güncelleme gönderin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => gonder(hedef, { ekler: ['duzen'] })} />}
           <Satir ikon="yenile" ad="Sistemi güncelle" alt="Pardus/ETAP güncellemeleri" kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
         </div></div>
 

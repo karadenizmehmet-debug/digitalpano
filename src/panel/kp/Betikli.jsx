@@ -11,8 +11,9 @@
 //    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, SONUC_AD } from '../../tahta/betik.js'
+import { ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, kayitliDuzen } from '../../tahta/betik.js'
 import { AZAMI_PAKET_BETIK, TAHTA_PAKET_BETIK, ZIL_BETIK, betikDosyaSurum, betikDosyasiAyikla, betikPaketYap, durumCoz, paketKimligi, tahtaPaketDestekli, zilCal, zilDestekli } from '../../tahta/betikOkul.js'
+import { DUZEN_BETIK } from '../../tahta/protokol.js'
 import { useDiyalog, tarih } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { Ikon } from '../Ikon.jsx'
@@ -25,6 +26,7 @@ function paketOzet(z) {
     if (g.betik) p.push('betik v' + g.betik.surum)
     if (Array.isArray(g.yerImleri)) p.push(g.yerImleri.length + ' yer imi')
     if (g.adimlar && g.adimlar.length) p.push(g.adimlar.map((a) => ADIM_AD[a] || a).join(', '))
+    if (g.duzen) p.push('masaüstü düzeni')
     if (g.sistem) p.push('sistem güncellemesi' + (g.sistemZaman === 'hemen' ? ' (hemen)' : g.sistemZaman === 'acilista' ? ' (açılışta)' : ''))
     return { surum: g.surum, zaman: g.zaman, yazi: p.join(' · ') }
   } catch (e) { return null }
@@ -56,6 +58,8 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       }
       const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
       ekler.unshift({ deger: 'imler', ad: 'Yer imleri (sık kullanılanlar)', alt: (imler ? imler.length + ' site' + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') : 'Liste boş') + '. Gönder\'e basınca liste açılır: site ekleyip çıkarabilirsiniz.' })
+      const kd = kayitliDuzen(ayar)
+      if (kd) ekler.push({ deger: 'duzen', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '. Tahta yeniden başlayınca yerleşir (betik v' + DUZEN_BETIK + '+).' })
       const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
       const metin = hedef
         ? 'Yalnız bu tahta, okul paketinden sonra bir kez uygular: açıksa hemen (betik v' + ZIL_BETIK + '+), kapalıysa açılışta. Okul paketi değişmez; aynı ayarda bu tahtanınki geçerli olur. Yeniden başlatma yapılmaz.'
@@ -69,6 +73,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
             { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
             { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
       if (!r) return
+      if (r.ekler.includes('duzen') && hedef && !duzenBetikDestekli(hedef.betik)) return say(hedef.ad + ': masaüstü düzeni için betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.')
       let gidenImler = null
       if (r.ekler.includes('imler')) {
         gidenImler = await listeSor(hedef ? hedef.ad : okulAdi, imler || [], hedef ? 'Yalnız bu tahtanın sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.' : 'Okuldaki kilitsiz tahtaların sık kullanılanları. Chrome ve Firefox çubuğundaki siteler bu listeyle değişir; liste panelde saklanır.')
@@ -78,7 +83,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       setSurer(true)
       try {
         const once = await betikPaketOku(kimlik), onceki = once && paketOzet(once.zarf)
-        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, dosya }, kasa.gizli)
+        const alanlar = await betikPaketYap({ okul, tahta: hedef ? hedef.tahta : null, surum: ((onceki && onceki.surum) || 0) + 1, adimlar: r.adimlar, yerImleri: gidenImler, sistem: r.ekler.includes('sistem'), sistemZaman: r.sistemZaman, duzen: r.ekler.includes('duzen') ? kd.duzen : null, dosya }, kasa.gizli)
         await betikPaketYaz(kimlik, alanlar)
         // Zil: listede v2.7.0+ olan tahtalara. Teslim alan tahta hemen uygular, ötekiler açılışta.
         const hedefler = (hedef ? [hedef] : (tahtalar || [])).filter((t) => zilDestekli(t.betik)).map((t) => t.tahta)

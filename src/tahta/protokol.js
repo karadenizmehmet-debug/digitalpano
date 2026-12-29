@@ -3,7 +3,7 @@
 // Tahta ↔ panel mesajları. Her mesaj { govde, imza } zarfıdır.
 import { imzala, dogrula } from './imza.js'
 
-export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle', 'ayar-sistem-guncelle', 'uyandir', 'kilit-kaldir', 'dosya-ac']
+export const KOMUTLAR = ['kilitle', 'ac', 'ekran-kapat', 'ekran-ac', 'yeniden-baslat', 'kapat', 'mesaj', 'guncelle-basla', 'guncelle', 'durum', 'ana-anahtar', 'yonetici-sifre', 'iptal-listesi', 'kayitlar', 'usb-bilgi', 'usb-tanit', 'sure-ayar', 'ekran-ayar', 'sunucu-ayar', 'ad-ayar', 'ders-ayar', 'ayar-uygula', 'ayar-yer-imleri', 'ayar-durum', 'ayar-sifirla', 'ayar-guncelle', 'ayar-sistem-guncelle', 'ayar-masaustu', 'uyandir', 'kilit-kaldir', 'dosya-ac']
 
 // Tahtanın görünen adı (sınıf adı her yıl değişebilir). Kimliği (tahtaId) kurulumdaki addan türer ve hiç değişmez.
 export function tahtaAdiTemiz(ad) {
@@ -42,6 +42,27 @@ export const macGecerli = (m) => typeof m === 'string' && /^[0-9a-f][02468ace](:
 export const uyandirGecerli = (l) => Array.isArray(l) && l.length >= 1 && l.length <= AZAMI_UYANDIR && l.every(macGecerli)
 
 const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
+
+// Masaüstü düzeni (1.0.56): bir tahtadan alınıp ötekilere giden simge adları ve yerleri. Betikteki denetimin aynısı: yalnız
+// kısayollar ve bilinen klasörler, dosya içeriği yok. Geçersizse null, geçerliyse temiz kopya.
+export const DUZEN_BETIK = '2.13.0'
+export const AZAMI_SIMGE = 80
+const SABIT_SIMGE = ['home', 'trash', 'computer', 'network'], DUZEN_KLASOR = ['Öğretmen Dosyaları', 'Gelen']
+const yerMi = (y) => typeof y === 'string' && /^\d{1,5},\d{1,5}$/.test(y)
+export function duzenTemiz(d) {
+  if (!nesne(d) || d.v !== 1 || !Array.isArray(d.simgeler) || !d.simgeler.length || d.simgeler.length > AZAMI_SIMGE || !nesne(d.sabit) || !nesne(d.gorunur)) return null
+  if (d.ekran !== null && !(typeof d.ekran === 'string' && /^\d{3,5}x\d{3,5}$/.test(d.ekran))) return null
+  const simgeler = []
+  for (const x of d.simgeler) {
+    if (!nesne(x) || typeof x.ad !== 'string' || x.ad.length > 120 || /[\p{C}/\\]/u.test(x.ad) || x.ad.startsWith('.') || !yerMi(x.yer)) return null
+    if (!x.ad.endsWith('.desktop') && !DUZEN_KLASOR.includes(x.ad)) return null
+    simgeler.push({ ad: x.ad, yer: x.yer })
+  }
+  const sabit = {}, gorunur = {}
+  for (const k of Object.keys(d.sabit)) { if (!SABIT_SIMGE.includes(k) || !yerMi(d.sabit[k])) return null; sabit[k] = d.sabit[k] }
+  for (const k of Object.keys(d.gorunur)) { if (!SABIT_SIMGE.includes(k) || typeof d.gorunur[k] !== 'boolean') return null; gorunur[k] = d.gorunur[k] }
+  return { v: 1, ekran: d.ekran, simgeler, sabit, gorunur }
+}
 
 // panelNonce: panelin 'baglan' ile gönderdiği rastgele değer; eski merhabanın tekrar oynatılmasını önler.
 export const merhabaYap = ({ tahta, surum, meydanOkuma, panelNonce = null }, tahtaGizli) =>

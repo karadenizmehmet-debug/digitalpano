@@ -2,7 +2,7 @@
 // Saf mantık: paket imzası, sürüm, durum yazıları. Komutlar tahta-kilit 1.0.24 ve sonrasında vardır.
 import { imzala } from './imza.js'
 import { surumKarsilastir } from './toplu.js'
-import { BETIK_ADIMLARI } from './protokol.js'
+import { BETIK_ADIMLARI, DUZEN_BETIK, duzenTemiz } from './protokol.js'
 
 export const BETIK_KILIT_SURUM = '1.0.24'
 export const AZAMI_BETIK = 2 * 1024 * 1024
@@ -19,9 +19,25 @@ export function sistemEngel(kilitSurum, betikSurum) {
   return null
 }
 
+// Masaüstü düzeni (v2.48): kilit 1.0.56 ve betik 2.13.0 ister. Almak için yalnız betik yeter.
+export const DUZEN_KILIT_SURUM = '1.0.56'
+export const duzenBetikDestekli = (betikSurum) => surumMu(betikSurum) && surumKarsilastir(betikSurum, DUZEN_BETIK) >= 0
+export function duzenEngel(kilitSurum, betikSurum) {
+  if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, DUZEN_KILIT_SURUM) < 0) return 'Kilit v' + DUZEN_KILIT_SURUM + ' ya da sonrası gerekir. Önce güncelleme gönderin.'
+  if (!duzenBetikDestekli(betikSurum)) return 'Betik v' + DUZEN_BETIK + ' ya da sonrası gerekir. Önce güncelleme gönderin.'
+  return null
+}
+// Paneldeki kayıt: ayar.masaustuDuzeni = { duzen, tahta: ad, zaman }. Bütün okullar aynı kaydı kullanır. Bozuksa null.
+export function kayitliDuzen(ayar) {
+  const k = ayar && ayar.masaustuDuzeni, duzen = k && duzenTemiz(k.duzen)
+  return duzen ? { duzen, tahta: String(k.tahta || '').slice(0, 60), zaman: Number.isFinite(k.zaman) ? k.zaman : null } : null
+}
+export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).length
+export const duzenYazi = (k) => (k ? k.tahta + ' tahtasından, ' + simgeSayisi(k.duzen) + ' simge' : 'Henüz düzen alınmadı')
+
 export const ADIM_AD = { chrome: 'Chrome ayarları', firefox: 'Firefox ayarları', varsayilan: 'Varsayılan tarayıcı', klasor: 'Masaüstü klasörleri', temizlik: 'Temizlik', saat: 'Saat eşitleme' }
 export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
-export const ISLEM_AD = { 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Betik sıfırlama', 'sifirla-fabrika': 'Fabrika ayarları', guncelle: 'Betik güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
 export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
 export const YOL_AD = { usb: 'USB', panel: 'Panel' }
 export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }
@@ -30,7 +46,7 @@ export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'T
 export const HATA_AD = {
   gecersiz: 'İstek geçersiz.',
   'betik-yok': 'Bu tahtada Tahta Ayar betiği kurulu değil. Önce Bakım > Betik sürümü gönder.',
-  'betik-eski': 'Sistem güncellemesi için tahtada betik v2.4.0 ya da sonrası gerekir. Önce Bakım > Betik sürümü gönder.',
+  'betik-eski': 'Tahtadaki betik eski: sistem güncellemesi v2.4.0, masaüstü düzeni v2.13.0 ister. Önce güncelleme gönderin.',
   onay: 'Tahta adı tutmadı.',
   mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',
   imza: 'İmza tutmadı.',
