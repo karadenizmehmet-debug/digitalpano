@@ -91,7 +91,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         </div></Bolum>
         <Bolum sekme="durum" baslik="Kayıtlar" not={x.zaman ? 'Son sonuç ' + onceYazi(x.zaman) : null}><div className="kp-satirlar">
           <Satir ikon="goz" ad="Ayar durumu" alt={mesgul === 'durum' ? 'Tahtaya soruluyor…' : istekSebep || 'Sürüm, son işlem, tarayıcılar, yer imleri'} kapali={!tablo && (!!istekSebep || !!mesgul)} f={durumGetir} ok={tablo ? 'asagi' : 'sag'} />
-          {tablo && <div className="kp-satir-ic"><DurumTablo v={tablo} /></div>}
+          {tablo && <div className="kp-satir-ic tam"><DurumTablo v={tablo} /></div>}
         </div></Bolum>
         <Bolum sekme="kurulum" baslik="Kilit uygulaması"><div className="kp-satirlar">
           <Satir ikon="kilit" ad="Kilidi kur" alt={kurSebep || 'USB gerekmez, kurulum dosyası tahtada'} kapali={!!kurSebep || surer} f={() => kilitKur(x, ad)} />

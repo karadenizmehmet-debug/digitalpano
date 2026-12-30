@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
-import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, SONUC_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
 import { pardusYazi } from '../../tahta/saglik.js'
 import { surumYazi } from '../../tahta/surumler.js'
 import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
@@ -40,21 +40,23 @@ export function DurumTablo({ v }) {
   const son = v.son && v.son.islem ? v.son : v.son_uygulama
   const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}
   const liste = (l) => (Array.isArray(l) && l.length ? l : null)
+  const iyi = son && son.sonuc === 'tamam', kotu = son && son.sonuc === 'hata'
   const satirlar = [
-    ['Sürüm', surumYazi(v.kurulu_surum || v.surum) + ' (betik ' + (v.kurulu_surum || v.surum || '?') + ')'],
-    ['Mod', MOD_AD[v.mod] || v.mod || '—'],
-    ['Kurulum yolu', YOL_AD[v.kurulum_yolu] || v.kurulum_yolu || '—'],
-    ['Son işlem', son ? (ISLEM_AD[son.islem] || son.islem) + ' · ' + (SONUC_AD[son.sonuc] || son.sonuc) + (sz ? ' · ' + tarih(sz) : '') : 'yok'],
-    ['Bekleyen', liste(v.bekleyen) ? v.bekleyen.map((x) => ISLEM_AD[x] || x).join(', ') : 'yok'],
-    ['Otomatik giriş', a.otomatik_giris ? a.otomatik_giris + (a.otomatik_giris_kaynagi ? ' (' + (a.otomatik_giris_kaynagi === 'kilit' ? 'kilit' : 'betik') + ')' : '') : 'kapalı'],
-    ['Tarayıcılar', 'Chrome ' + (a.chrome ? 'ayarlı' : 'ayarsız') + ', Firefox ' + (a.firefox ? 'ayarlı' : 'ayarsız')],
-    ['Ana sayfa', v.ana_sayfa || '—'],
-    ['Masaüstü', duzenTemiz(v.masaustu) ? (v.masaustu_modu === 'pasif' ? 'pasif, ' : v.masaustu_modu === 'sabit' ? 'taşınabilir, ' : 'kilitli, ') + simgeSayisi(v.masaustu) + ' simge' : 'serbest'],
-    ['Yer imleri', liste(v.yer_imleri) ? v.yer_imleri.map((x) => x.ad).join(', ') : 'yok']
+    ['Sürüm', surumYazi(v.kurulu_surum || v.surum)],
+    ['Tür', v.mod === 'yonetilen' ? 'Kilit kurulu' : v.mod === 'tek-basina' ? 'Yalnız betikli' : v.mod || '—'],
+    ['Kurulum', v.kurulum_yolu === 'usb' ? "USB'den" : v.kurulum_yolu === 'panel' ? 'Panelden' : v.kurulum_yolu || '—'],
+    ['Son işlem', son ? <>{ISLEM_AD[son.islem] || son.islem}<small><em className={kotu ? 'kotu' : iyi ? 'iyi' : 'uyari'}>{SONUC_AD[son.sonuc] || son.sonuc}</em>{sz && tarih(sz)}</small></> : 'Yok'],
+    ['Bekleyen iş', liste(v.bekleyen) ? v.bekleyen.map((x) => ISLEM_AD[x] || x).join(', ') : 'Yok'],
+    ['Otomatik giriş', a.otomatik_giris ? <>Açık<small>{a.otomatik_giris} hesabı</small></> : 'Kapalı'],
+    ['Chrome', a.chrome ? 'Ayarlı' : 'Ayarsız'],
+    ['Firefox', a.firefox ? 'Ayarlı' : 'Ayarsız'],
+    ['Ana sayfa', v.ana_sayfa ? String(v.ana_sayfa).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '—'],
+    ['Masaüstü', duzenTemiz(v.masaustu) ? <>{v.masaustu_modu === 'pasif' ? 'Pasif' : v.masaustu_modu === 'sabit' ? 'Taşınabilir' : 'Kilitli'}<small>{simgeSayisi(v.masaustu)} simge</small></> : 'Serbest'],
+    ['Yer imleri', liste(v.yer_imleri) ? v.yer_imleri.map((x) => x.ad).join(', ') : 'Yok']
   ]
   return (
     <>
-      <table className="kp-tablo sabit kp-betik-durum"><tbody>{satirlar.map(([k, d]) => <tr key={k}><th scope="row">{k}</th><td>{d}</td></tr>)}</tbody></table>
+      <dl className="kp-bilgi">{satirlar.map(([k, d]) => <div key={k}><dt>{k}</dt><dd>{d}</dd></div>)}</dl>
       {son && liste(son.hatalar) && <p className="kp-uyari kirmizi">{son.hatalar.join(' · ')}</p>}
       {son && liste(son.uyarilar) && <p className="kp-uyari">{son.uyarilar.join(' · ')}</p>}
     </>)
@@ -153,7 +155,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
       <Bolum sekme="durum" baslik="Kayıtlar" not={oz.yazi}><div className="kp-satirlar">
         {kayit}
         <Satir ikon="goz" ad="Ayar durumu" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
-        {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
+        {durum && <div className="kp-satir-ic tam"><DurumTablo v={durum} /></div>}
       </div></Bolum>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
     </>)

@@ -55,16 +55,20 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const sy = sg && sogutmaYorum(sg)
   const { v, surer, zaman } = useKayit(kimlik)
   const bak = () => kayitliIs(kimlik, getir)
-  const y = v && saglikYorum(v)
+  const y = v && saglikYorum(v), bildirildi = v && (v.olaylar || []).some((o) => o && o.tur === 'bildirim')
+  const sorunlar = y ? y.satirlar.filter((s) => s.tur !== 'iyi' && s.ad !== y.baslik && !/^Öğretmen/.test(s.ad)).map((s) => s.ad) : []
   return (
     <Bolum sekme="durum" baslik="Sağlık"><div className="kp-yuzey kp-saglik-kutu">
-      {y && <p className={'kp-saglik-ozet ' + y.tur}><i aria-hidden="true" /><b>{y.baslik}</b><small>{zamanYazi(zaman)}</small></p>}
+      {/* Son ölçümün renkli özeti (v2.80): ayrıntı dokununca açılır */}
+      {y && <details className={'kp-saglik-uyari ' + y.tur}>
+        <summary><Ikon ad={y.tur === 'iyi' ? 'onay' : 'acil'} boy={22} /><span><b>{y.baslik}</b><small>{[bildirildi && 'Öğretmen takılma bildirdi', ...sorunlar.slice(0, bildirildi ? 1 : 2), sorunlar.length > (bildirildi ? 1 : 2) && sorunlar.length - (bildirildi ? 1 : 2) + ' konu daha'].filter(Boolean).join(' · ') || 'Ayrıntı için dokunun'}</small><small>{zamanYazi(zaman)} ölçüldü</small></span><Ikon ad="asagi" boy={18} /></summary>
+        <SaglikSonuc v={v} />
+      </details>}
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
         {!v && !sebep && <small className="kp-soluk">Bellek, disk, sıcaklık, internet ve son 7 günün takılmaları.</small>}
         {sebep && <small className="kp-soluk">{sebep}</small>}
       </div>
-      {v && <SaglikSonuc v={v} />}
       <div className="kp-saglik kp-sogutma">
         <button type="button" className="kp-btn" disabled={sgSurer || surer || !!sogutSebep} onClick={sogutBas}>{sgSurer ? <><i className="kp-don" aria-hidden="true" />Test sürüyor, 25 sn kadar…</> : 'Soğutma testi…'}</button>
         <small className="kp-soluk">{sgSurer ? 'Bu sayfadan çıkabilirsiniz, sonuç burada durur. Paneli kapatmayın.' : sogutSebep || 'Macun, fan ya da toz şüphesi için. Ders yokken yapın.'}</small>

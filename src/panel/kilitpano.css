@@ -322,9 +322,6 @@ html.p-dark .kp-app .kp-serit .f-kilitli b{color:var(--yazi2)}
 .kp-app .kp-betik-ozet.tamam{background:var(--yesil-z);color:var(--yesil-y)}
 .kp-app .kp-betik-ozet.uyari,.kp-app .kp-betik-ozet.eski{background:var(--amber-z);color:var(--amber-y)}
 .kp-app .kp-betik-ozet.hata{background:var(--kirmizi-z);color:var(--kirmizi-y)}
-.kp-app .kp-betik-durum{margin:0 0 8px}
-.kp-app .kp-betik-durum th{font-weight:500;color:var(--soluk);width:38%;text-align:left;vertical-align:top}
-.kp-app .kp-betik-durum td{overflow-wrap:anywhere}
 .kp-ui .kp-dlg.kp-dlg-genis{max-width:640px}
 .kp-ui .kp-yer-liste{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;max-height:46vh;overflow:auto}
 .kp-ui .kp-yer-satir{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px;align-items:center}
@@ -541,8 +538,6 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 .kp-app .kp-detay .kp-bolum[hidden]{display:none}
 .kp-app .kp-detay .kp-bolum{margin:0 0 16px}
 .kp-app .kp-detay .kp-bolum>h3{color:var(--yazi2)}.kp-app .kp-detay .kp-bolum>h3 small{margin-left:8px;font-size:13px;font-weight:400;color:var(--soluk)}
-.kp-app .kp-saglik-ozet{display:flex;align-items:center;gap:10px;margin:0;padding:14px 14px 0}.kp-app .kp-saglik-ozet small{margin-left:auto;color:var(--soluk);white-space:nowrap}
-.kp-app .kp-saglik-ozet i{flex:none;width:11px;height:11px;border-radius:50%;background:#2f9e5f}.kp-app .kp-saglik-ozet.uyari i{background:#d99a1c}.kp-app .kp-saglik-ozet.kotu i{background:#d14343}.kp-app .kp-saglik-ozet.kotu b{color:var(--kirmizi-y)}
 .kp-app .kp-takildi-hepsi{justify-content:center;min-height:44px;font-weight:600;color:var(--kirmizi-y)}
 /* v2.75: okul adı sayfanın başında */
 .kp-app .kp-okul{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;min-height:48px;margin:0 0 12px;padding:0 4px;box-sizing:border-box;text-align:left;color:var(--yazi)}
@@ -556,3 +551,21 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 @media (max-width:389px){.kp-app .kp-toplu{gap:6px}.kp-app .kp-toplu .kp-btn-buyuk:not(.kp-diger-btn){padding-inline:5px;gap:4px;font-size:13.5px}}
 .kp-app .kp-yuvarlak.guc{color:var(--yesil-y)}.kp-app .kp-yuvarlak.olmaz{opacity:.55}
 .kp-app .kp-detay-sekme i{position:absolute;top:5px;right:5px;margin:0}
+/* v2.80: sağlık özeti renkli kutu, ayar durumu soldan hizalı liste */
+.kp-app .kp-saglik-uyari{margin:10px 10px 0;border-radius:18px;background:var(--yesil-z);overflow:hidden}
+.kp-app .kp-saglik-uyari.uyari{background:var(--amber-z);box-shadow:inset 0 0 0 1.5px #d99a1c}.kp-app .kp-saglik-uyari.kotu{background:var(--kirmizi-z);box-shadow:inset 0 0 0 1.5px #d14343}
+.kp-app .kp-saglik-uyari>summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;box-sizing:border-box;cursor:pointer;list-style:none;color:var(--yesil-y)}
+.kp-app .kp-saglik-uyari.uyari>summary{color:var(--amber-y)}.kp-app .kp-saglik-uyari.kotu>summary{color:var(--kirmizi-y)}
+.kp-app .kp-saglik-uyari>summary::-webkit-details-marker{display:none}
+.kp-app .kp-saglik-uyari>summary>.p-ikon{flex:none}.kp-app .kp-saglik-uyari>summary>.p-ikon:last-child{transition:transform .2s}.kp-app .kp-saglik-uyari[open]>summary>.p-ikon:last-child{transform:rotate(180deg)}
+.kp-app .kp-saglik-uyari>summary>span{flex:1;min-width:0}.kp-app .kp-saglik-uyari>summary b{display:block;font-size:17px;font-weight:700;line-height:1.3}
+.kp-app .kp-saglik-uyari>summary small{display:block;font-size:13.5px;line-height:1.4;color:var(--yazi2)}
+.kp-app .kp-saglik-uyari>.kp-saglik{margin:0 4px 4px;padding:10px 12px 4px;border-radius:15px;background:var(--yuz)}
+.kp-app .kp-satir-ic.tam{padding:2px 16px 10px}
+.kp-app .kp-bilgi{margin:0}
+.kp-app .kp-bilgi>div{display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--cizgi2)}.kp-app .kp-bilgi>div:first-child{border-top:0}
+.kp-app .kp-bilgi dt{font-size:14px;color:var(--soluk)}
+.kp-app .kp-bilgi dd{margin:0;font-size:15.5px;font-weight:600;line-height:1.35;color:var(--yazi);overflow-wrap:anywhere}
+.kp-app .kp-bilgi dd small{display:block;margin-top:1px;font-size:13.5px;font-weight:400;color:var(--soluk)}
+.kp-app .kp-bilgi dd em{display:inline-block;margin:3px 8px 0 0;padding:1px 9px;border-radius:999px;font-style:normal;font-size:12.5px;font-weight:650;background:var(--yesil-z);color:var(--yesil-y)}
+.kp-app .kp-bilgi dd em.uyari{background:var(--amber-z);color:var(--amber-y)}.kp-app .kp-bilgi dd em.kotu{background:var(--kirmizi-z);color:var(--kirmizi-y)}
