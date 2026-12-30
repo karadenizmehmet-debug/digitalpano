@@ -127,7 +127,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     <section className="kp-detay" aria-label={t.ad + ' ayrıntısı'}>
       <div className="kp-detay-bas">
         <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
-        <h2>{t.ad}<small>{kat && kat + ' · '}{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · sürüm ' + d.surum : ''}</small></h2>
+        <h2>{t.ad}<small>{kat && kat + ' · '}{bagli(d) ? 'Bağlı' : d.durum}{d.surum ? ' · sürüm ' + d.surum : ''}</small></h2>
         <button type="button" className="kp-ikonbtn" onClick={adDuzenle} aria-label="Adı ve katı değiştir" title="Adı değiştir, kilit ekranında ve öğretmen telefonunda da değişir"><Ikon ad="kalem" boy={19} /></button>
       </div>
       <div className="kp-detay-ic">

@@ -36,7 +36,8 @@ function useBetikKomut(t, d, b, say) {
 
 
 // surum: kilitli tahtanın kendi bildirdiği uygulama sürümü. Aynı betiği taşıyan iki uygulama olabilir (1.0.64 ve 1.0.65), başlıktakiyle aynı yazılsın (v2.80.1).
-export function DurumTablo({ v, surum }) {
+// yol: panelin tahtaya hangi hattan bağlı olduğu; başlıkta arıza gibi göründüğü için burada yazar (v2.81.1).
+export function DurumTablo({ v, surum, yol }) {
   if (!v.kurulu) return <p className="kp-soluk" style={{ margin: 0 }}>Bu tahtada Tahta Ayar betiği kurulu değil. Aşağıdan betik dosyası gönderin.</p>
   const son = v.son && v.son.islem ? v.son : v.son_uygulama
   const sz = son && zamanCoz(son.zaman), a = v.ayarlar || {}
@@ -44,6 +45,7 @@ export function DurumTablo({ v, surum }) {
   const iyi = son && son.sonuc === 'tamam', kotu = son && son.sonuc === 'hata'
   const satirlar = [
     ['Sürüm', surum || surumYazi(v.kurulu_surum || v.surum)],
+    ...(yol ? [['Bağlantı', yol]] : []),
     ['Tür', v.mod === 'yonetilen' ? 'Kilit kurulu' : v.mod === 'tek-basina' ? 'Yalnız betikli' : v.mod || '—'],
     ['Kurulum', v.kurulum_yolu === 'usb' ? "USB'den" : v.kurulum_yolu === 'panel' ? 'Panelden' : v.kurulum_yolu || '—'],
     ['Son işlem', son ? <>{ISLEM_AD[son.islem] || son.islem}<small><em className={kotu ? 'kotu' : iyi ? 'iyi' : 'uyari'}>{SONUC_AD[son.sonuc] || son.sonuc}</em>{sz && tarih(sz)}</small></> : 'Yok'],
@@ -156,7 +158,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
       <Bolum sekme="durum" baslik="Kayıtlar" not={oz.yazi}><div className="kp-satirlar">
         {kayit}
         <Satir ikon="goz" ad="Ayar durumu" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
-        {durum && <div className="kp-satir-ic tam"><DurumTablo v={durum} surum={d.surum} /></div>}
+        {durum && <div className="kp-satir-ic tam"><DurumTablo v={durum} surum={d.surum} yol={bagli(d) ? d.yol || 'Doğrudan' : null} /></div>}
       </div></Bolum>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
     </>)
