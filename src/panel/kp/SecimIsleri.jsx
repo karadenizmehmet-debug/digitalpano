@@ -16,7 +16,7 @@ async function sirayla(l, f, n = 4) {
 }
 
 // kilitli: [{ t, d }], betikli: [{ x, ad, acik }] (seçili olanlar). topluGonder: useBetikGonder'den. kapandi: kapatılan betikli tahta kimlikleri.
-export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kapandi }) {
+export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kapandi, ekranIsle }) {
   const dlg = useDiyalog(), [yer, setYer] = useState(null), [surer, setSurer] = useState(false)
   const yap = async (is, kilitli, betikli) => {
     const n = kilitli.length + betikli.length, kac = n + ' tahta' + (kilitli.length && betikli.length ? ' (' + kilitli.length + ' kilitli, ' + betikli.length + ' kilitsiz)' : ''), v = {}
@@ -64,7 +64,7 @@ export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kap
         sirayla(p.ziller, async ({ x, ad }) => {
           const o = { okul, tahta: x.tahta, gizli: kasa.gizli }
           const s = await (is === 'mesaj' ? mesajGonder({ ...o, metin: v.metin }) : is === 'karart' || is === 'uyandir' ? istekGonder({ ...o, is }).then((r) => r.sonuc) : gucGonder({ ...o, islem: is })).catch(() => 'hata')
-          if (s === 'tamam') { tamam++; if (is === 'kapat') kapandi(x.tahta) } else olmayan.push({ ad, neden: ZIL_NEDEN[s] || 'olmadı' })
+          if (s === 'tamam') { tamam++; if (is === 'kapat') kapandi(x.tahta); if (is === 'karart' || is === 'uyandir') ekranIsle(x, is) } else olmayan.push({ ad, neden: ZIL_NEDEN[s] || 'olmadı' })
         }),
         p.paketler.length && topluGonder(p.paketler).then((r) => { tamam += r.giden.length; bekleyen = r.giden.length - r.anlik; for (const ad of r.olmayan) olmayan.push({ ad, neden: 'gönderilemedi' }) })
       ])

@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.68",
+      "betik": "2.23.0",
+      "boyut": 1472504,
+      "sha256": "5b2185efd755d58ff7917269bbaaf2de654f7c427b0677dc49cc3c56164b6806",
+      "tarih": "30 Aralık 2026",
+      "not": "Sağlığa 11 yeni ölçüm; ekran karartılmış bilgisi; yarıda kalan iş yeniden denenir"
+    },
+    {
       "surum": "1.0.67",
       "betik": "2.22.0",
       "boyut": 1467401,
@@ -15,14 +23,6 @@
       "sha256": "8ff8e7e3e353f8e0f8f298352a0c68e511600e7f9e4f2fef1b392477e2beef02",
       "tarih": "30 Aralık 2026",
       "not": "Tahta sağlığı ve takılma günlüğü; tarayıcıda parola kaydetme kapalı"
-    },
-    {
-      "surum": "1.0.65",
-      "betik": "2.20.0",
-      "boyut": 1461281,
-      "sha256": "e7165aa81f3c6b74934f3bd9ccc5ab689650e30da697efe0f40e2009e5a477b0",
-      "tarih": "30 Aralık 2026",
-      "not": "Panelden kilit kaldırılırken tahtada bildirim çıkar"
     }
   ]
 }

@@ -35,6 +35,14 @@ test('açılış ve kapanış yazısı', () => {
   assert.equal(acilisYazi({ ac, kap: ac + 86400, duzgun: false }).ad, 'Düzgün kapanmadı: Perşembe 08:30 civarı')
   assert.equal(acilisYazi({ ac, kap: null }).ad, 'Açıldı, hâlâ açık'); assert.equal(acilisYazi(null), null)
 })
+test('1.0.68 ölçümleri: bozuk disk, kopuk ağ, yanlış saat, yavaş açılış', () => {
+  const ek = { diskSaglik: { ad: 'x', donen: true, smart: { yenidenAyrilan: 8, bekleyen: 2, okunamayan: 0, kablo: 0, saat: 21000, omur: null } }, diskHiz: { mbSn: 22, gecikmeMs: 41.5 }, kisilma: 41, acilisSure: { sn: 95, yavas: [{ ad: 'lightdm', sn: 51 }] },
+    agKalite: { kablosuz: false, hiz: 10, hata: 0, kayip: 25, ms: 1, adres: '10.0.0.5/24' }, coken: [{ ad: 'Chrome', adet: 2 }], ekranKarti: 1, dokunma: { var: true, kopma: 6 }, grafik: { surucu: 'i915', masaustu: true, tarayici: false }, saatFarki: -400, pardus: { ad: 'Pardus 23.4', bekleyen: 3, listeGun: 1, yarim: true }, sekme: 22 }
+  const y = saglikYorum({ ...iyi, ...ek }), a = y.satirlar.filter((s) => s.tur !== 'iyi').map((s) => s.ad)
+  for (const m of ['Disk bozuluyor', 'Ağda kopukluk var: %25 kayıp', 'Saat yanlış: 7 dk geri', 'Disk yavaş: 22 MB/sn', 'Isınınca 41 kez yavaşladı', 'Geç açılıyor: 1 dk 35 sn', 'Ağ kablosu yavaş: 10 Mbit', 'Son 7 günde 2 program çökmesi', 'Ekran kartı 1 kez kilitlendi', 'Dokunmatik 6 kez kopmuş', 'Ekran kartı kullanılmıyor: tarayıcı', 'Yarım kalmış Pardus paketi var', "Chrome'da yaklaşık 22 sekme açık"]) assert.ok(a.includes(m), m)
+  const bos = Object.fromEntries(Object.keys(ek).map((k) => [k, null])); assert.equal(saglikYorum({ ...iyi, ...bos }).tur, 'iyi')
+  assert.equal(saglikYorum({ ...iyi, diskSaglik: { donen: false, smart: { yenidenAyrilan: 0, bekleyen: 0, okunamayan: 0, kablo: 0, saat: 900, omur: 97 } }, diskHiz: { mbSn: 420, gecikmeMs: 0.2 }, kisilma: 0, agKalite: { hiz: 1000, kayip: 0 }, coken: [], saatFarki: 1 }).baslik, 'Sorun görünmüyor')
+})
 test('eksik ölçüm hata vermez', () => { assert.ok(saglikYorum({}).satirlar.length); assert.equal(sureYazi(90000), '1 gün') })
 test('sürüm kapısı ve komutlar', () => {
   assert.ok(saglikDestekli({ betik: '2.21.0' })); assert.ok(!saglikDestekli({ betik: '2.20.0' })); assert.ok(!saglikDestekli({ betik: '2.21.0', kilit: '1.0.65' })); assert.ok(!saglikDestekli({ betik: undefined, kilit: '1.0.66' }))

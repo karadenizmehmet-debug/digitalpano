@@ -5,23 +5,23 @@ import { acilisYazi, boyYazi, olayYazi, saglikYorum } from '../../tahta/saglik.j
 import { Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
-// Uzun liste: ilk 8 satır, gerisi istenince
-function Kayitlar({ baslik, l, bos }) {
-  const [hepsi, setHepsi] = useState(false)
-  return <><h4>{baslik}</h4>
-    {l.length ? <ol>{(hepsi ? l : l.slice(0, 8)).map((o, i) => <li key={i}><small>{o.zaman}</small><b>{o.ad}</b>{o.alt && <span>{o.alt}</span>}</li>)}</ol> : <p className="kp-soluk" style={{ margin: 0 }}>{bos}</p>}
-    {l.length > 8 && !hepsi && <button type="button" className="kp-btn" onClick={() => setHepsi(true)}>Hepsini göster ({l.length})</button>}</>
+// Kapalı gelen bölüm (v2.69): başlığında özeti yazar, dokununca açılır.
+function Acilir({ baslik, ozet, tur = '', children }) {
+  return <details className={'kp-saglik-bolum ' + tur}><summary><span><b>{baslik}</b><small>{ozet}</small></span><Ikon ad="asagi" boy={18} /></summary><div>{children}</div></details>
 }
+const Liste = ({ l }) => <ol>{l.map((o, i) => <li key={i}><small>{o.zaman}</small><b>{o.ad}</b>{o.alt && <span>{o.alt}</span>}</li>)}</ol>
 
 export function SaglikSonuc({ v }) {
-  const y = saglikYorum(v), olay = (v.olaylar || []).map(olayYazi).filter(Boolean)
+  const y = saglikYorum(v), olay = (v.olaylar || []).map(olayYazi).filter(Boolean), acilis = Array.isArray(v.acilislar) ? v.acilislar.map(acilisYazi).filter(Boolean) : null, prog = v.prog || []
+  const kotuKapanis = acilis ? acilis.filter((a) => a.tur === 'uyari').length : 0, sorun = y.satirlar.filter((s) => s.tur !== 'iyi')
   return (
     <div className="kp-saglik">
-      <ul>{y.satirlar.map((s) => <li key={s.ad} className={s.tur}><i aria-hidden="true" /><span><b>{s.ad}</b>{s.alt && <small>{s.alt}</small>}</span></li>)}</ul>
-      <Kayitlar baslik="Son 7 günün takılmaları" l={olay} bos={v.izleniyor ? 'Kayıt yok.' : 'Günlük henüz başlamadı.'} />
-      {Array.isArray(v.acilislar) && <Kayitlar baslik="Açılış ve kapanışlar" l={v.acilislar.map(acilisYazi).filter(Boolean)} bos="Kayıt yok." />}
-      {!!(v.prog || []).length && <><h4>Bellekte en çok yer tutanlar</h4>
-        <table className="kp-tablo sabit"><tbody>{v.prog.slice(0, 6).map((p) => <tr key={p.ad}><th scope="row">{p.ad}</th><td>{boyYazi(p.mb || 0)}</td><td>%{p.cpu || 0} işlemci</td></tr>)}</tbody></table></>}
+      <Acilir baslik="Ölçümler" tur={y.tur} ozet={sorun.length ? sorun.slice(0, 3).map((s) => s.ad).join(' · ') + (sorun.length > 3 ? ' · ' + (sorun.length - 3) + ' konu daha' : '') : y.satirlar.length + ' ölçümün hepsi iyi'}>
+        <ul>{y.satirlar.map((s) => <li key={s.ad} className={s.tur}><i aria-hidden="true" /><span><b>{s.ad}</b>{s.alt && <small>{s.alt}</small>}</span></li>)}</ul></Acilir>
+      <Acilir baslik="Son 7 günün takılmaları" tur={olay.length ? 'uyari' : ''} ozet={olay.length ? olay.length + ' kayıt · son: ' + olay[0].zaman : v.izleniyor ? 'Kayıt yok' : 'Günlük henüz başlamadı'}>{olay.length ? <Liste l={olay} /> : <p className="kp-soluk">Takılma, donma ya da aşırı ısınma olursa burada yazar.</p>}</Acilir>
+      {acilis && <Acilir baslik="Açılış ve kapanışlar" tur={kotuKapanis ? 'uyari' : ''} ozet={acilis.length ? acilis.length + ' açılış' + (kotuKapanis ? ' · ' + kotuKapanis + ' kez düzgün kapanmadı' : '') : 'Kayıt yok'}><Liste l={acilis} /></Acilir>}
+      {!!prog.length && <Acilir baslik="Bellekte en çok yer tutanlar" ozet={'En çok ' + prog[0].ad + ' · ' + boyYazi(prog[0].mb || 0)}>
+        <table className="kp-tablo sabit"><tbody>{prog.slice(0, 6).map((p) => <tr key={p.ad}><th scope="row">{p.ad}</th><td>{boyYazi(p.mb || 0)}</td><td>%{p.cpu || 0} işlemci</td></tr>)}</tbody></table></Acilir>}
     </div>)
 }
 
@@ -33,7 +33,7 @@ export function SaglikBolum({ getir, sebep }) {
   return (
     <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
       <div className="kp-saglik-ust">
-        <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 10 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
+        <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
         {sebep && <small className="kp-soluk">{sebep}</small>}
       </div>
       {v && <SaglikSonuc v={v} />}

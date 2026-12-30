@@ -21,7 +21,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -62,8 +62,9 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         <div className="kp-hizli">
           {[['mesaj', 'Mesaj', mesajSebep || 'Mesaj gönder, tahtada 15 sn görünür', !!mesajSebep, () => mesaj(x, ad)], ['karart', 'Karart', istekSebep || 'Ekranı karart', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'karart'))],
             ['gunes', 'Uyandır', istekSebep || 'Ekranı uyandır', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'uyandir'))], ['kalem', 'Ad', 'Adı ve katı değiştir', false, () => adDegistir(x, ad)]].map(([ik, yazi, uzun, kapali, f]) => (
-            <button type="button" key={yazi} title={uzun} aria-label={uzun} disabled={kapali || !!mesgul} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{yazi}</button>))}
+            <button type="button" key={yazi} className={ik === 'karart' && karanlik && acik === true ? 'secili' : undefined} title={uzun} aria-label={uzun} disabled={kapali || !!mesgul} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{yazi}</button>))}
         </div>
+        {acik === true && karanlik && <p className="kp-ipucu" role="status" style={{ margin: '-6px 0 14px' }}>Ekran karartılmış. Uyandır deyince ya da tahtaya dokununca açılır.</p>}
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
 
         {/* v2.56: kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı başlıklar, aynı sıra */}

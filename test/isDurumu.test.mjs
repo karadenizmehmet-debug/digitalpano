@@ -40,6 +40,7 @@ test('wolGonder iş durumunu okur, bozuğu atar', async () => {
   const k = anahtarUret(), dene = async (is) => (await wolGonder({ okul: 'o', tahta: 't-1', gizli: k.gizli, getir: async (u, o) => new Response(o && o.method === 'POST' ? '' : JSON.stringify({ is })) })).is
   assert.deepEqual(await dene({ suruyor: true, yuzde: 45, paket: 3, tahtaPaket: null }), { suruyor: true, yuzde: 45, paket: 3, tahtaPaket: null })
   assert.deepEqual(await dene({ suruyor: 1, yuzde: 900, paket: 'x' }), { suruyor: false, yuzde: null, paket: null, tahtaPaket: null })
+  assert.equal((await dene({ suruyor: false, karanlik: true })).karanlik, true)
   assert.equal(await dene('x'), null)
 })
 test('betikli tahtaya mesaj: temizlenir, imzalanır, sonuç okunur', async () => {

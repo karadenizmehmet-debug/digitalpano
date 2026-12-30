@@ -33,6 +33,49 @@ export function olayYazi(o) {
     ad: t[0], alt: [t[1](o), o.tur !== 'donma' && sure >= 30 ? sureYazi(sure) + ' sürdü' : '', o.tur !== 'ani' && progYazi(o.prog)].filter(Boolean).join(' · ') }
 }
 
+// 1.0.68 ölçümleri. Tahtanın okuyamadığı ölçüm gelmez, satırı da çıkmaz.
+function ekOlcumler(v, ekle) {
+  const ds = v.diskSaglik, m = ds && ds.smart
+  if (m) {
+    const bozuk = (m.yenidenAyrilan || 0) + (m.bekleyen || 0) + (m.okunamayan || 0), yas = sayi(m.saat) !== null ? 'Çalışma süresi ' + m.saat.toLocaleString('tr-TR') + ' saat.' : ''
+    if (m.bekleyen > 0 || m.okunamayan > 0) ekle('kotu', 'Disk bozuluyor', 'Okunamayan bölümler var (' + bozuk + '). Dosyaları yedekleyin, diski değiştirin. ' + yas)
+    else if (m.yenidenAyrilan > 0) ekle('uyari', 'Diskte onarılmış bölümler var: ' + m.yenidenAyrilan, 'Sayı artıyorsa disk yıpranıyor. ' + yas)
+    else if (!ds.donen && sayi(m.omur) !== null && m.omur <= 15) ekle('uyari', 'SSD ömrünün sonuna yaklaşıyor: %' + m.omur + ' kaldı', yas)
+    else ekle('iyi', 'Disk sağlam', [ds.donen ? '' : sayi(m.omur) !== null ? 'Kalan ömür yaklaşık %' + m.omur + '.' : '', yas].filter(Boolean).join(' '))
+    if (m.kablo > 100) ekle('uyari', 'Disk kablosunda iletim hatası var', m.kablo + ' kayıt. Kablo gevşek ya da yıpranmış olabilir.')
+  }
+  const h = v.diskHiz
+  if (h && sayi(h.mbSn) !== null) {
+    const yavas = h.mbSn < 40 || h.gecikmeMs > 30
+    ekle(yavas ? 'uyari' : 'iyi', (yavas ? 'Disk yavaş: ' : 'Disk hızı iyi: ') + h.mbSn + ' MB/sn', yavas ? 'Bir okuma ' + String(h.gecikmeMs).replace('.', ',') + ' ms sürüyor. Program ve dosyalar geç açılabilir.' : '')
+  }
+  if (sayi(v.kisilma) !== null) { const cok = v.kisilma >= 10; ekle(cok ? 'uyari' : 'iyi', cok ? 'Isınınca ' + v.kisilma + ' kez yavaşladı' : 'Sıcaktan yavaşlama yok', cok ? 'İşlemci bu açılışta kendini korumak için hızını düşürdü. Havalandırmayı temizletin.' : '') }
+  const a = v.acilisSure
+  if (a && sayi(a.sn) !== null) ekle(a.sn > 90 ? 'uyari' : 'iyi', (a.sn > 90 ? 'Geç açılıyor: ' : 'Açılış süresi: ') + (a.sn > 90 ? Math.floor(a.sn / 60) + ' dk ' + (a.sn % 60) + ' sn' : a.sn + ' sn'), a.sn > 90 && a.yavas && a.yavas.length ? 'Geciktiren: ' + a.yavas.map((x) => x.ad + ' ' + x.sn + ' sn').join(', ') + '.' : '')
+  const g = v.agKalite
+  if (g) {
+    if (g.kablosuz) ekle('uyari', 'Wi-Fi ile bağlı', 'Uzaktan başlatma kablo ister. ' + (g.adres ? 'Adres ' + g.adres + '.' : ''))
+    else if (sayi(g.hiz) !== null) ekle(g.hiz < 100 ? 'uyari' : 'iyi', (g.hiz < 100 ? 'Ağ kablosu yavaş: ' : 'Ağ kablosu: ') + g.hiz + ' Mbit', (g.hiz < 100 ? 'Kablo ya da takıldığı yer bozuk olabilir. ' : '') + (g.adres ? 'Adres ' + g.adres + '.' : ''))
+    if (sayi(g.kayip) !== null) ekle(g.kayip >= 20 ? 'kotu' : g.kayip >= 5 ? 'uyari' : 'iyi', g.kayip >= 5 ? 'Ağda kopukluk var: %' + g.kayip + ' kayıp' : 'Ağda kopukluk yok', g.kayip >= 5 ? 'Tahta ile okulun ağ cihazı arasında veri kayboluyor. Kabloyu kontrol edin.' : '')
+  }
+  if (Array.isArray(v.coken)) { const n = v.coken.reduce((t, x) => t + (x.adet || 0), 0); ekle(n ? 'uyari' : 'iyi', n ? 'Son 7 günde ' + n + ' program çökmesi' : 'Çöken program yok', n ? v.coken.map((x) => x.ad + ' ' + x.adet).join(', ') + '.' : '') }
+  if (v.ekranKarti > 0) ekle('uyari', 'Ekran kartı ' + v.ekranKarti + ' kez kilitlendi', 'Son 7 gün. Görüntü donması bundan olabilir.')
+  const d = v.dokunma
+  if (d) ekle(d.var === false ? 'uyari' : d.kopma >= 5 ? 'uyari' : 'iyi', d.var === false ? 'Dokunmatik görünmüyor' : d.kopma >= 5 ? 'Dokunmatik ' + d.kopma + ' kez kopmuş' : 'Dokunmatik bağlı', d.var === false ? 'Ekran bilgisayar girişinde değilse olağandır.' : d.kopma >= 5 ? 'Son 7 gün. Görüntü girişi değişince de kopabilir.' : '')
+  const gr = v.grafik
+  if (gr) {
+    const yok = [gr.masaustu === false && 'masaüstü', gr.tarayici === false && 'tarayıcı'].filter(Boolean)
+    if (yok.length) ekle('uyari', 'Ekran kartı kullanılmıyor: ' + yok.join(', '), 'Çizimi işlemci yapıyor; video ve animasyon takılabilir.')
+    else if (gr.masaustu || gr.tarayici) ekle('iyi', 'Ekran kartı kullanılıyor')
+  }
+  if (sayi(v.saatFarki) !== null) { const f = Math.abs(v.saatFarki); ekle(f > 300 ? 'kotu' : f > 60 ? 'uyari' : 'iyi', f > 60 ? 'Saat yanlış: ' + sureYazi(f) + (v.saatFarki > 0 ? ' ileri' : ' geri') : 'Saat doğru', f > 60 ? 'Siteler ve panel komutları çalışmayabilir.' : '') }
+  const p = v.pardus
+  if (p) {
+    if (p.yarim) ekle('uyari', 'Yarım kalmış Pardus paketi var', 'Panelden "Pardus\'u güncelle" düzeltebilir.')
+    if (sayi(p.bekleyen) !== null) ekle(p.bekleyen > 100 ? 'uyari' : 'iyi', p.bekleyen ? p.bekleyen + ' Pardus güncellemesi bekliyor' : 'Pardus güncel', [p.ad, p.listeGun > 14 && 'liste ' + p.listeGun + ' gün önce yenilendi'].filter(Boolean).join(' · '))
+  }
+  if (v.sekme > 0) ekle(v.sekme > 15 ? 'uyari' : 'iyi', 'Chrome\'da yaklaşık ' + v.sekme + ' sekme açık', v.sekme > 15 ? 'Kullanılmayanları kapatın.' : '')
+}
 // Dönen: { tur: iyi | uyari | kotu, baslik, satirlar: [{ tur, ad, alt }] } sorunlar önce.
 export function saglikYorum(v) {
   const s = [], ekle = (tur, ad, alt = '') => s.push({ tur, ad, alt }), esik = (d, uyari, kotu) => (d >= kotu ? 'kotu' : d >= uyari ? 'uyari' : 'iyi')
@@ -53,6 +96,7 @@ export function saglikYorum(v) {
   if (v.oturum > 1) ekle('uyari', 'Arkada ' + (v.oturum - 1) + ' oturum daha açık', 'Tahtayı yeniden başlatmak hepsini kapatır.')
   if (v.yenidenBaslat) ekle('uyari', 'Yeniden başlatma bekliyor', 'Kurulan güncelleme ancak yeniden başlayınca tamamlanır.')
   if (sayi(v.acikSn) !== null) { const uzun = v.acikSn > 7 * 86400; ekle(uzun ? 'uyari' : 'iyi', (uzun ? 'Uzun süredir kapanmamış: ' : 'Açık kaldığı süre: ') + sureYazi(v.acikSn), uzun ? 'Yeniden başlatmak hızlandırabilir.' : '') }
+  ekOlcumler(v, ekle)
   const ol = (Array.isArray(v.olaylar) ? v.olaylar : []).filter((o) => o && OLAY[o.tur]), say = (...t) => ol.filter((o) => t.includes(o.tur)).length
   const don = say('donma'), dol = say('bellek', 'kapatildi'), kay = say('islemci', 'disk'), sic = say('isi'), ani = say('ani')
   if (!v.izleniyor) ekle('uyari', 'Takılma günlüğü yok', 'Yeni kurulduysa birkaç dakika sonra başlar.')

@@ -522,3 +522,14 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
   .kp-app .kp-ekran-ik{display:none}
   .kp-app .kp-kat-bas{margin:10px 4px 0}
 }
+/* Sağlık bölümleri kapalı gelir (v2.69) */
+.kp-app .kp-saglik-bolum{border-top:1px solid var(--cizgi2)}.kp-app .kp-saglik-bolum:first-child{border-top:0}
+.kp-app .kp-saglik-bolum>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 0;box-sizing:border-box;cursor:pointer;list-style:none}
+.kp-app .kp-saglik-bolum>summary::-webkit-details-marker{display:none}
+.kp-app .kp-saglik-bolum>summary>span{flex:1;min-width:0}
+.kp-app .kp-saglik-bolum>summary>.p-ikon{flex:none;color:var(--soluk);transition:transform .2s}
+.kp-app .kp-saglik-bolum[open]>summary>.p-ikon{transform:rotate(180deg)}
+.kp-app .kp-saglik-bolum.uyari>summary small{color:var(--amber-y)}
+.kp-app .kp-saglik-bolum.kotu>summary small{color:var(--kirmizi-y)}
+.kp-app .kp-saglik-bolum>div{padding-bottom:12px}.kp-app .kp-saglik-bolum p{margin:0}
+.kp-app .kp-hizli button.secili{color:var(--yazi);font-weight:700}.kp-app .kp-hizli button.secili span{background:var(--mavi);color:#fff}

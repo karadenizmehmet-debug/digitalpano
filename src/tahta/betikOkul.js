@@ -157,7 +157,7 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
   const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
   const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0, depo: surumMu(b.depo) ? b.depo : null } : null
   const i = b && b.is && typeof b.is === 'object' ? b.is : null, sayi = (v) => (Number.isInteger(v) ? v : null)
-  return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
+  return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, ...(typeof i.karanlik === 'boolean' ? { karanlik: i.karanlik } : {}), yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
 async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000 }) {

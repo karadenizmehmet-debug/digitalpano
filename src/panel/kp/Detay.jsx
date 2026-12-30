@@ -22,14 +22,14 @@ import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, agNotu, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, agNotu, durumYazBir, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
   const kom = async (adi, veri, onay) => {
     if (onay && !(await dlg.onay(onay))) return
     if (!b) return say(t.ad + ': bağlı değil')
-    try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
+    try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')); if (r.ok && /^ekran-(kapat|ac)$/.test(adi) && saglikDestekli({ kilit: d.surum || '', betik: '99.0.0' }) && surumKarsilastir(d.surum, '1.0.68') >= 0) durumYazBir((x) => ({ ...x, karanlik: adi === 'ekran-kapat' })) } catch (e) { say(t.ad + ': ' + e.message) }
   }
   // Kilidi kaldır (v2.44, kilit 1.0.52+): tahta kilitliyken, adı yazılarak. Betik tahtayı devralır, paket tahtada kalır.
   const kaldirSebep = kurulum && kurulum.kaldir && kurulum.tur === 'suruyor' ? 'Kilit kaldırılıyor…' : !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
@@ -163,8 +163,9 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
 
         <div className="kp-hizli">
           {[['mesaj', 'Mesaj', 'Mesaj gönder, tahtada 15 sn görünür', mesaj], ['karart', 'Karart', 'Ekranı karart, kilit durumu değişmez', () => kom('ekran-kapat')], ['gunes', 'Uyandır', 'Ekranı uyandır', () => kom('ekran-ac')], ['kalem', 'Ad', 'Adı değiştir, kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle]].map(([ik, ad, uzun, f]) => (
-            <button type="button" key={ad} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{ad}</button>))}
+            <button type="button" key={ad} className={ik === 'karart' && bagli(d) && d.karanlik ? 'secili' : undefined} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{ad}</button>))}
         </div>
+        {bagli(d) && d.karanlik && <p className="kp-ipucu" role="status" style={{ margin: '-6px 0 14px' }}>Ekran karartılmış. Uyandır deyince ya da tahtaya dokununca açılır.</p>}
 
         <SaglikBolum getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
         <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
