@@ -16,10 +16,12 @@ test('uygulama güncel mi: kilitli ve kilitsiz tahta', () => {
   assert.deepEqual([{ tur: 'suruyor', alt: 'betik v2.20.0' }, { tur: 'suruyor', alt: '3 yer imi' }, { tur: 'tamam', alt: 'betik v2.20.0' }, null].map(yeniBetikBekler), [true, false, false, false])
 })
 test('panelde tek numara: betik sürümü uygulama sürümüne çevrilir', () => {
-  assert.deepEqual(['2.20.0', '2.8.6', '2.15.3', '2.5.1', '?', null].map(surumYazi), ['1.0.64', '1.0.46', '1.0.59', '1.0.43 öncesi', 'bilinmiyor', 'bilinmiyor'])
-  assert.equal(sadeYazi('betik zaten v2.8.6, Chrome ✓, betik v2.20.0'), 'uygulama zaten 1.0.46, Chrome ✓, uygulama 1.0.64')
+  assert.deepEqual(['2.20.0', '2.8.6', '2.15.3', '2.5.1', '?', null].map(surumYazi), ['1.0.65', '1.0.46', '1.0.59', '1.0.43 öncesi', 'bilinmiyor', 'bilinmiyor'])
+  assert.equal(sadeYazi('betik zaten v2.8.6, Chrome ✓, betik v2.20.0'), 'uygulama zaten 1.0.46, Chrome ✓, uygulama 1.0.65')
   assert.equal(sadeYazi(null), '')
 })
 test('yayındaki her sürüm betik tablosunda', () => {
-  for (const s of JSON.parse(readFileSync(new URL('../public/tahta-surum/liste.json', import.meta.url))).surumler) assert.equal(surumYazi(s.betik), s.surum)
+  // Betiği değişmeyen sürümler aynı betiği taşır (1.0.64 ve 1.0.65): tablo en yenisini gösterir
+  const l = JSON.parse(readFileSync(new URL('../public/tahta-surum/liste.json', import.meta.url))).surumler
+  for (const s of l) assert.equal(surumYazi(s.betik), l.find((x) => x.betik === s.betik).surum)
 })
