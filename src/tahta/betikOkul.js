@@ -332,7 +332,7 @@ export function betikIsDurumu(x, { gonderim, okul, acik, canli = null }) {
 // k: { bas, bitti } (bu cihazda saklanır), d: kilidin bağlantı durumu, acik: betik selama yanıt verdi mi. Dönen biçim betikIsDurumu ile aynı.
 export const KURULUM_SAYIM_MS = 60000, KURULUM_AZAMI_MS = 600000, KURULUM_BITTI_MS = 1800000, KURULUM_SAKLA_MS = 86400000
 export function kilitKurulumDurumu(k, { d, acik, simdi = Date.now() } = {}) {
-  if (!k || !Number.isFinite(k.bas)) return null
+  if (!k || k.kaldir || !Number.isFinite(k.bas)) return null
   const gecen = simdi - k.bas, v = (tur, baslik, alt) => ({ tur, baslik, alt, yuzde: null })
   if (k.bitti) return simdi - k.bitti < KURULUM_BITTI_MS ? v('tamam', 'Kilit kuruldu ✓', 'Tahta panele bağlandı.') : null
   if (gecen > KURULUM_SAKLA_MS) return null
@@ -342,4 +342,16 @@ export function kilitKurulumDurumu(k, { d, acik, simdi = Date.now() } = {}) {
   if (gecen < KURULUM_AZAMI_MS) return v('suruyor', 'Kilit kuruluyor · ' + Math.floor(gecen / 60000) + ' dk oldu', 'Tahtayı kapatmayın. Bitince burada yazar.')
   return acik === true ? v('hata', 'Kilit kurulmamış görünüyor', 'Tahta hâlâ kilitsiz çalışıyor. Yeniden deneyebilirsiniz.')
     : v('uyari', 'Kurulumun sonucu gelmedi', 'Tahta kapalı ya da internetsiz olabilir.')
+}
+
+// Panelden kilit kaldırmanın durumu (v2.60). k: { kaldir: true, bas, bitti }, acik: betik selama yanıt verdi mi (kaldırma bitmiştir),
+// d.alindi: kilidin son durum bildirimi. Kilit bir dakika sonra hâlâ bildirim gönderiyorsa kaldırma olmamıştır.
+export function kilitKaldirmaDurumu(k, { d, acik, simdi = Date.now() } = {}) {
+  if (!k || !k.kaldir || !Number.isFinite(k.bas)) return null
+  const gecen = simdi - k.bas, v = (tur, baslik, alt) => ({ tur, baslik, alt, yuzde: null, kaldir: true })
+  if (k.bitti || acik === true) return simdi - (k.bitti || simdi) < KURULUM_BITTI_MS ? v('tamam', 'Kilit kaldırıldı ✓', 'Tahta herkese açık, panelden yönetiliyor.') : null
+  if (gecen > KURULUM_SAKLA_MS) return null
+  if (d && d.alindi > k.bas + KURULUM_SAYIM_MS) return v('hata', 'Kilit kaldırılamamış görünüyor', 'Tahta hâlâ kilitli çalışıyor. Yeniden deneyebilirsiniz.')
+  if (gecen < KURULUM_AZAMI_MS) return v('suruyor', 'Kilit kaldırılıyor' + (gecen >= 60000 ? ' · ' + Math.floor(gecen / 60000) + ' dk oldu' : ''), 'Tahtayı kapatmayın. Bitince burada yazar.')
+  return v('uyari', 'Kaldırmanın sonucu gelmedi', 'Tahta kapalı ya da internetsiz olabilir.')
 }

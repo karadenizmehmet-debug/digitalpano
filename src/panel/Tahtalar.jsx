@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu } from '../tahta/betikOkul.js'
+import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -146,14 +146,14 @@ function useBasili(f) {
 function BetikKart({ kurulum, x, ad, secim, secili, sec, basili, is, uyg, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
   const eski = !zilDestekli(x.betik), id = 'b:' + x.tahta, tut = useBasili(() => basili(id))
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true
-  const tur = eski ? 'yok' : basliyor || kuruluyor ? 'baglaniyor' : betikTur(acik), durumAd = kuruluyor ? 'Kuruluyor…' : basliyor ? 'Başlatılıyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
+  const tur = eski ? 'yok' : basliyor || kuruluyor ? 'baglaniyor' : betikTur(acik), durumAd = kuruluyor ? (kurulum.kaldir ? 'Kaldırılıyor…' : 'Kuruluyor…') : basliyor ? 'Başlatılıyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const son = uyg && x.sonuc === 'tamam' ? uyg.kisa : x.zaman ? 'ayar ' + onceYazi(x.zaman) + (x.sonuc === 'hata' ? ' · hata' : x.sonuc === 'uyari' ? ' · uyarı' : '') : ''
   return (
     <li className={'kp-tahta kp-kilitsiz ' + tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
       <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + durumAd + ', ayrıntı'} title={sadeYazi(x.ozet)} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
         <b className={adSinifi(ad)}>{ad}</b>
         {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'guc' : 'tahta'} boy={20} /></span>}
-        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{kurulum && kurulum.tur === 'suruyor' ? 'kilit kuruluyor…' : basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.tur === 'bekliyor' ? 'ayar bekliyor' : son}</small></span>
+        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{kurulum && kurulum.tur === 'suruyor' ? (kurulum.kaldir ? 'kilit kaldırılıyor…' : 'kilit kuruluyor…') : basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.tur === 'bekliyor' ? 'ayar bekliyor' : son}</small></span>
       </button>
       {!secim && <div className="kp-tahta-eylem">{basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Bekleniyor…</span>
         : baslat && !kuruluyor ? <button type="button" className="kp-btn" aria-label={ad + ': uzaktan başlat'} onClick={baslat}><Ikon ad="guc" boy={17} />Başlat</button>
@@ -468,15 +468,17 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Panelden kilit kurma durumu (v2.59)
   const [kurulumlar, setKurulumlar] = useState(kurulumOku), [, setKurulumTik] = useState(0)
   useEffect(() => { kurulumYaz(kurulumlar) }, [kurulumlar])
-  const kurulumDurum = (id, acik) => kilitKurulumDurumu(kurulumlar[id], { d: durumlar[id], acik })
+  const kurulumDurum = (id, acik) => (kurulumlar[id] && kurulumlar[id].kaldir ? kilitKaldirmaDurumu : kilitKurulumDurumu)(kurulumlar[id], { d: durumlar[id], acik })
   const kurulumVar = Object.keys(kurulumlar).length > 0
   useEffect(() => { if (!kurulumVar) return; const z = setInterval(() => setKurulumTik((n) => n + 1), 5000); return () => clearInterval(z) }, [kurulumVar])
   useEffect(() => {
     // Bağlanan kilidin kurulumu bitmiştir; ayrıntısı açıksa aynı tahtanın kilitli ayrıntısına geçilir.
-    for (const id of Object.keys(kurulumlar)) if (!kurulumlar[id].bitti && (kilitKurulumDurumu(kurulumlar[id], { d: durumlar[id] }) || {}).tur === 'tamam') setKurulumlar((k) => ({ ...k, [id]: { ...k[id], bitti: Date.now() } }))
+    for (const id of Object.keys(kurulumlar)) if (!kurulumlar[id].bitti && (kurulumDurum(id, betikAcik[id]) || {}).tur === 'tamam') setKurulumlar((k) => ({ ...k, [id]: { ...k[id], bitti: Date.now() } }))
     const id = betikDetay && kilitKimligi(okul, betikDetay), d = id && durumlar[id]
-    if (id && kurulumlar[id] && d && (bagli(d) || d.kimlik)) { setBetikDetay(null); setDetayId(id) }
-  }, [kurulumlar, durumlar, betikDetay, okul])
+    if (id && kurulumlar[id] && !kurulumlar[id].kaldir && d && (bagli(d) || d.kimlik)) { setBetikDetay(null); setDetayId(id) }
+    // Kaldırmada tersi: betik yanıt verince açık ayrıntı aynı tahtanın kilitsiz ayrıntısı olur.
+    if (detayId && (kurulumlar[detayId] || {}).kaldir && betikAcik[detayId] === true && !bagli(durumlar[detayId] || {}) && betikler.some((x) => x.tahta === detayId)) { setBetikDetay(detayId); setDetayId(null) }
+  }, [kurulumlar, durumlar, betikDetay, detayId, betikAcik, betikler, okul])
   const okulAdi0 = (schools.find((x) => x.id === okul) || { ad: okul }).ad
   const bg = useBetikGonder({ okul, okulAdi: okulAdi0, kasa, ayar, say, tahtalar: betikler, yukle: betikYukle })
   // Tahta ayarları (v2.16): önce deneme tahtası, sonra sırayla öteki tahtalar; ilk hatada durur.
@@ -796,7 +798,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Kilidi panelden kaldırma (v2.44): betik tahtayı devralır, listeye kendisi yazar; liste birkaç kez yenilenir.
   const kilitKalkti = (t) => {
     delete agSorulan.current[paketKimligi(okul, t.id)]
-    setKurulumlar((k) => { const y = { ...k }; delete y[t.id]; return y })
+    // Önceki dönemden kalan "betik açık" ve "bağlı" bilgisi kaldırma bitmiş gibi göstermesin
+    setBetikAcik((x) => ({ ...x, [t.id]: undefined })); durumYaz(t.id, (x) => ({ ...x, durum: 'yeniden bağlanıyor' }))
+    setKurulumlar((k) => ({ ...k, [t.id]: { kaldir: true, bas: Date.now() } }))
     ;[20000, 45000, 90000, 180000].forEach((ms) => setTimeout(betikYukle, ms))
   }
   // Betikli tahtayı kapatma / yeniden başlatma (v2.42)

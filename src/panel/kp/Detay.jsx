@@ -30,7 +30,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     try { const r = await b.komut(adi, veri); say(t.ad + ': ' + (r.ok ? 'tamam ✓' : 'olmadı')) } catch (e) { say(t.ad + ': ' + e.message) }
   }
   // Kilidi kaldır (v2.44, kilit 1.0.52+): tahta kilitliyken, adı yazılarak. Betik tahtayı devralır, paket tahtada kalır.
-  const kaldirSebep = !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
+  const kaldirSebep = kurulum && kurulum.kaldir && kurulum.tur === 'suruyor' ? 'Kilit kaldırılıyor…' : !bagli(d) ? 'Tahta açık ve bağlı olmalı' : !/^\d/.test(d.surum || '') || surumKarsilastir(d.surum, KILIT_KALDIR) < 0 ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Önce tahtayı kilitleyin' : null
   const kilitKaldir = async () => {
     const y = await dlg.sor({ baslik: t.ad + ' tahtasından kilit kaldırılsın mı?', etiket: 'Onay için tahtanın adını yazın: ' + t.ad, tamam: 'Kilidi kaldır', max: 40,
       ipucu: 'Kilit kalkınca tahta herkese açık kalır. Tahta Kilitsiz tahtalar bölümüne geçer, oradan yönetirsiniz ve kilidi istediğinizde yeniden kurarsınız.' })
@@ -39,7 +39,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     if (!b) return say(t.ad + ': bağlı değil')
     try {
       const r = await b.komut('kilit-kaldir', { onay: t.ad })
-      if (r.ok) { say('✓ ' + t.ad + ': kilit kaldırılıyor. Birkaç dakikada Kilitsiz tahtalar bölümüne geçer.'); geri(); kilitKalkti(t); return }
+      if (r.ok) { say('✓ ' + t.ad + ': kilit kaldırılıyor. Durumu burada yazar.'); kilitKalkti(t); window.scrollTo(0, 0); return }
       say(t.ad + ': ' + ({ acik: 'tahta açık. Önce kilitleyin.', 'betik-yok': 'tahtada betik kurulu değil; kilit kalkarsa panelden yönetilemez. Önce betiği USB ile kurun.', 'betik-eski': 'betik eski, önce tahtayı güncelleyin.', mesgul: 'tahta ayarı ya da güncelleme sürüyor, bitince yeniden deneyin.', onay: 'tahtadaki ad farklı, birkaç saniye sonra yeniden deneyin.' }[r.veri && r.veri.hata] || 'kilit kaldırılamadı.'))
     } catch (e) { say(t.ad + ': ' + e.message) }
   }
@@ -112,7 +112,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
   const ks = kalanSn(d)
   const uyg = uygulamaDurumu(surumler, { kilit: d.surum || (ayar.surumler || {})[t.id], bekleyen: d.bekleyenSurum })
   const isD = kilitIsDurumu(d.betik, d.kilitli)
-  const buyuk = acik ? kalanYazi(ks).replace(/^süresiz$/, 'Süresiz açık') : db.tur === 'kilitli' ? 'Kilitli' : db.tur === 'bekliyor' ? 'Bağlandı' : db.ad
+  const kalkiyor = !!kurulum && kurulum.kaldir && kurulum.tur === 'suruyor'
+  const buyuk = kalkiyor ? 'Kaldırılıyor…' : acik ? kalanYazi(ks).replace(/^süresiz$/, 'Süresiz açık') : db.tur === 'kilitli' ? 'Kilitli' : db.tur === 'bekliyor' ? 'Bağlandı' : db.ad
   const satir = (ikon, renk, ad, alt, f, ok, ekSinif) => (
     <button type="button" className={'kp-satir' + (ekSinif ? ' ' + ekSinif : '')} onClick={f}><span className={'kp-kutu-ik ' + renk}><Ikon ad={ikon} boy={19} /></span><span className="kp-satir-ad"><b>{ad}</b>{alt && <small>{alt}</small>}</span>{ok && <span className="kp-ok-ikon"><Ikon ad={ok} boy={18} /></span>}</button>)
   return (
@@ -129,7 +130,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             <b>{buyuk}</b>
             {acik && d.acan && <small>{acanYazi(d.acan, t.okul, adlar, ayar.usbler)} açtı</small>}
             {!bagli(d) && d.kimlik && <small>Tahta yeni bir kimlikle çalışıyor. Onaylayınca panel bağlanır; yeniden eklemek gerekmez.</small>}
-            {!bagli(d) && !d.kimlik && <small>{d.sonDeneme && !d.deneniyor ? 'Son deneme: ' + onceYazi(d.sonDeneme) + ', yanıt gelmedi. ' : ''}{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Panel kendiliğinden yeniden deniyor. Uzun sürerse tahtanın açık olduğuna ve kilit ekranında sağ alttaki noktanın yeşil olduğuna bakın.</small>}
+            {!bagli(d) && !d.kimlik && !kalkiyor && <small>{d.sonDeneme && !d.deneniyor ? 'Son deneme: ' + onceYazi(d.sonDeneme) + ', yanıt gelmedi. ' : ''}{d.alindi ? 'Son durum ' + onceYazi(d.alindi) + ' alındı. ' : ''}Panel kendiliğinden yeniden deniyor. Uzun sürerse tahtanın açık olduğuna ve kilit ekranında sağ alttaki noktanın yeşil olduğuna bakın.</small>}
           </div>
         </div>
         {d.anaVar === false && <p className={'kp-uyari' + (t.yardimciAcik ? '' : ' kirmizi')}>{t.yardimciAcik ? 'Ana anahtar yükleniyor…' : 'Ana anahtar yok: kurulum bilgisinde kutu anahtarı eksik.'}</p>}
@@ -139,7 +140,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         {d.ilerleme == null && uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
         <IsDurumu v={kurulum} />
         {bagli(d) && <IsDurumu v={isD} zaman={isD && isD.zaman} />}
-        <div className="kp-detay-eylem">
+        {!kalkiyor && <div className="kp-detay-eylem">
           {d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={kimlikOnay}>Yeni kimliği onayla…</button>
             : !bagli(d) ? <>
               {d.baslatildi ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
@@ -151,7 +152,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
               <AcDugmesi etiket="Yeni süre" buyuk ac={ac} /></>
             : <><AcDugmesi birincil buyuk ac={ac} />
               {db.tur !== 'kilitli' && <button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Kilitle</button>}</>}
-        </div>
+        </div>}
 
         <div className="kp-hizli">
           {[['mesaj', 'Mesaj', 'Mesaj gönder, tahtada 15 sn görünür', mesaj], ['karart', 'Karart', 'Ekranı karart, kilit durumu değişmez', () => kom('ekran-kapat')], ['gunes', 'Uyandır', 'Ekranı uyandır', () => kom('ekran-ac')], ['kalem', 'Ad', 'Adı değiştir, kilit ekranında ve öğretmen telefonunda da değişir', adDuzenle]].map(([ik, ad, uzun, f]) => (

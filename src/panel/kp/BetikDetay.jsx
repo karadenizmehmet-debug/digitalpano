@@ -23,7 +23,7 @@ export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGir
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
-  const tur = kuruluyor ? 'baglaniyor' : eski ? 'yok' : betikTur(acik), durum = kuruluyor ? 'Kuruluyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
+  const tur = kuruluyor ? 'baglaniyor' : eski ? 'yok' : betikTur(acik), durum = kuruluyor ? (kurulum.kaldir ? 'Kaldırılıyor…' : 'Kuruluyor…') : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const gucAlt = !gucDestekli(x.betik) ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : 'Onay sorar, tahtada 1 dakika geri sayar', gucKapali = !gucDestekli(x.betik) || acik !== true || surer
   const kurSebep = kurulum && kurulum.tur === 'suruyor' ? 'Kilit kuruluyor…' : !kilitKurDestekli(x.betik) ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : depo === undefined ? 'Tahtaya soruluyor…' : !depo ? 'Tahtada kilit paketi yok: bir kez USB ile kurun' : null
   // Karart, uyandır, durum, düzeni al (v2.55): tahtaya hemen sorulur, tahta açık olmalı
@@ -44,7 +44,7 @@ export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGir
         <div className={'kp-buyuk-durum ' + tur}>
           <span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={24} /></span>
           <div><em>DURUM</em><b>{durum}</b>
-            <small>{kuruluyor ? 'Kilit kurulurken tahta yanıt vermez.' : eski ? 'Bu bilgi için önce uygulamayı güncelleyin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
+            <small>{kuruluyor ? 'İşlem sürerken tahta yanıt vermez.' : eski ? 'Bu bilgi için önce uygulamayı güncelleyin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
         </div>
         {uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
         <IsDurumu v={kurulum} />

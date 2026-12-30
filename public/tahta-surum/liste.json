@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.65",
+      "betik": "2.20.0",
+      "boyut": 1461281,
+      "sha256": "e7165aa81f3c6b74934f3bd9ccc5ab689650e30da697efe0f40e2009e5a477b0",
+      "tarih": "30 Aralık 2026",
+      "not": "Panelden kilit kaldırılırken tahtada bildirim çıkar"
+    },
+    {
       "surum": "1.0.64",
       "betik": "2.20.0",
       "boyut": 1459689,
@@ -15,14 +23,6 @@
       "sha256": "a59e547920660003331781c7f0df2b12dccc69f66378599414efb3b9d85419d0",
       "tarih": "29 Aralık 2026",
       "not": "Betik 2.19.0: betikli tahtada karart, uyandır, durum, düzeni al, sıfırla, fabrika ayarları"
-    },
-    {
-      "surum": "1.0.62",
-      "betik": "2.18.0",
-      "boyut": 1458220,
-      "sha256": "83310a5f99dde6fdd72ef22c3e43527ebcbec33a20a6079dffef58a9bc327669",
-      "tarih": "29 Aralık 2026",
-      "not": "Betik 2.18.0: güncellemede yüzde ve 'Lütfen tahtayı kapatmayınız', betikli tahtaya mesaj, panelde bitti bilgisi"
     }
   ]
 }
