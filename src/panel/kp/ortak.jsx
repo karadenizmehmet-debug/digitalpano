@@ -61,7 +61,7 @@ function Diyalog({ d, bitir }) {
   const kutu = useRef(null)
   useEffect(() => {
     const once = document.activeElement
-    const k = kutu.current, ilk = k.querySelector('input:checked') || k.querySelector('input,textarea') || k.querySelector('.kp-dlg-alt .kp-btn:last-child')
+    const k = kutu.current, ilk = k.querySelector('input:checked') || k.querySelector('input,textarea,select') || k.querySelector('.kp-dlg-alt .kp-btn:last-child')
     if (ilk) ilk.focus()
     return () => { try { if (once && once.focus) once.focus() } catch (e) {} }
   }, [])
@@ -114,7 +114,7 @@ function Diyalog({ d, bitir }) {
           ) : (
             <label key={a.ad} className="kp-alan">
               <span>{a.etiket}</span>
-              {a.tur === 'cok'
+              {a.tur === 'liste' ? <select value={v[a.ad]} onChange={(e) => yaz(a.ad, e.target.value)}>{a.secenekler.map((s) => <option key={s.deger} value={s.deger}>{s.ad}</option>)}</select> : a.tur === 'cok'
                 ? <textarea rows={4} maxLength={a.max} value={v[a.ad]} onChange={(e) => yaz(a.ad, e.target.value)} />
                 : <input type={a.tur === 'sifre' ? 'password' : 'text'} maxLength={a.max} value={v[a.ad]} onChange={(e) => yaz(a.ad, e.target.value)} />}
               {a.ipucu && <small>{a.ipucu}</small>}

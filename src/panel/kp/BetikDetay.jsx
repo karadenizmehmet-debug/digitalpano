@@ -19,7 +19,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -38,7 +38,7 @@ export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGir
     <section className="kp-detay" aria-label={ad + ' ayrıntısı'}>
       <div className="kp-detay-bas">
         <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
-        <h2>{ad}<small>Kilitsiz · sürüm {surumYazi(x.betik)}</small></h2>
+        <h2>{ad}<small>{kat && kat + ' · '}Kilitsiz · sürüm {surumYazi(x.betik)}</small></h2>
       </div>
       <div className="kp-detay-ic">
         <div className={'kp-buyuk-durum ' + tur}>
@@ -59,7 +59,7 @@ export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGir
 
         <div className="kp-hizli">
           {[['mesaj', 'Mesaj', mesajSebep || 'Mesaj gönder, tahtada 15 sn görünür', !!mesajSebep, () => mesaj(x, ad)], ['karart', 'Karart', istekSebep || 'Ekranı karart', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'karart'))],
-            ['gunes', 'Uyandır', istekSebep || 'Ekranı uyandır', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'uyandir'))], ['kalem', 'Ad', 'Adı değiştir', false, () => adDegistir(x, ad)]].map(([ik, yazi, uzun, kapali, f]) => (
+            ['gunes', 'Uyandır', istekSebep || 'Ekranı uyandır', !!istekSebep, () => yap('ekran', () => istek(x, ad, 'uyandir'))], ['kalem', 'Ad', 'Adı ve katı değiştir', false, () => adDegistir(x, ad)]].map(([ik, yazi, uzun, kapali, f]) => (
             <button type="button" key={yazi} title={uzun} aria-label={uzun} disabled={kapali || !!mesgul} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{yazi}</button>))}
         </div>
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}

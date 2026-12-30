@@ -20,7 +20,7 @@ import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler, kilitKalkti, kurulum }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
@@ -120,7 +120,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
     <section className="kp-detay" aria-label={t.ad + ' ayrıntısı'}>
       <div className="kp-detay-bas">
         <button type="button" className="kp-ikonbtn" onClick={geri} aria-label="Listeye dön"><Ikon ad="geri" boy={20} /></button>
-        <h2>{t.ad}<small>{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · sürüm ' + d.surum : ''}</small></h2>
+        <h2>{t.ad}<small>{kat && kat + ' · '}{bagli(d) ? 'Bağlı · ' + (d.yol || 'doğrudan') : d.durum}{d.surum ? ' · sürüm ' + d.surum : ''}</small></h2>
       </div>
       <div className="kp-detay-ic">
         <div className={'kp-buyuk-durum ' + db.tur}>

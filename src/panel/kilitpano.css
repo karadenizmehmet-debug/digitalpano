@@ -470,3 +470,9 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 /* Ayarlar sekmesi (v2.36): kapalı bölümler, başlıkta o anki değer */
 .kp-app .kp-ayar-sayfa{max-width:720px}.kp-app .kp-ayar-sayfa .kp-bolum-bas{margin:4px 4px 10px}.kp-app .kp-katman+.kp-bolum-bas{margin-top:22px!important}
 .kp-app .kp-katman.dolgu>.kp-katman-ic{padding:16px}
+/* Kat (v2.62): kartta adın altında */
+.kp-app .kp-ekran b:has(small){-webkit-line-clamp:3}
+.kp-app .kp-ekran b small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.25;opacity:.85}
+.kp-ui .kp-alan select{width:100%;min-height:48px;padding:0 14px;box-sizing:border-box;border:1px solid var(--cizgi);border-radius:14px;background:var(--zemin);color:var(--yazi);font:inherit}
+.kp-ui .kp-alan select:focus{outline:2px solid var(--mavi);outline-offset:-1px}
+.kp-ui .kp-alan option{background:var(--yuz2);color:var(--yazi)}
