@@ -614,7 +614,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     say('✓ ' + schools.find((x) => x.id === o).ad)
   }
   const ust = <UstBant marka="Kilit-Pano" surum={'panel ' + surum} bolum="tahtalar" bolumSec={(b) => b === 'pano' && panoyaGec()} dark={dark} temaDegistir={temaDegistir} paylas={paylas}
-    okul={schools.length > 1 ? { ad: okulAdi0, sec: okulDegistir } : null} kullanici={kullanici} menu={[{ ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: cikis }]} />
+    okul={!kasa && schools.length > 1 ? { ad: okulAdi0, sec: okulDegistir } : null} kullanici={kullanici} menu={[{ ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: cikis }]} />
   const bildirim = <Bildirim msg={msg} kapat={() => say('')} />
   if (!kasa) return <>{ust}<main className="kp-govde"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></main>{bildirim}</>
 
@@ -977,6 +977,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
             </button>))}
         </nav>
         <main className="kp-govde" role="tabpanel">
+          {/* Hangi okuldayım (v2.75): birden çok okul varsa dokununca değişir */}
+          {(() => { const ic = <><span className="kp-okul-ik"><Ikon ad="okul" boy={20} /></span><b>{okulAdi}</b></>
+            return schools.length > 1 ? <button type="button" className="kp-okul" onClick={okulDegistir} aria-label={'Okul: ' + okulAdi + '. Değiştirmek için dokunun'}>{ic}<span className="kp-okul-sec">Değiştir</span></button> : <p className="kp-okul">{ic}</p> })()}
           {sekme === 'tahta' ? !!bekleyenSayi && <button type="button" className="kp-onay-bekler" onClick={() => sekmeSec('ogretmen')}>{bekleyenSayi} öğretmen onay bekliyor<Ikon ad="sag" boy={16} /></button>
             : <p className="kp-sayfa-alt">{buOkul.length + kilitsizler.length} tahta · {basvurular.filter((b) => b.okul === okul && b.durum === 'onayli').length} öğretmen{bekleyenSayi ? <> · <em>{bekleyenSayi} onay bekliyor</em></> : null}</p>}
 
