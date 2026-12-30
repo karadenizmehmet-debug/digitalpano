@@ -694,7 +694,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // betikli: seçilen kilitsiz tahtalar [{ x, ad }]; hepsi ise okulun bütün kilitsizleri okul paketiyle alır.
   const topluSec = (hedef, betikli = []) => {
     const hepsi = hedef === buOkul
-    surumSec.ac(hepsi ? okulAdi + ' okulundaki bütün tahtalara gidecek.' : hedef.length + betikli.length + ' seçili tahtaya gidecek.', (tar) => topluBasla(tar, hedef, hepsi, betikli))
+    const eski = eskiSayisi(surumler[0], hedef, surumlu, hepsi ? kilitsizler : betikli.map((b) => b.x))
+    surumSec.ac((hepsi ? okulAdi + ' okulundaki bütün tahtalara gidecek.' : hedef.length + betikli.length + ' seçili tahtaya gidecek.') + (surumler.length ? eski ? ' En yeni sürüm ' + eski + ' tahtada eksik, ötekiler zaten güncel.' : ' Hepsi zaten en yeni sürümde, göndermek gerekmez.' : ''), (tar) => topluBasla(tar, hedef, hepsi, betikli))
   }
   const topluBasla = async (tar, hedef, hepsi, betikli = []) => {
     const gd = guncellemeDosyasi(tar.name, tar.size)

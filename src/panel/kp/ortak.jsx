@@ -16,7 +16,7 @@ export const kalanSn = (d) => (d.kalan === null || d.kalan === undefined ? null 
 export const bagli = (d) => d.durum === 'bağlı'
 export const onceYazi = (t) => {
   const dk = Math.floor((Date.now() - t) / 60000)
-  return dk < 1 ? 'az önce' : dk < 60 ? dk + ' dk önce' : Math.floor(dk / 60) + ' sa önce'
+  return dk < 1 ? 'az önce' : dk < 60 ? dk + ' dk önce' : dk < 2880 ? Math.floor(dk / 60) + ' sa önce' : Math.floor(dk / 1440) + ' gün önce'
 }
 
 // Durum simgesi (tek simge dili): kilit / açık kilit / saat / bağlantı yok
@@ -271,8 +271,9 @@ export async function okulSor(dlg, schools, okul) {
 }
 
 // Gönderilen işin durumu (v2.54): bekliyor / uygulanıyor / bitti / hata. v: betikIsDurumu ya da kilitIsDurumu
+// Sorunsuz biten iş 1 saat sonra kalkar (v2.79); hata, uyarı ve yeniden başlatma bekleyen iş kalır. Son işlem Kayıtlar > Ayar durumu'nda yazar.
 export function IsDurumu({ v, zaman }) {
-  if (!v) return null
+  if (!v || (v.tur === 'tamam' && zaman && Date.now() - zaman > 3600000 && !/yeniden başlatma/.test(v.alt || ''))) return null
   return (
     <div className={'kp-is ' + v.tur} role="status">
       <b>{v.tur === 'suruyor' && <i className="kp-don" aria-hidden="true" />}{v.baslik}</b>{zaman ? <span className="kp-soluk"> · {onceYazi(zaman)}</span> : null}
