@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
 import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, MOD_AD, SONUC_AD, YOL_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { pardusYazi } from '../../tahta/saglik.js'
 import { surumYazi } from '../../tahta/surumler.js'
 import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
 import { surumKarsilastir } from '../../tahta/toplu.js'
@@ -135,7 +136,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
     <>
       <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' && surum ? ' · ' + surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
         {guncelleme}
-        <Satir ikon="yenile" ad="Pardus'u güncelle" alt="Pardus/ETAP sistem güncellemeleri" f={sistem} ok="sag" />
+        <Satir ikon="yenile" ad="Pardus'u güncelle" alt={pardusYazi(d.betik && d.betik.pardus)} f={sistem} ok="sag" />
       </div></Katman>
       <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ayarları" alt="Chrome, Firefox, yer imleri, geri alma"><div className="kp-satirlar">
         <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />

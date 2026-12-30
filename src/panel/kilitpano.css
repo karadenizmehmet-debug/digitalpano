@@ -534,3 +534,6 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-saglik-bolum>div{padding-bottom:12px}.kp-app .kp-saglik-bolum p{margin:0}
 .kp-app .kp-hizli button.secili{color:var(--yazi);font-weight:700}.kp-app .kp-hizli button.secili span{background:var(--mavi);color:#fff}
 .kp-app .kp-sogutma{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:12px;border-top:1px solid var(--cizgi2)}.kp-app .kp-sogutma ul{flex:1 0 100%}
+.kp-app .kp-okul-ozet{margin:10px 0 14px;padding:12px 14px;border-radius:16px;background:var(--yuz2)}.kp-app .kp-okul-ozet h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.kp-app .kp-okul-ozet ol{margin:0;padding:0 0 0 20px}.kp-app .kp-okul-ozet li{padding:3px 0}.kp-app .kp-okul-ozet li span{margin-left:8px;font-size:14px;color:var(--soluk)}
+.kp-app .kp-pardus-kart .kp-ikonbtn{flex:none}

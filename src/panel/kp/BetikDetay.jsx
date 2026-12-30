@@ -8,7 +8,7 @@ import { IsDurumu, Katman, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { surumYazi, yeniBetikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
 import { useSurumSec } from './SurumSec.jsx'
-import { saglikDestekli, sogutmaDestekli } from '../../tahta/saglik.js'
+import { pardusYazi, saglikDestekli, sogutmaDestekli } from '../../tahta/saglik.js'
 import { SaglikBolum } from './Saglik.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
 
@@ -21,7 +21,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -72,7 +72,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' ? ' · ' + surumler[0].surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
           <Satir ikon="yukle" renk="yesil" ad="Uygulamayı güncelle" alt={sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
-          <Satir ikon="yenile" ad="Pardus'u güncelle" alt="Pardus/ETAP sistem güncellemeleri" kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
+          <Satir ikon="yenile" ad="Pardus'u güncelle" alt={pardusYazi(pardus)} kapali={surer} f={() => gonder(hedef, { ekler: ['sistem'] })} />
         </div></Katman>
         <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ayarları" alt="Chrome, Firefox, yer imleri, geri alma"><div className="kp-satirlar">
           <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" kapali={surer} f={() => gonder(hedef)} />

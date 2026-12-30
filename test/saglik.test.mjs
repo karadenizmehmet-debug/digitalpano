@@ -1,7 +1,7 @@
 // Tahta sağlığı yorumu (v2.64). Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { acilisYazi, isiKarsilastir, sogutmaYorum, sogutmaDestekli, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
+import { acilisYazi, isiKarsilastir, okulOzeti, pardusYazi, sogutmaYorum, sogutmaDestekli, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
 import { istekYap } from '../src/tahta/betikOkul.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 import { anahtarUret } from '../src/tahta/imza.js'
@@ -60,6 +60,19 @@ test('sıcaklık karşılaştırması: aynı işlemci, en az 3 tahta', () => {
   const v = (bos, model = 'i3') => ({ model, isiYuk: { bos, yuk: null } })
   assert.deepEqual(isiKarsilastir([{ id: 'a', v: v(40) }, { id: 'b', v: v(42) }, { id: 'c', v: v(58) }, { id: 'd', v: v(70, 'i5') }]), { c: { fark: 16, orta: 42, isi: 58 } })
   assert.deepEqual(isiKarsilastir([{ id: 'a', v: v(40) }, { id: 'c', v: v(70) }, { id: 'e', v: v(null) }]), {})
+})
+test('öğretmen bildirimi, gece, fan, bellek modülü (v2.71)', () => {
+  const o = { tur: 'bildirim', bas: 1798704000, son: 1798704000, en: 0, olcu: { cpu: 40, bellek: 95, disk: 3, isi: 60, eba: 1200 }, prog: [{ ad: 'Chrome', mb: 3072, cpu: 5 }] }
+  assert.equal(olayYazi(o).alt, 'son 5 dakikada bellek %95, işlemci %40, internet yavaş (1200 ms) · Chrome 3 GB')
+  const a = saglikYorum({ ...iyi, isi: 66, olaylar: [o], geceAcik: 4, fan: [0], ram: { moduller: [4096], yuva: 2 } }).satirlar.map((s) => s.ad + '|' + s.alt).join('\n')
+  for (const m of ['Öğretmen 1 kez takılma bildirdi', 'Son 7 gecenin 4 tanesinde', 'Fan dönmüyor görünüyor', 'Bellek: 4 GB, 1 modül|1 boş yuva var']) assert.ok(a.includes(m), m)
+  assert.equal(saglikYorum({ ...iyi, geceAcik: 1, fan: [1400, 0], ram: { moduller: [4096, 4096], yuva: 2 } }).tur, 'iyi')
+  assert.equal(pardusYazi(12), '12 güncelleme bekliyor'); assert.equal(pardusYazi(0), 'Pardus güncel'); assert.equal(pardusYazi(null), 'Pardus/ETAP sistem güncellemeleri')
+})
+test('okul özeti: en sorunlu 5 tahta nedeniyle', () => {
+  const v = (...t) => ({ olaylar: t.map((tur) => ({ tur })) })
+  const l = [{ id: 1, ad: 'A', v: v('ani') }, { id: 2, ad: 'B', v: v('donma', 'donma', 'bellek') }, { id: 3, ad: 'C', v: null }, { id: 4, ad: 'D', v: v() }, ...[5, 6, 7, 8].map((id) => ({ id, ad: 'E' + id, v: v('disk') }))]
+  const y = okulOzeti(l); assert.equal(y.length, 5); assert.equal(y[0].ad, 'B'); assert.equal(y[0].neden, '2 kez dondu, 1 kez bellek doldu'); assert.ok(!y.some((x) => x.ad === 'C' || x.ad === 'D'))
 })
 test('eksik ölçüm hata vermez', () => { assert.ok(saglikYorum({}).satirlar.length); assert.equal(sureYazi(90000), '1 gün') })
 test('sürüm kapısı ve komutlar', () => {

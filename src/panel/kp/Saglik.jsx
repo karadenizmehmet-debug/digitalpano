@@ -1,7 +1,7 @@
 // Kilit-Pano: tahta sağlığı (v2.64). Tek tahta (ayrıntıda) ve okulun açık tahtaları. Yalnız istenince sorulur, Firestore kullanılmaz.
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
-import { acilisYazi, boyYazi, isiKarsilastir, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
+import { acilisYazi, boyYazi, isiKarsilastir, okulOzeti, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
 import { Katman, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -81,11 +81,14 @@ export function TopluSaglik({ tahtalar, kapat }) {
   const sicak = isiKarsilastir(Object.entries(s).filter(([, v]) => v !== 'yok').map(([id, v]) => ({ id, v })))
   const l = tahtalar.map((t) => { const v = s[t.id], y = v && v !== 'yok' ? saglikYorum(v) : null, isi = sicak[t.id]; return { t, v, isi, tur: y ? (isi && y.tur === 'iyi' ? 'uyari' : y.tur) : t.sebep || v === 'yok' ? 'yok' : 'bekliyor', yazi: y ? (isi && y.tur === 'iyi' ? 'Ötekilerden ' + isi.fark + '° sıcak' : y.baslik) : t.sebep || (v === 'yok' ? 'Yanıt vermedi' : 'Ölçülüyor…') } }).sort((a, b) => SIRA[a.tur] - SIRA[b.tur])
   const biten = Object.keys(s).length
+  // Kapalı tahtanın bu cihazda duran, 7 günden yeni sonucu da özete girer
+  const ozet = okulOzeti(tahtalar.map((t) => { const y = s[t.id], e = kayitOku(t.id); return { id: t.id, ad: t.ad, v: y && y !== 'yok' ? y : e.v && Date.now() - e.zaman < 7 * 86400000 ? e.v : null } }))
   return (
     <div className="kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) kapat() }} onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
       <div className="kp-dlg kp-diger" role="dialog" aria-modal="true" aria-labelledby="kp-saglik-baslik" ref={kutu}>
         <div className="kp-diger-bas"><h2 id="kp-saglik-baslik">Tahtaların sağlığı</h2><button type="button" className="kp-ikonbtn" aria-label="Kapat" onClick={kapat}><Ikon ad="kapat" boy={20} /></button></div>
         <p className="kp-soluk" role="status">{!sorulan.length ? 'Şu an açık ve güncel tahta yok.' : biten < sorulan.length ? biten + ' / ' + sorulan.length + ' tahta ölçüldü…' : sorulan.length + ' açık tahta ölçüldü.'}</p>
+        {biten >= sorulan.length && !!ozet.length && <div className="kp-okul-ozet"><h3>Bu haftanın en sorunlu tahtaları</h3><ol>{ozet.map((o) => <li key={o.id}><b>{o.ad}</b><span>{o.neden}</span></li>)}</ol></div>}
         {l.map(({ t, v, isi, tur, yazi }) => (
           <details key={t.id} className={'kp-saglik-tahta ' + tur}>
             <summary><i aria-hidden="true" /><b>{t.ad}{t.kat && <small> {t.kat}</small>}</b><span>{yazi}</span></summary>

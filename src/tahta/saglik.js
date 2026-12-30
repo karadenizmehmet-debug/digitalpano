@@ -14,6 +14,7 @@ const progYazi = (l) => (Array.isArray(l) ? l : []).filter((p) => p && p.ad).sli
 const OLAY = {
   bellek: ['Bellek doldu', (o) => '%' + o.en], islemci: ['İşlemci sonuna kadar çalıştı', (o) => '%' + o.en], disk: ['Disk yetişemedi', () => ''],
   isi: ['Aşırı ısındı', (o) => o.en + '°'], donma: ['Tahta dondu', (o) => o.en + ' sn'], kapatildi: ['Bellek bitti, bir program kapandı', () => ''],
+  bildirim: ['Öğretmen bildirdi: tahta takıldı', (o) => { const m = o.olcu || {}; return ['son 5 dakikada bellek %' + m.bellek, 'işlemci %' + m.cpu, m.disk >= 25 ? 'disk bekleme %' + m.disk : '', m.isi >= 75 ? m.isi + '°' : '', m.eba === null ? 'EBA\'ya bağlanamadı' : m.eba > 800 ? 'internet yavaş (' + m.eba + ' ms)' : ''].filter(Boolean).join(', ') }],
   ani: ['Düzgün kapanmadı', () => 'fişten çekilmiş ya da donup kapatılmış olabilir'] }
 const anYazi = (sn) => { const z = new Date(sn * 1000), tz = 'Europe/Istanbul'; return z.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: tz }) + ' ' + saatYazi(sn) }
 const saatYazi = (sn) => new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
@@ -78,6 +79,13 @@ function ekOlcumler(v, ekle) {
     if (p.yarim) ekle('uyari', 'Yarım kalmış Pardus paketi var', 'Panelden "Pardus\'u güncelle" düzeltebilir.')
     if (sayi(p.bekleyen) !== null) ekle(p.bekleyen > 100 ? 'uyari' : 'iyi', p.bekleyen ? p.bekleyen + ' Pardus güncellemesi bekliyor' : 'Pardus güncel', [p.ad, p.listeGun > 14 && 'liste ' + p.listeGun + ' gün önce yenilendi'].filter(Boolean).join(' · '))
   }
+  if (v.geceAcik >= 3) ekle('uyari', 'Son 7 gecenin ' + v.geceAcik + ' tanesinde açık kalmış', 'Gün sonunda kapatılmalı.')
+  if (Array.isArray(v.fan) && v.fan.length) {
+    const en = Math.max(...v.fan)
+    if (en > 0) ekle('iyi', 'Fan çalışıyor: ' + en + ' devir/dk'); else if (v.isi >= 60) ekle('uyari', 'Fan dönmüyor görünüyor', 'Tahta ' + v.isi + '° iken devir 0. Bazı tahtalar devri yanlış bildirir, kulakla kontrol edin.')
+  }
+  const rm = v.ram
+  if (rm && Array.isArray(rm.moduller) && rm.moduller.length) ekle('iyi', 'Bellek: ' + boyYazi(rm.moduller.reduce((a, b) => a + b, 0)) + ', ' + rm.moduller.length + ' modül', rm.yuva > rm.moduller.length ? (rm.yuva - rm.moduller.length) + ' boş yuva var, bellek eklenebilir.' : 'Boş yuva yok.')
   if (v.sekme > 0) ekle(v.sekme > 15 ? 'uyari' : 'iyi', 'Chrome\'da yaklaşık ' + v.sekme + ' sekme açık', v.sekme > 15 ? 'Kullanılmayanları kapatın.' : '')
 }
 // Dönen: { tur: iyi | uyari | kotu, baslik, satirlar: [{ tur, ad, alt }] } sorunlar önce.
@@ -102,8 +110,9 @@ export function saglikYorum(v) {
   if (sayi(v.acikSn) !== null) { const uzun = v.acikSn > 7 * 86400; ekle(uzun ? 'uyari' : 'iyi', (uzun ? 'Uzun süredir kapanmamış: ' : 'Açık kaldığı süre: ') + sureYazi(v.acikSn), uzun ? 'Yeniden başlatmak hızlandırabilir.' : '') }
   ekOlcumler(v, ekle)
   const ol = (Array.isArray(v.olaylar) ? v.olaylar : []).filter((o) => o && OLAY[o.tur]), say = (...t) => ol.filter((o) => t.includes(o.tur)).length
-  const don = say('donma'), dol = say('bellek', 'kapatildi'), kay = say('islemci', 'disk'), sic = say('isi'), ani = say('ani')
+  const bil = say('bildirim'), don = say('donma'), dol = say('bellek', 'kapatildi'), kay = say('islemci', 'disk'), sic = say('isi'), ani = say('ani')
   if (!v.izleniyor) ekle('uyari', 'Takılma günlüğü yok', 'Yeni kurulduysa birkaç dakika sonra başlar.')
+  if (bil) ekle('uyari', 'Öğretmen ' + bil + ' kez takılma bildirdi', 'Ayrıntısı "Son 7 günün takılmaları" içinde.')
   if (don) ekle('kotu', 'Son 7 günde ' + don + ' kez dondu')
   if (dol) ekle(dol >= 3 ? 'kotu' : 'uyari', 'Son 7 günde ' + dol + ' kez bellek doldu')
   if (kay) ekle('uyari', 'Son 7 günde ' + kay + ' kez zorlandı', 'İşlemci ya da disk yetişemedi.')
@@ -138,3 +147,17 @@ export function isiKarsilastir(l) {
   }
   return f
 }
+
+// Okul özeti (v2.71): son 7 günde en çok sorun yaşayan tahtalar. l: [{ id, ad, v }] → [{ id, ad, puan, neden }] en çok 5
+const PUAN = { donma: 5, kapatildi: 4, bildirim: 4, bellek: 3, isi: 3, islemci: 2, disk: 2, ani: 1 }
+const NEDEN = { donma: 'dondu', kapatildi: 'bellek bitip program kapandı', bildirim: 'öğretmen bildirdi', bellek: 'bellek doldu', isi: 'aşırı ısındı', islemci: 'işlemci zorlandı', disk: 'disk yetişemedi', ani: 'düzgün kapanmadı' }
+export function okulOzeti(l) {
+  return l.map(({ id, ad, v }) => {
+    const n = {}
+    for (const o of Array.isArray(v && v.olaylar) ? v.olaylar : []) if (o && PUAN[o.tur]) n[o.tur] = (n[o.tur] || 0) + 1
+    const t = Object.keys(n).map((k) => [k, Math.min(n[k], 10) * PUAN[k]]).sort((a, b) => b[1] - a[1])
+    return { id, ad, puan: t.reduce((a, x) => a + x[1], 0), neden: t.slice(0, 2).map(([k]) => n[k] + ' kez ' + NEDEN[k]).join(', ') }
+  }).filter((x) => x.puan > 0).sort((a, b) => b.puan - a.puan).slice(0, 5)
+}
+
+export const pardusYazi = (n) => (Number.isInteger(n) ? (n ? n + ' güncelleme bekliyor' : 'Pardus güncel') : 'Pardus/ETAP sistem güncellemeleri')

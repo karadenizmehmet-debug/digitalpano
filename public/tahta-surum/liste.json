@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.70",
+      "betik": "2.25.0",
+      "boyut": 1477631,
+      "sha256": "3342a30612cd9a3059d22a262978ff00b7ee8d4c9cfff8240d795a15b44031d0",
+      "tarih": "30 Aralık 2026",
+      "not": "Tahta takıldı düğmesi; bekleyen Pardus güncellemesi; gece açık kalma, fan ve bellek modülü"
+    },
+    {
       "surum": "1.0.69",
       "betik": "2.24.0",
       "boyut": 1474784,
@@ -15,14 +23,6 @@
       "sha256": "5b2185efd755d58ff7917269bbaaf2de654f7c427b0677dc49cc3c56164b6806",
       "tarih": "30 Aralık 2026",
       "not": "Sağlığa 11 yeni ölçüm; ekran karartılmış bilgisi; yarıda kalan iş yeniden denenir"
-    },
-    {
-      "surum": "1.0.67",
-      "betik": "2.22.0",
-      "boyut": 1467401,
-      "sha256": "a0b6f1fffc1d1375311b443466d4ceea6017ef3f175fcfdda7125958be90f26f",
-      "tarih": "30 Aralık 2026",
-      "not": "Sağlık: açılış ve kapanış kayıtları, program adları"
     }
   ]
 }

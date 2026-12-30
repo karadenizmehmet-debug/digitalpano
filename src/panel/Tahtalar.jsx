@@ -407,6 +407,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   }, [betikler, sekme, okul])
   // Açık betikli tahtanın MAC adresi ve ağı (v2.41): panel açılışı başına tahta başına bir kez yedek hattan sorulur.
   // Firestore'a yalnız değişince yazılır.
+  // Bekleyen Pardus güncellemesi (v2.71): tahta günde bir sayar, açıkken bildirir. Kart gizlenirse 7 gün çıkmaz.
+  const [pardusSayi, setPardusSayi] = useState({}), [pardusGizli, setPardusGizli] = useState(() => { try { return +localStorage.getItem('kp-pardus-gizli') || 0 } catch (e) { return 0 } })
   const [betikDepo, setBetikDepo] = useState({})   // tahtada bekleyen kilit paketinin sürümü (v2.44)
   const agSorulan = useRef({}), [betikBaslat, setBetikBaslat] = useState({}), betikRef = useRef({})
   betikRef.current = { acik: betikAcik, baslat: betikBaslat }
@@ -418,7 +420,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     ;(async () => {
       const d = {}
       for (const x of l) {
-        const k = paketKimligi(okul, x.tahta), { bilgi } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli })
+        const k = paketKimligi(okul, x.tahta), { bilgi, is } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli })
+        if (is && is.pardus !== undefined) setPardusSayi((y) => ({ ...y, [x.tahta]: is.pardus }))
         if (bilgi) { d[k] = { durum: 'bağlı', ag: bilgi }; setBetikDepo((y) => ({ ...y, [x.tahta]: bilgi.depo })) } else delete agSorulan.current[k]   // yanıt yoksa sonraki yoklamada yeniden
       }
       const g = agFarki(Object.keys(d).map((id) => ({ id })), d, ayar.aglar)
@@ -999,6 +1002,14 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   <span><b>{eskiTahta} tahta eski sürümde</b><small>Yeni sürüm {surumler[0].surum}</small></span>
                   <button type="button" className="kp-btn kp-btn-birincil" disabled={yaySurer || bg.surer || surumSec.iniyor} onClick={() => topluSec(buOkul)}>{surumSec.iniyor ? 'İndiriliyor…' : 'Güncelle'}</button>
                 </div>}
+                {!secim && Date.now() - pardusGizli > 7 * 86400000 && (() => {
+                  const kl = buOkul.filter((t) => { const d = dur(t.id); return bagli(d) && d.betik && d.betik.pardus > 0 }).map((t) => ({ t, d: dur(t.id) }))
+                  const bl = betikSatirlar.filter((b) => betikAcik[b.x.tahta] === true && pardusSayi[b.x.tahta] > 0).map((b) => ({ x: b.x, ad: b.ad, acik: true })), n = kl.length + bl.length
+                  return n ? <div className="kp-yeni-surum kp-pardus-kart" role="status">
+                    <span><b>{n} tahtada Pardus güncellemesi</b><small>En çok {Math.max(...kl.map((o) => o.d.betik.pardus), ...bl.map((o) => pardusSayi[o.x.tahta]))} paket</small></span>
+                    <button type="button" className="kp-btn" disabled={secimIs.surer || bg.surer} onClick={() => secimIs.yap('sistem', kl, bl)}>Güncelle…</button>
+                    <button type="button" className="kp-ikonbtn" aria-label="Bu kartı 7 gün gizle" title="7 gün gizle" onClick={() => { const z = Date.now(); setPardusGizli(z); try { localStorage.setItem('kp-pardus-gizli', z) } catch (e) {} }}><Ikon ad="kapat" boy={18} /></button>
+                  </div> : null })()}
                 {toplu && (() => {
                   // Listeden silinmiş tahta sayılmaz. Kilitsiz tahtalar betiğin sürümüyle sayılır.
                   const is = { ...toplu, ids: toplu.ids.filter((id) => tumu.some((t) => t.id === id)) }, o = topluOzet(is, surumlu), adi = (id) => (tumu.find((t) => t.id === id) || { ad: id }).ad
@@ -1043,7 +1054,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzen={gonderilirDuzen(ayar, okul) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay pardus={pardusSayi[betikSecili.tahta]} karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzen={gonderilirDuzen(ayar, okul) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || okulImleri(ayar, okul)).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay kat={katYazi(ayar, detay.id)} kurulum={kurulumDurum(detay.id)} kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} durumYazBir={(f) => durumYaz(detay.id, f)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} agNotu={agNotu(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
