@@ -406,7 +406,8 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:var(--cam);color:var(--yazi2);box-shadow:none;outline:1.5px dashed var(--cizgi);outline-offset:-1.5px}
 .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran-alt small{color:var(--soluk)}
 .kp-app .kp-tahta:is(.secili,.aktif){box-shadow:0 0 0 3px var(--mavi)}
-.kp-app .kp-tahta.sorunlu::after{content:"";position:absolute;top:-3px;left:-3px;width:14px;height:14px;border-radius:50%;background:#e5383b;border:2.5px solid var(--zemin);pointer-events:none}
+.kp-app .kp-kare-uyari{position:absolute;top:-8px;left:-5px;display:flex;gap:1px;pointer-events:none}
+.kp-app .kp-kare-uyari i{display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:#f2b434;color:#2b1d00;border:2px solid var(--zemin)}.kp-app .kp-kare-uyari i.kotu{background:#e5383b;color:#fff}.kp-app .kp-kare-uyari svg{stroke-width:2.6}
 .kp-app .kp-ekran-sec{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}.kp-app .kp-tahta.secili .kp-ekran-sec{border-color:var(--mavi);background:var(--mavi);color:#fff}
 .kp-app .kp-tahta-eylem{position:absolute;top:5px;right:4px}
 .kp-app .kp-anahtar{position:relative;display:block;width:54px;height:46px}

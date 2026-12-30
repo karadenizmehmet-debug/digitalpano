@@ -1,6 +1,6 @@
 // Kilit-Pano: tahta sağlığı (v2.64). Tek tahta (ayrıntıda) ve okulun açık tahtaları. Yalnız istenince sorulur, Firestore kullanılmaz.
 // Mehmet Karadeniz, 2026-2027
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { acilisYazi, boyYazi, isiKarsilastir, kesintiler, okulOzeti, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
 import { Bolum, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
@@ -44,6 +44,9 @@ const zamanYazi = (z) => (Date.now() - z < 86400000 ? onceYazi(z) : tarih(z))
 
 // Sekmedeki nokta: son ölçümde sorun varsa rengi
 export function useSaglikNokta(kimlik) { const { v } = useKayit(kimlik), t = v && saglikYorum(v).tur; return t && t !== 'iyi' ? t : null }
+
+// Karedeki yuvarlak için bu cihazdaki son ölçüm: { tur, zaman } ya da null
+export function useSonOlcum(kimlik) { const { v, zaman } = useKayit(kimlik); return useMemo(() => (v ? { tur: saglikYorum(v).tur, zaman } : null), [v, zaman]) }
 
 // getir: ölçümü ister, veri ya da null döner (hatayı kendisi bildirir). sebep: neden istenemez.
 export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
