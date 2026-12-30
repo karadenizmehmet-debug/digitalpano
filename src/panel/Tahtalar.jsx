@@ -18,7 +18,7 @@ import { KATLAR, katGrupla, katYaz, katYazi } from '../tahta/kat.js'
 import { aniUyarilari, saglikDestekli, takildiUyari } from '../tahta/saglik.js'
 import { sadeYazi, yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, kurulumOku, kurulumYaz, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
-import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
+import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, sureAdi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
 import { TopluSaglik } from './kp/Saglik.jsx'
@@ -104,7 +104,20 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
 
 // Tahta kartı (v2.34): sınıftaki tahtanın ekranı gibi görünür. Kilitli = karanlık, açık = yeşil ve kalan süre, bağlantısız = sönük.
 // Ekrana dokununca ayrıntı (seçim modunda işaretler), altındaki tek düğme o an yapılacak işi yapar.
-function TahtaKart({ kat, t, d, uyg, adlar, usbler, secim, secili, sec, basili, detay, hizli, dene, baslat, kimlikOnay, aktif }) {
+// Karedeki aç-kapa anahtarı (v2.76): açmak 40 dk'dır, başka süre ayrıntıda. Komut giderken istenen konum soluk görünür; 10 sn'de yanıt gelmezse geri döner.
+function Anahtar({ acik, ad, degistir }) {
+  const [istek, setIstek] = useState(null)
+  useEffect(() => { if (istek === acik) setIstek(null) }, [acik, istek])
+  useEffect(() => { if (istek === null) return; const z = setTimeout(() => setIstek(null), 10000); return () => clearTimeout(z) }, [istek])
+  const konum = istek === null ? acik : istek
+  return <button type="button" role="switch" aria-checked={konum} disabled={istek !== null} className="kp-anahtar" aria-label={ad + (acik ? ': açık, kilitle' : ': kilitli, ' + sureAdi(40) + ' aç')} onClick={() => { setIstek(!acik); degistir(!acik) }}><i aria-hidden="true" /></button>
+}
+// Kalan süre halkası: 40 dk ve üstü tam halka, süresizde ∞
+function Halka({ sn }) {
+  const C = 100.5, oran = sn === null ? 1 : Math.max(0.04, Math.min(1, sn / 2400)), dk = sn === null ? '∞' : sn >= 6000 ? Math.floor(sn / 3600) + ' sa' : Math.ceil(sn / 60)
+  return <span className="kp-halka" aria-hidden="true"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="16" /><circle cx="19" cy="19" r="16" strokeDasharray={oran * C + ' 200'} transform="rotate(-90 19 19)" /></svg><em>{dk}</em></span>
+}
+function TahtaKart({ sorun, kat, t, d, uyg, adlar, usbler, secim, secili, sec, basili, detay, hizli, dene, baslat, kimlikOnay, aktif }) {
   const tut = useBasili(() => basili(t.id))
   const db = durumBilgi(d), acik = db.tur === 'acik'
   const isD = kilitIsDurumu(d.betik, d.kilitli)
@@ -114,20 +127,19 @@ function TahtaKart({ kat, t, d, uyg, adlar, usbler, secim, secili, sec, basili, 
     : d.kimlik || d.deneniyor ? '' : d.sonDeneme && db.tur === 'yok' ? onceYazi(d.sonDeneme) + ' denendi' : db.tur === 'kilitli' && d.durum === 'bağlı' ? (uyg ? uyg.kisa : '') : db.tur !== 'kilitli' && d.alindi ? 'son durum ' + onceYazi(d.alindi) : ''
   const buyuk = acik ? kalanYazi(kalanSn(d)).replace(' kaldı', '').replace(/^süresiz$/, 'Süresiz') : db.ad
   return (
-    <li className={'kp-tahta ' + db.tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
-      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? t.ad + ' tahtasını seç' : t.ad + ', ' + (kat ? kat + ', ' : '') + (acik ? 'açık, ' : '') + buyuk + ', ayrıntı'} onClick={() => (secim ? sec(t.id, !secili) : detay(t.id))}>
-        <b className={adSinifi(t.ad)}>{t.ad}{kat && <small>{kat}</small>}</b>
-        {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={DURUM_IKON[db.tur]} boy={20} /></span>}
+    <li className={'kp-tahta ' + db.tur + (sorun ? ' sorunlu' : '') + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
+      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? t.ad + ' tahtasını seç' : t.ad + ', ' + (kat ? kat + ', ' : '') + (acik ? 'açık, ' : '') + buyuk + (sorun ? ', uyarı var' : '') + ', ayrıntı'} onClick={() => (secim ? sec(t.id, !secili) : detay(t.id))}>
+        {acik ? <Halka sn={kalanSn(d)} /> : <span className="kp-ekran-ik"><Ikon ad={DURUM_IKON[db.tur]} boy={20} /></span>}
+        {secim && <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span>}
+        <b className={adSinifi(t.ad)}>{t.ad}</b>
         <span className="kp-ekran-alt"><strong>{buyuk}</strong>{bagli(d) && d.karanlik ? <small>ekran karartılmış</small> : alt && <small>{alt}</small>}</span>
       </button>
       {!secim && <div className="kp-tahta-eylem">
-        {d.baslatildi && !bagli(d) ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Bekleniyor…</span>
-          : db.tur === 'baglaniyor' ? <span className="kp-bekliyor" role="status">{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : 'bekleniyor'}</span>
-          : d.kimlik && !bagli(d) ? <button type="button" className="kp-btn kp-btn-birincil" onClick={() => kimlikOnay(t)}>Onayla…</button>
-          : db.tur === 'yok' && baslat ? <button type="button" className="kp-btn" aria-label={t.ad + ': uzaktan başlat'} onClick={() => baslat([t])}><Ikon ad="guc" boy={17} />Başlat</button>
-          : db.tur === 'yok' ? <button type="button" className="kp-btn" aria-label={t.ad + ': yeniden dene'} onClick={() => dene(t)}><Ikon ad="yenile" boy={17} />Dene</button>
-            : db.tur === 'kilitli' ? <AcDugmesi ac={(dk) => hizli(t, 'ac', dk)} />
-              : <button type="button" className="kp-btn kp-btn-kilitle" aria-label={t.ad + ': kilitle'} onClick={() => hizli(t, 'kilitle')}><Ikon ad="kilit" boy={17} />Kilitle</button>}
+        {db.tur === 'baglaniyor' ? <span className="kp-yuvarlak" role="status" aria-label={db.ad}><i className="kp-don" aria-hidden="true" /></span>
+          : d.kimlik && !bagli(d) ? <button type="button" className="kp-yuvarlak vurgu" aria-label={t.ad + ': yeni kimliği onayla'} title="Onayla" onClick={() => kimlikOnay(t)}><Ikon ad="onay" boy={18} /></button>
+          : db.tur === 'yok' && baslat ? <button type="button" className="kp-yuvarlak" aria-label={t.ad + ': uzaktan başlat'} title="Uzaktan başlat" onClick={() => baslat([t])}><Ikon ad="guc" boy={18} /></button>
+          : db.tur === 'yok' ? <button type="button" className="kp-yuvarlak" aria-label={t.ad + ': yeniden dene'} title="Yeniden dene" onClick={() => dene(t)}><Ikon ad="yenile" boy={18} /></button>
+          : <Anahtar acik={acik} ad={t.ad} degistir={(ac) => (ac ? hizli(t, 'ac', 40) : hizli(t, 'kilitle'))} />}
       </div>}
     </li>)
 }
@@ -149,21 +161,22 @@ function useBasili(f) {
   }
 }
 
-function BetikKart({ karanlik, kat, kurulum, x, ad, secim, secili, sec, basili, is, uyg, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
+function BetikKart({ sorun, karanlik, kat, kurulum, x, ad, secim, secili, sec, basili, is, uyg, yeniBetik, acik, gonder, detay, aktif, surer, baslat, basliyor }) {
   const eski = !zilDestekli(x.betik), id = 'b:' + x.tahta, tut = useBasili(() => basili(id))
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true
   const tur = eski ? 'yok' : basliyor || kuruluyor ? 'baglaniyor' : betikTur(acik), durumAd = kuruluyor ? (kurulum.kaldir ? 'Kaldırılıyor…' : 'Kuruluyor…') : basliyor ? 'Başlatılıyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const son = uyg && x.sonuc === 'tamam' ? uyg.kisa : x.zaman ? 'ayar ' + onceYazi(x.zaman) + (x.sonuc === 'hata' ? ' · hata' : x.sonuc === 'uyari' ? ' · uyarı' : '') : ''
   return (
-    <li className={'kp-tahta kp-kilitsiz ' + tur + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
-      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + (kat ? kat + ', ' : '') + durumAd + ', ayrıntı'} title={sadeYazi(x.ozet)} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
-        <b className={adSinifi(ad)}>{ad}{kat && <small>{kat}</small>}</b>
-        {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'guc' : 'tahta'} boy={20} /></span>}
+    <li className={'kp-tahta kp-kilitsiz ' + tur + (sorun ? ' sorunlu' : '') + (secili ? ' secili' : '') + (aktif ? ' aktif' : '')}>
+      <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + (kat ? kat + ', ' : '') + durumAd + (sorun ? ', uyarı var' : '') + ', ayrıntı'} title={sadeYazi(x.ozet)} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
+        <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'baglantiYok' : 'tahta'} boy={20} /></span>
+        {secim && <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span>}
+        <b className={adSinifi(ad)}>{ad}</b>
         <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{kurulum && kurulum.tur === 'suruyor' ? (kurulum.kaldir ? 'kilit kaldırılıyor…' : 'kilit kuruluyor…') : basliyor ? 'bir iki dakika sürebilir' : yeniBetik && acik === false ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.yarim ? 'yarıda kaldı, yeniden gönderin' : karanlik && acik === true ? 'ekran karartılmış' : is && is.tur === 'bekliyor' ? 'bekliyor: ' + (sadeYazi(is.alt).replace(/^uygulama (?=\d)/, '') || 'ayar') : son}</small></span>
       </button>
-      {!secim && <div className="kp-tahta-eylem">{basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Bekleniyor…</span>
-        : baslat && !kuruluyor ? <button type="button" className="kp-btn" aria-label={ad + ': uzaktan başlat'} onClick={baslat}><Ikon ad="guc" boy={17} />Başlat</button>
-        : <button type="button" className="kp-btn" disabled={surer} aria-label={ad + ': ayar gönder'} onClick={() => gonder({ ...x, ad })}><Ikon ad="yukle" boy={17} />Ayar…</button>}</div>}
+      {!secim && <div className="kp-tahta-eylem">{basliyor || kuruluyor ? <span className="kp-yuvarlak" role="status" aria-label={durumAd}><i className="kp-don" aria-hidden="true" /></span>
+        : baslat ? <button type="button" className="kp-yuvarlak" aria-label={ad + ': uzaktan başlat'} title="Uzaktan başlat" onClick={baslat}><Ikon ad="guc" boy={18} /></button>
+        : <button type="button" className="kp-yuvarlak" disabled={surer} aria-label={ad + ': ayar gönder'} title="Ayar gönder" onClick={() => gonder({ ...x, ad })}><Ikon ad="ayarlar" boy={18} /></button>}</div>}
     </li>)
 }
 
@@ -945,6 +958,13 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const secimAc = () => { setSecim(!secim); setSecili({}) }
   const kapaliTahta = [...buOkul.filter((t) => durumBilgi(dur(t.id)).tur === 'yok' && !dur(t.id).kimlik && !dur(t.id).baslatildi), ...betikPlan.liste.filter((t) => betikAcik[t.betik] === false && !betikBaslat[t.betik])], baslar = kapaliTahta.filter((t) => !baslatBilgi(t).sebep)
   const guncelKapali = !topluYenilenir(toplu) || yaySurer || bg.surer || surumSec.iniyor
+  // Uyarı isteyen tahtalar (v2.72): üstteki kırmızı kart ve karedeki kırmızı nokta
+  const hepsi = [...buOkul.map((t) => { const d = dur(t.id), b = (d && d.betik) || {}; return { id: t.id, ad: t.ad, takildi: b.takildi, ani: b.ani, ac: () => detayAc(t.id) } }),
+    ...betikSatirlar.map((b) => ({ id: paketKimligi(okul, b.x.tahta), ad: b.ad, takildi: takildi[b.x.tahta], ani: aniKap[b.x.tahta], ac: () => betikAc(b.x.tahta) }))]
+  const sik = aniUyarilari(hepsi.map((o) => ({ id: o.id, ani: o.ani, gorulen: takildiGor['ani:' + o.id] })))
+  const tk = hepsi.map((o) => ({ ...o, gor: o.id, u: takildiUyari(o.takildi, takildiGor[o.id]) })).filter((o) => o.u), an = hepsi.filter((o) => sik[o.id]).map((o) => ({ ...o, gor: 'ani:' + o.id, u: sik[o.id] }))
+  const uyarilar = [...tk, ...an].sort((a, b) => b.u.z - a.u.z)
+  const sorunlu = new Set(uyarilar.map((o) => o.id))
   const digerGruplar = [
     ['Tahtalar', [
       { ad: 'Tahta ekle', alt: "Kurulumun sonunda çıkan QR'ı okut", ikon: 'arti', renk: 'yesil', f: () => setEkle(true) },
@@ -1007,11 +1027,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 </div>}
                 {surumSec.el}
                 {!secim && (() => {
-                  const hepsi = [...buOkul.map((t) => { const d = dur(t.id), b = (d && d.betik) || {}; return { id: t.id, ad: t.ad, takildi: b.takildi, ani: b.ani, ac: () => detayAc(t.id) } }),
-                    ...betikSatirlar.map((b) => ({ id: paketKimligi(okul, b.x.tahta), ad: b.ad, takildi: takildi[b.x.tahta], ani: aniKap[b.x.tahta], ac: () => betikAc(b.x.tahta) }))]
-                  const sik = aniUyarilari(hepsi.map((o) => ({ id: o.id, ani: o.ani, gorulen: takildiGor['ani:' + o.id] })))
-                  const tk = hepsi.map((o) => ({ ...o, gor: o.id, u: takildiUyari(o.takildi, takildiGor[o.id]) })).filter((o) => o.u), an = hepsi.filter((o) => sik[o.id]).map((o) => ({ ...o, gor: 'ani:' + o.id, u: sik[o.id] }))
-                  const l = [...tk, ...an].sort((a, b) => b.u.z - a.u.z)
+                  const l = uyarilar
                   return l.length ? <div className="kp-takildi" role="alert">
                     <div className="kp-takildi-bas"><Ikon ad="acil" boy={20} /><b>{tk.length && an.length ? 'Dikkat isteyen tahtalar' : an.length ? 'Sık sık düzgün kapanmıyor' : l.length === 1 ? 'Tahta takıldı' : l.length + ' tahta takıldı'}</b>
                       <button type="button" className="kp-ikonbtn" aria-label="Uyarıyı kapat" title="Gördüm, kapat" onClick={() => takildiKapat(l)}><Ikon ad="kapat" boy={18} /></button></div>
@@ -1056,12 +1072,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 })()}
                 <YayilimKart y={yay} okul={okul} tumu={tumu} durumlar={durumlar} />
                 {!!buOkul.length && <ul className="kp-izgara" aria-label="Kilitli tahtalar">
-                  {katli(gorunen, ayar, (t) => t.id, (t) => <TahtaKart kat={katYazi(ayar, t.id)} key={t.id} uyg={uygulamaDurumu(surumler, { kilit: surumlu[t.id] && surumlu[t.id].surum, bekleyen: dur(t.id).bekleyenSurum })} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} basili={basili} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
+                  {katli(gorunen, ayar, (t) => t.id, (t) => <TahtaKart sorun={sorunlu.has(t.id)} kat={katYazi(ayar, t.id)} key={t.id} uyg={uygulamaDurumu(surumler, { kilit: surumlu[t.id] && surumlu[t.id].surum, bekleyen: dur(t.id).bekleyenSurum })} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} basili={basili} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
                 </ul>}
                 {!!betikGorunen.length && <>
                   <h2 className="kp-bolum-bas">Kilitsiz tahtalar</h2>
                   <ul className="kp-izgara" aria-label="Kilitsiz tahtalar">
-                    {katli(betikGorunen, ayar, (b) => kilitKimligi(okul, b.x.tahta), (b) => <BetikKart karanlik={karanlik[b.x.tahta] === true} kat={katYazi(ayar, kilitKimligi(okul, b.x.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, b.x.tahta), betikAcik[b.x.tahta])} key={'b:' + b.x.tahta} secim={secim} secili={!!secili['b:' + b.x.tahta]} sec={sec} basili={basili} is={betikIs(b.x)} uyg={uygulamaDurumu(surumler, { betik: b.x.betik, gonderildi: yeniBetikBekler(betikIs(b.x)) })} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
+                    {katli(betikGorunen, ayar, (b) => kilitKimligi(okul, b.x.tahta), (b) => <BetikKart sorun={sorunlu.has(paketKimligi(okul, b.x.tahta))} karanlik={karanlik[b.x.tahta] === true} kat={katYazi(ayar, kilitKimligi(okul, b.x.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, b.x.tahta), betikAcik[b.x.tahta])} key={'b:' + b.x.tahta} secim={secim} secili={!!secili['b:' + b.x.tahta]} sec={sec} basili={basili} is={betikIs(b.x)} uyg={uygulamaDurumu(surumler, { betik: b.x.betik, gonderildi: yeniBetikBekler(betikIs(b.x)) })} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
                   </ul></>}
                 {!gorunen.length && !betikGorunen.length && <p className="kp-bolum-bos">{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</p>}
                 {!!seciliSayi && (
