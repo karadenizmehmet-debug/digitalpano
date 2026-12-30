@@ -9,7 +9,7 @@ import { pardusYazi } from '../../tahta/saglik.js'
 import { surumYazi } from '../../tahta/surumler.js'
 import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
 import { surumKarsilastir } from '../../tahta/toplu.js'
-import { bagli, tarih, useDiyalog , Katman } from './ortak.jsx'
+import { bagli, tarih, useDiyalog, Bolum } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
@@ -134,26 +134,26 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
   }
   return (
     <>
-      <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' && surum ? ' · ' + surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
+      <Bolum sekme="guncelle"><div className="kp-satirlar">
         {guncelleme}
         <Satir ikon="yenile" ad="Pardus'u güncelle" alt={pardusYazi(d.betik && d.betik.pardus)} f={sistem} ok="sag" />
-      </div></Katman>
-      <Katman ikon="ayar" renk="camgobegi" baslik="Tarayıcı ayarları" alt="Chrome, Firefox, yer imleri, geri alma"><div className="kp-satirlar">
-        <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, varsayılan tarayıcı, klasörler, temizlik, saat" f={uygula} ok="sag" />
+      </div></Bolum>
+      <Bolum sekme="ayarlar" baslik="Tarayıcı"><div className="kp-satirlar">
+        <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, klasörler, temizlik, saat" f={uygula} ok="sag" />
         <Satir ikon="liste" renk="mor" ad="Yer imleri" alt={'Sık kullanılan siteler (en çok ' + AZAMI_YER_IMI + ')'} f={yerImleri} ok="sag" />
-        <Satir ikon="geri" ad="Ayarları geri al…" alt="Chrome, Firefox, varsayılan tarayıcı, masaüstü düzeni: seçtiğiniz geri alınır" f={sifirla} ok="sag" />
-      </div></Katman>
-      <Katman ikon="duzen" renk="mor" baslik="Masaüstü ve dosya" alt="Simge düzeni, dosya gönderme"><div className="kp-satirlar">
+        <Satir ikon="geri" ad="Ayarları geri al…" alt="Seçtiğiniz ayar geri alınır" f={sifirla} ok="sag" />
+      </div></Bolum>
+      <Bolum sekme="ayarlar" baslik="Masaüstü ve dosya"><div className="kp-satirlar">
+        {dosya}
         <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt="Sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
         {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
-        {dosya}
-      </div></Katman>
+      </div></Bolum>
       {kilit}
-      <Katman ikon="goz" baslik="Bilgi ve bakım" alt={oz.yazi} altTur={'kp-oz-' + oz.tur}><div className="kp-satirlar">
+      <Bolum sekme="bakim" baslik="Bilgi" not={oz.yazi}><div className="kp-satirlar">
         <Satir ikon="goz" ad="Durum" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
         {bakim}
-      </div></Katman>
+      </div></Bolum>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
     </>)
 }

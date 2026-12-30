@@ -2,7 +2,7 @@
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
 import { acilisYazi, boyYazi, isiKarsilastir, kesintiler, okulOzeti, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
-import { Katman, onceYazi, tarih, useDiyalog } from './ortak.jsx'
+import { Bolum, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 // Kapalı gelen bölüm (v2.69): başlığında özeti yazar, dokununca açılır.
@@ -42,6 +42,9 @@ function useKayit(k) {
 }
 const zamanYazi = (z) => (Date.now() - z < 86400000 ? onceYazi(z) : tarih(z))
 
+// Sekmedeki nokta: son ölçümde sorun varsa rengi
+export function useSaglikNokta(kimlik) { const { v } = useKayit(kimlik), t = v && saglikYorum(v).tur; return t && t !== 'iyi' ? t : null }
+
 // getir: ölçümü ister, veri ya da null döner (hatayı kendisi bildirir). sebep: neden istenemez.
 export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const dlg = useDiyalog(), { v: sg, surer: sgSurer, zaman: sgZaman } = useKayit(kimlik + ':sogutma')
@@ -54,9 +57,11 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const bak = () => kayitliIs(kimlik, getir)
   const y = v && saglikYorum(v)
   return (
-    <Katman ikon="acil" renk={y && y.tur === 'kotu' ? 'kirmizi' : y && y.tur === 'uyari' ? 'turuncu' : 'yesil'} baslik="Sağlık" alt={y ? y.baslik + ' · ' + zamanYazi(zaman) : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-' + y.tur : ''}>
+    <Bolum sekme="saglik"><div className="kp-yuzey kp-saglik-kutu">
+      {y && <p className={'kp-saglik-ozet ' + y.tur}><i aria-hidden="true" /><b>{y.baslik}</b><small>{zamanYazi(zaman)}</small></p>}
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
+        {!v && !sebep && <small className="kp-soluk">Bellek, disk, sıcaklık, internet ve son 7 günün takılmaları.</small>}
         {sebep && <small className="kp-soluk">{sebep}</small>}
       </div>
       {v && <SaglikSonuc v={v} />}
@@ -65,7 +70,7 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
         <small className="kp-soluk">{sgSurer ? 'Bu sayfadan çıkabilirsiniz, sonuç burada durur. Paneli kapatmayın.' : sogutSebep || 'Macun, fan ya da toz şüphesi için. Ders yokken yapın.'}</small>
         {sy && <ul><li className={sy.tur}><i aria-hidden="true" /><span><b>{sy.baslik}</b><small>{zamanYazi(sgZaman)}. {sy.alt}</small></span></li></ul>}
       </div>
-    </Katman>)
+    </div></Bolum>)
 }
 
 // tahtalar: [{ id, ad, kat, sebep, getir }]. Aynı anda 4 tahta ölçülür; sorunlular üstte.

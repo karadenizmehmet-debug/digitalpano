@@ -198,6 +198,24 @@ export function Katman({ ikon, renk = '', baslik, alt, altTur = '', sinif = '', 
     </details>)
 }
 
+// Tahta ayrıntısının sekmeleri (v2.74): Sağlık, Güncelle, Ayarlar, Bakım. Son açılan sekme öteki tahtaya geçince de kalır.
+// Bolum gizlenir, sökülmez: açık tablo ve süren iş sekme değişince kaybolmaz.
+const SEKMELER = [['saglik', 'Sağlık'], ['guncelle', 'Güncelle'], ['ayarlar', 'Ayarlar'], ['bakim', 'Bakım']], SekmeBag = createContext('saglik')
+let sonSekme = 'saglik'
+export function DetaySekmeler({ nokta = {}, children }) {
+  const [s, setS] = useState(sonSekme), sec = (k) => { sonSekme = k; setS(k) }
+  return (
+    <SekmeBag.Provider value={s}>
+      <div className="kp-serit kp-detay-sekme" role="group" aria-label="Tahta bölümleri">
+        {SEKMELER.map(([k, ad]) => <button type="button" key={k} aria-pressed={s === k} onClick={() => sec(k)}>{ad}{nokta[k] && <i className={nokta[k]} role="img" aria-label={nokta[k] === 'kotu' ? 'sorun var' : 'bakılacak konu var'} />}</button>)}
+      </div>
+      {children}
+    </SekmeBag.Provider>)
+}
+export function Bolum({ sekme, baslik, not, sinif = '', children }) {
+  return <section className={'kp-bolum ' + sinif} hidden={useContext(SekmeBag) !== sekme}>{baslik && <h3>{baslik}{not && <small>{not}</small>}</h3>}{children}</section>
+}
+
 export function Imza() {
   return <p className="kp-imza"><b>Kilit-Pano</b><br />by M. KARADENİZ<br />© 2026-2027</p>
 }

@@ -410,7 +410,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Bekleyen Pardus güncellemesi (v2.71): tahta günde bir sayar, açıkken bildirir. Kart gizlenirse 7 gün çıkmaz.
   const [pardusSayi, setPardusSayi] = useState({}), [pardusGizli, setPardusGizli] = useState(() => { try { return +localStorage.getItem('kp-pardus-gizli') || 0 } catch (e) { return 0 } })
   // "Tahta takıldı" uyarısı (v2.72). Kapatılan bildirim bu cihazda bir daha çıkmaz, yenisi çıkar.
-  const [aniKap, setAniKap] = useState({}), [takildi, setTakildi] = useState({}), [takildiGor, setTakildiGor] = useState(() => { try { return JSON.parse(localStorage.getItem('kp-takildi-gor')) || {} } catch (e) { return {} } })
+  const [takildiHepsi, setTakildiHepsi] = useState(false), [aniKap, setAniKap] = useState({}), [takildi, setTakildi] = useState({}), [takildiGor, setTakildiGor] = useState(() => { try { return JSON.parse(localStorage.getItem('kp-takildi-gor')) || {} } catch (e) { return {} } })
   const takildiKapat = (l) => setTakildiGor((x) => { const y = { ...x }; l.forEach((o) => { y[o.gor] = o.u.z }); try { localStorage.setItem('kp-takildi-gor', JSON.stringify(y)) } catch (e) {} return y })
   const [betikDepo, setBetikDepo] = useState({})   // tahtada bekleyen kilit paketinin sürümü (v2.44)
   const agSorulan = useRef({}), [betikBaslat, setBetikBaslat] = useState({}), betikRef = useRef({})
@@ -1012,7 +1012,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   return l.length ? <div className="kp-takildi" role="alert">
                     <div className="kp-takildi-bas"><Ikon ad="acil" boy={20} /><b>{tk.length && an.length ? 'Dikkat isteyen tahtalar' : an.length ? 'Sık sık düzgün kapanmıyor' : l.length === 1 ? 'Tahta takıldı' : l.length + ' tahta takıldı'}</b>
                       <button type="button" className="kp-ikonbtn" aria-label="Uyarıyı kapat" title="Gördüm, kapat" onClick={() => takildiKapat(l)}><Ikon ad="kapat" boy={18} /></button></div>
-                    {l.map((o) => <button type="button" key={o.gor} className="kp-takildi-satir" onClick={o.ac}><span><b>{o.ad}</b><small>{o.gor !== o.id ? o.u.alt + ' · son: ' + o.u.zaman : (an.length ? 'Tahta takıldı bildirimi · ' : '') + o.u.zaman + ' · ' + o.u.alt}</small></span><Ikon ad="sag" boy={18} /></button>)}
+                    {(takildiHepsi ? l : l.slice(0, 2)).map((o) => <button type="button" key={o.gor} className="kp-takildi-satir" onClick={o.ac}><span><b>{o.ad}</b><small>{o.gor !== o.id ? o.u.alt + ' · son: ' + o.u.zaman : (an.length ? 'Tahta takıldı bildirimi · ' : '') + o.u.zaman + ' · ' + o.u.alt}</small></span><Ikon ad="sag" boy={18} /></button>)}
+                    {l.length > 2 && <button type="button" className="kp-takildi-satir kp-takildi-hepsi" aria-expanded={takildiHepsi} onClick={() => setTakildiHepsi(!takildiHepsi)}>{takildiHepsi ? 'Daralt' : (l.length - 2) + ' uyarı daha'}</button>}
                   </div> : null })()}
                 {!secim && !toplu && eskiTahta > 0 && <div className="kp-yeni-surum" role="status" title={surumler[0].not || undefined}>
                   <span><b>{eskiTahta} tahta eski sürümde</b><small>Yeni sürüm {surumler[0].surum}</small></span>
