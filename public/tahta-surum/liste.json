@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.71",
+      "betik": "2.26.0",
+      "boyut": 1477881,
+      "sha256": "dd3af968662693deab73cce49fd2824452c96c5ee1aba9a4c10aaf21de2d74ea",
+      "tarih": "30 Aralık 2026",
+      "not": "Tahta takıldı bildirimi panelin en üstünde uyarı olarak çıkar"
+    },
+    {
       "surum": "1.0.70",
       "betik": "2.25.0",
       "boyut": 1477631,
@@ -15,14 +23,6 @@
       "sha256": "12c9239165d7353508c3f6f4d10d74e33e7f13208bd4c0b5fd5b792a427711a7",
       "tarih": "30 Aralık 2026",
       "not": "Soğutma testi; disk sayacı günlük izlenir; tahtaların sıcaklığı karşılaştırılır"
-    },
-    {
-      "surum": "1.0.68",
-      "betik": "2.23.0",
-      "boyut": 1472504,
-      "sha256": "5b2185efd755d58ff7917269bbaaf2de654f7c427b0677dc49cc3c56164b6806",
-      "tarih": "30 Aralık 2026",
-      "not": "Sağlığa 11 yeni ölçüm; ekran karartılmış bilgisi; yarıda kalan iş yeniden denenir"
     }
   ]
 }

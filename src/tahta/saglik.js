@@ -160,4 +160,9 @@ export function okulOzeti(l) {
   }).filter((x) => x.puan > 0).sort((a, b) => b.puan - a.puan).slice(0, 5)
 }
 
+// "Tahta takıldı" düğmesi (v2.72): tahtanın bildirdiği son dokunuş { z, cpu, bellek }. Bozuk, 3 günden eski ya da bu cihazda kapatılmışsa null.
+export function takildiUyari(t, gorulen = 0, simdi = Date.now()) {
+  if (!t || typeof t !== 'object' || ![t.z, t.cpu, t.bellek].every(Number.isInteger) || t.z <= gorulen || simdi / 1000 - t.z > 3 * 86400) return null
+  return { z: t.z, zaman: anYazi(t.z), alt: 'son 5 dakikada bellek %' + t.bellek + ', işlemci %' + t.cpu }
+}
 export const pardusYazi = (n) => (Number.isInteger(n) ? (n ? n + ' güncelleme bekliyor' : 'Pardus güncel') : 'Pardus/ETAP sistem güncellemeleri')

@@ -448,7 +448,7 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-katman summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px 8px 14px;cursor:pointer;list-style:none}.kp-app .kp-katman summary::-webkit-details-marker{display:none}
 .kp-app .kp-katman summary>.p-ikon{color:var(--soluk);transition:transform .2s}.kp-app .kp-katman[open]>summary>.p-ikon{transform:rotate(180deg)}
 .kp-app .kp-katman summary b{font-weight:600;font-size:16px}
-.kp-app .kp-katman small:is(.kp-oz-uyari,.kp-oz-eski){color:var(--amber-y)}.kp-app .kp-katman small.kp-oz-hata{color:var(--kirmizi-y)}
+.kp-app .kp-katman small:is(.kp-oz-uyari,.kp-oz-eski){color:var(--amber-y)}.kp-app .kp-katman small:is(.kp-oz-hata,.kp-oz-kotu){color:var(--kirmizi-y)}
 .kp-app .kp-katman-ic{border-top:1px solid var(--cizgi)}
 .kp-app .kp-katman-ic :is(.kp-satirlar,.kp-secenekler){background:none;box-shadow:none;border-radius:0}
 .kp-app .kp-detay .kp-bolum>h3{text-transform:none;letter-spacing:0;font-size:14px;margin-left:4px}
@@ -537,3 +537,9 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-okul-ozet{margin:10px 0 14px;padding:12px 14px;border-radius:16px;background:var(--yuz2)}.kp-app .kp-okul-ozet h3{margin:0 0 6px;font-size:15px;font-weight:700}
 .kp-app .kp-okul-ozet ol{margin:0;padding:0 0 0 20px}.kp-app .kp-okul-ozet li{padding:3px 0}.kp-app .kp-okul-ozet li span{margin-left:8px;font-size:14px;color:var(--soluk)}
 .kp-app .kp-pardus-kart .kp-ikonbtn{flex:none}
+.kp-app .kp-takildi{margin:0 0 14px;padding:6px 8px 8px 18px;border-radius:24px;background:var(--cam);box-shadow:inset 0 0 0 2px #d14343}
+.kp-app .kp-takildi-bas{display:flex;align-items:center;gap:10px;color:var(--kirmizi-y)}.kp-app .kp-takildi-bas>b{flex:1}
+.kp-app .kp-takildi-satir{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px 6px 0;border:0;border-top:1px solid var(--cizgi2);background:none;color:var(--yazi);font:inherit;text-align:left;cursor:pointer}
+.kp-app .kp-takildi-satir>span{flex:1;min-width:0}.kp-app .kp-takildi-satir :is(b,small){display:block;line-height:1.35}.kp-app .kp-takildi-satir small{font-size:13px;color:var(--soluk)}
+.kp-app .kp-saglik-bildirim{display:flex;gap:10px;margin:0 0 8px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 2px #d14343}
+.kp-app .kp-saglik-bildirim>.p-ikon{flex:none;margin-top:2px;color:var(--kirmizi-y)}

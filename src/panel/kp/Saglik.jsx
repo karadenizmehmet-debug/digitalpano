@@ -12,10 +12,11 @@ function Acilir({ baslik, ozet, tur = '', children }) {
 const Liste = ({ l }) => <ol>{l.map((o, i) => <li key={i}><small>{o.zaman}</small><b>{o.ad}</b>{o.alt && <span>{o.alt}</span>}</li>)}</ol>
 
 export function SaglikSonuc({ v }) {
-  const y = saglikYorum(v), olay = (v.olaylar || []).map(olayYazi).filter(Boolean), acilis = Array.isArray(v.acilislar) ? v.acilislar.map(acilisYazi).filter(Boolean) : null, prog = v.prog || []
+  const y = saglikYorum(v), bildirim = (v.olaylar || []).filter((o) => o && o.tur === 'bildirim').map(olayYazi).filter(Boolean), olay = (v.olaylar || []).map(olayYazi).filter(Boolean), acilis = Array.isArray(v.acilislar) ? v.acilislar.map(acilisYazi).filter(Boolean) : null, prog = v.prog || []
   const kotuKapanis = acilis ? acilis.filter((a) => a.tur === 'uyari').length : 0, sorun = y.satirlar.filter((s) => s.tur !== 'iyi')
   return (
     <div className="kp-saglik">
+      {bildirim.length > 0 && <div className="kp-saglik-bildirim"><Ikon ad="acil" boy={18} /><span><b>Öğretmen bildirdi: tahta takıldı{bildirim.length > 1 && ' (' + bildirim.length + ' kez)'}</b><small>Son: {bildirim[0].zaman}. {bildirim[0].alt}</small></span></div>}
       <Acilir baslik="Ölçümler" tur={y.tur} ozet={sorun.length ? sorun.slice(0, 3).map((s) => s.ad).join(' · ') + (sorun.length > 3 ? ' · ' + (sorun.length - 3) + ' konu daha' : '') : y.satirlar.length + ' ölçümün hepsi iyi'}>
         <ul>{y.satirlar.map((s) => <li key={s.ad} className={s.tur}><i aria-hidden="true" /><span><b>{s.ad}</b>{s.alt && <small>{s.alt}</small>}</span></li>)}</ul></Acilir>
       <Acilir baslik="Son 7 günün takılmaları" tur={olay.length ? 'uyari' : ''} ozet={olay.length ? olay.length + ' kayıt · son: ' + olay[0].zaman : v.izleniyor ? 'Kayıt yok' : 'Günlük henüz başlamadı'}>{olay.length ? <Liste l={olay} /> : <p className="kp-soluk">Takılma, donma ya da aşırı ısınma olursa burada yazar.</p>}</Acilir>
@@ -53,7 +54,7 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const bak = () => kayitliIs(kimlik, getir)
   const y = v && saglikYorum(v)
   return (
-    <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik + ' · ' + zamanYazi(zaman) : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
+    <Katman ikon="acil" renk={y && y.tur === 'kotu' ? 'kirmizi' : y && y.tur === 'uyari' ? 'turuncu' : 'yesil'} baslik="Sağlık" alt={y ? y.baslik + ' · ' + zamanYazi(zaman) : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-' + y.tur : ''}>
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
         {sebep && <small className="kp-soluk">{sebep}</small>}
