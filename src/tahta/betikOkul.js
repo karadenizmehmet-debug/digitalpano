@@ -224,11 +224,11 @@ export const seciliSifirDestekli = (betik) => surumMu(betik) && surumKarsilastir
 export const istekDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ISTEK_BETIK) >= 0
 export function istekYap({ okul, tahta, is, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
-  if (!['karart', 'uyandir', 'durum'].includes(is)) throw new Error('İstek geçersiz')
+  if (!['karart', 'uyandir', 'durum', 'saglik'].includes(is)) throw new Error('İstek geçersiz')
   const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
   return { yanit, govde: 'istek ' + JSON.stringify(imzala({ t: 'betik-istek', okul, tahta, is, yanit, zaman }, gizli)) }
 }
-export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' ? 40000 : 15000 }) {
+export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' || is === 'saglik' ? 40000 : 15000 }) {
   const { teslim, b } = await yanitliZil({ okul, tahta, ...istekYap({ okul, tahta, is }, gizli), getir, kok, sureMs, azami: 100000 })
   if (!teslim) return { sonuc: 'ulasilamadi', durum: null }
   const sonuc = b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.istek) ? b.istek : 'yanit-yok'

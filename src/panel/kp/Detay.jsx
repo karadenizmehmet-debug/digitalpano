@@ -12,6 +12,8 @@ import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/to
 
 const KILIT_KALDIR = '1.0.52'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
+import { saglikDestekli } from '../../tahta/saglik.js'
+import { SaglikBolum } from './Saglik.jsx'
 import { azYerYazi } from '../../tahta/panelDosya.js'
 import { yansitYazi } from '../../tahta/yansit.js'
 import { DosyaGonder } from './DosyaGonder.jsx'
@@ -46,6 +48,11 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
   const mesaj = async () => {
     const m = await dlg.sor({ baslik: t.ad + ' tahtasına mesaj', etiket: 'Mesaj', coksatir: true, max: 500, tamam: 'Gönder', ipucu: 'Tahtada 15 saniye görünür.' })
     if (m) kom('mesaj', { metin: m.slice(0, 500), sn: 15 })
+  }
+  const saglikGetir = async () => {
+    if (!b) { say(t.ad + ': bağlı değil'); return null }
+    try { const r = await b.komut('saglik'); if (r.ok && r.veri) return r.veri; say(t.ad + ': ölçülemedi, birazdan yeniden deneyin.') } catch (e) { say(t.ad + ': ' + e.message) }
+    return null
   }
   const kayitGetir = async () => {
     if (kayitlar) return setKayitlar(null)
@@ -159,6 +166,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             <button type="button" key={ad} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={22} /></span>{ad}</button>))}
         </div>
 
+        <SaglikBolum getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
         <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
           guncelleme={<>
             {satir('yukle', 'yesil', 'Uygulamayı güncelle', sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle) }, 'sag')}

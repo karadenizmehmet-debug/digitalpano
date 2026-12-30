@@ -15,11 +15,13 @@ import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGon
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KATLAR, katGrupla, katYaz, katYazi } from '../tahta/kat.js'
+import { saglikDestekli } from '../tahta/saglik.js'
 import { sadeYazi, yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, kurulumOku, kurulumYaz, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
+import { TopluSaglik } from './kp/Saglik.jsx'
 import { BetikDetay } from './kp/BetikDetay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
@@ -344,6 +346,7 @@ const BAGLANMADI = ' başlatıldı ama bağlanmadı. Tahta açılmadıysa fişin
 
 function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis, kullanici }) {
   const dlg = useDiyalog()
+  const [saglikAcik, setSaglikAcik] = useState(false)
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
   const [liste, setListe] = useState(null), [ayar, setAyar] = useState({}), [basvurular, setBasvurular] = useState([])
   // Son seçilen okul bu cihazda hatırlanır (v2.44). Okul silinmişse ilk okula döner.
@@ -848,7 +851,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const betikIstek = async (x, ad, is) => {
     const { sonuc, durum } = await istekGonder({ okul, tahta: x.tahta, is, gizli: kasa.gizli }).catch(() => ({ sonuc: 'hata' }))
     if (sonuc !== 'tamam') { say(ad + ': ' + ({ 'oturum-yok': 'olmadı, tahta giriş ekranında bekliyor.', saat: 'olmadı, tahtanın saati yanlış.', ulasilamadi: 'tahtaya ulaşılamadı.', 'yanit-yok': 'tahtadan yanıt gelmedi.' }[sonuc] || 'olmadı.')); return null }
-    if (is !== 'durum') say(ad + (is === 'karart' ? ': ekran karartıldı ✓' : ': ekran uyandırıldı ✓'))
+    if (is !== 'durum' && is !== 'saglik') say(ad + (is === 'karart' ? ': ekran karartıldı ✓' : ': ekran uyandırıldı ✓'))
     return durum
   }
   const betikDuzenAl = async (x, ad) => {
@@ -901,6 +904,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   ]
 
   const yenile = () => { setDurumlar({}); setYenileTur((x) => x + 1) }
+  // Sağlık (v2.64): yalnız açık ve güncel tahtalara sorulur
+  const saglikTahtalari = () => [
+    ...buOkul.map((t) => { const d = dur(t.id); return { id: t.id, ad: t.ad, kat: katYazi(ayar, t.id), sebep: !bagli(d) ? 'Kapalı ya da bağlı değil' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce güncelleyin' : null,
+      getir: async () => { const b = baglar.current[t.id], r = b && await b.komut('saglik'); return r && r.ok ? r.veri : null } } }),
+    ...betikSatirlar.map((b) => ({ id: 'b:' + b.x.tahta, ad: b.ad, kat: katYazi(ayar, kilitKimligi(okul, b.x.tahta)), sebep: betikAcik[b.x.tahta] !== true ? 'Kapalı ya da bağlı değil' : !saglikDestekli({ betik: b.x.betik }) ? 'Önce güncelleyin' : null,
+      getir: async () => { const r = await istekGonder({ okul, tahta: b.x.tahta, is: 'saglik', gizli: kasa.gizli }); return r.sonuc === 'tamam' ? r.durum : null } }))]
   const secimAc = () => { setSecim(!secim); setSecili({}) }
   const kapaliTahta = [...buOkul.filter((t) => durumBilgi(dur(t.id)).tur === 'yok' && !dur(t.id).kimlik && !dur(t.id).baslatildi), ...betikPlan.liste.filter((t) => betikAcik[t.betik] === false && !betikBaslat[t.betik])], baslar = kapaliTahta.filter((t) => !baslatBilgi(t).sebep)
   const guncelKapali = !topluYenilenir(toplu) || yaySurer || bg.surer || surumSec.iniyor
@@ -911,6 +920,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       buOkul.length && { ad: 'Adları düzenle', alt: 'Sınıf adlarını tek pencerede değiştir', ikon: 'kalem', f: () => adDuzenle(buOkul) },
       buOkul.length + betikSatirlar.length > 0 && { ad: 'Katları düzenle', alt: 'Hangi tahta kaçıncı katta', ikon: 'kalem', f: () => katDuzenle([...buOkul, ...betikSatirlar.map((b) => ({ id: kilitKimligi(okul, b.x.tahta), ad: b.ad }))]) },
       kapaliTahta.length && { ad: 'Kapalı tahtaları başlat', alt: baslar.length ? baslar.length + ' / ' + kapaliTahta.length + ' tahta uzaktan açılabilir' : SEBEP_YAZI[baslatBilgi(kapaliTahta[0]).sebep], ikon: 'guc', renk: 'yesil', kapali: !baslar.length, f: () => baslat(kapaliTahta) },
+      buOkul.length + kilitsizler.length > 0 && { ad: 'Tahtaların sağlığına bak', alt: 'Açık tahtaları ölçer, sorunlular üstte', ikon: 'acil', renk: 'yesil', f: () => setSaglikAcik(true) },
       { ad: 'Bağlantıları yenile', ikon: 'yenile', f: yenile }]],
     ['Ayar gönder', [
       buOkul.length && { ad: 'Kilitli tahtalara ayar', alt: 'Önce bir tahtada denenir, sonra hepsine gider', ikon: 'ayar', renk: 'camgobegi', kapali: !topluYenilenir(toplu) || yaySurer, f: () => yay.baslat(buOkul) },
@@ -1023,6 +1033,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       {secimIs.el}
       {secimAcik && <DigerIsler baslik={seciliSayi + ' tahtaya işlem'} gruplar={secimGruplar} kapat={() => setSecimIs(false)} />}
       {diger && <DigerIsler gruplar={digerGruplar} kapat={() => setDiger(false)} />}
+      {saglikAcik && <TopluSaglik tahtalar={saglikTahtalari()} kapat={() => setSaglikAcik(false)} />}
       {ekle && <TahtaEkle okul={okul} okulAdi={okulAdi} liste={tumu} kaydet={kaydet} say={say} hedef={ekle === true ? null : ekle} kapat={() => setEkle(false)} />}
       <Bildirim msg={msg} kapat={() => say('')} yukari={!!seciliSayi && sekme === 'tahta'} />
     </>)

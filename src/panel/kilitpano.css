@@ -482,3 +482,25 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-kat-bas h3{margin:0;font-size:15px;font-weight:700;color:var(--yazi)}
 .kp-app .kp-kat-bas span{font-size:13px;color:var(--soluk)}
 .kp-app .kp-kat-bas::after{content:"";flex:1;height:1px;background:var(--cizgi)}
+/* Tahta sağlığı (v2.64) */
+.kp-app .kp-saglik-ust{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px}
+.kp-app .kp-saglik{padding:0 14px 14px}
+.kp-app .kp-saglik ul,.kp-app .kp-saglik ol{list-style:none;margin:0;padding:0}
+.kp-app .kp-saglik ul li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--cizgi2)}
+.kp-app .kp-saglik ul li:first-child{border-top:0}
+.kp-app .kp-saglik i,.kp-app .kp-saglik-tahta>summary>i{flex:none;width:11px;height:11px;margin-top:5px;border-radius:50%;background:#2f9e5f}
+.kp-app :is(.kp-saglik li,.kp-saglik-tahta).uyari i{background:#d99a1c}
+.kp-app :is(.kp-saglik li,.kp-saglik-tahta).kotu i{background:#d14343}
+.kp-app .kp-saglik-tahta .kp-saglik li.iyi i{background:#2f9e5f}
+.kp-app .kp-saglik-tahta .kp-saglik li.uyari i{background:#d99a1c}
+.kp-app .kp-saglik-tahta:is(.yok,.bekliyor)>summary>i{background:var(--silik)}
+.kp-app .kp-saglik b{display:block;font-weight:600;color:var(--yazi)}
+.kp-app .kp-saglik small{display:block;font-size:14px;color:var(--soluk)}
+.kp-app .kp-saglik h4{margin:14px 0 6px;font-size:14px;font-weight:700;color:var(--yazi)}
+.kp-app .kp-saglik ol li{padding:7px 0;border-top:1px solid var(--cizgi2)}
+.kp-app .kp-saglik ol span{font-size:14px;color:var(--soluk)}
+.kp-app .kp-saglik-tahta{border-top:1px solid var(--cizgi2)}
+.kp-app .kp-saglik-tahta>summary{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:11px 2px;box-sizing:border-box;cursor:pointer;list-style:none}
+.kp-app .kp-saglik-tahta>summary b{flex:none;font-weight:700}.kp-app .kp-saglik-tahta>summary small{font-weight:500;color:var(--soluk)}
+.kp-app .kp-saglik-tahta>summary span{margin-left:auto;text-align:right;color:var(--soluk)}
+.kp-app .kp-saglik-tahta.kotu>summary span{color:var(--kirmizi-y);font-weight:600}

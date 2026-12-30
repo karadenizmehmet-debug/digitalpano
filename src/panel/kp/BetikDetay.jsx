@@ -8,6 +8,8 @@ import { IsDurumu, Katman, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { surumYazi, yeniBetikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
 import { useSurumSec } from './SurumSec.jsx'
+import { saglikDestekli } from '../../tahta/saglik.js'
+import { SaglikBolum } from './Saglik.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
 
 function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
@@ -65,6 +67,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
 
         {/* v2.56: kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı başlıklar, aynı sıra */}
+        <SaglikBolum getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
         <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' ? ' · ' + surumler[0].surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
           <Satir ikon="yukle" renk="yesil" ad="Uygulamayı güncelle" alt={sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}

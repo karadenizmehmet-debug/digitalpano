@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.66",
+      "betik": "2.21.0",
+      "boyut": 1466960,
+      "sha256": "8ff8e7e3e353f8e0f8f298352a0c68e511600e7f9e4f2fef1b392477e2beef02",
+      "tarih": "30 Aralık 2026",
+      "not": "Tahta sağlığı ve takılma günlüğü; tarayıcıda parola kaydetme kapalı"
+    },
+    {
       "surum": "1.0.65",
       "betik": "2.20.0",
       "boyut": 1461281,
@@ -15,14 +23,6 @@
       "sha256": "6199d90dfdd092d9c355e141c5edaf4ac84ebc76ff0cfc34a67ca44f9472647d",
       "tarih": "29 Aralık 2026",
       "not": "Ayarları seçerek geri alma (Chrome, Firefox, varsayılan tarayıcı, masaüstü düzeni)"
-    },
-    {
-      "surum": "1.0.63",
-      "betik": "2.19.0",
-      "boyut": 1458886,
-      "sha256": "a59e547920660003331781c7f0df2b12dccc69f66378599414efb3b9d85419d0",
-      "tarih": "29 Aralık 2026",
-      "not": "Betik 2.19.0: betikli tahtada karart, uyandır, durum, düzeni al, sıfırla, fabrika ayarları"
     }
   ]
 }
