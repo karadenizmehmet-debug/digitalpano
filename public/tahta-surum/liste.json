@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.69",
+      "betik": "2.24.0",
+      "boyut": 1474784,
+      "sha256": "12c9239165d7353508c3f6f4d10d74e33e7f13208bd4c0b5fd5b792a427711a7",
+      "tarih": "30 Aralık 2026",
+      "not": "Soğutma testi; disk sayacı günlük izlenir; tahtaların sıcaklığı karşılaştırılır"
+    },
+    {
       "surum": "1.0.68",
       "betik": "2.23.0",
       "boyut": 1472504,
@@ -15,14 +23,6 @@
       "sha256": "a0b6f1fffc1d1375311b443466d4ceea6017ef3f175fcfdda7125958be90f26f",
       "tarih": "30 Aralık 2026",
       "not": "Sağlık: açılış ve kapanış kayıtları, program adları"
-    },
-    {
-      "surum": "1.0.66",
-      "betik": "2.21.0",
-      "boyut": 1466960,
-      "sha256": "8ff8e7e3e353f8e0f8f298352a0c68e511600e7f9e4f2fef1b392477e2beef02",
-      "tarih": "30 Aralık 2026",
-      "not": "Tahta sağlığı ve takılma günlüğü; tarayıcıda parola kaydetme kapalı"
     }
   ]
 }

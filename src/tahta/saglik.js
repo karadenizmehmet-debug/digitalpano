@@ -33,13 +33,17 @@ export function olayYazi(o) {
     ad: t[0], alt: [t[1](o), o.tur !== 'donma' && sure >= 30 ? sureYazi(sure) + ' sürdü' : '', o.tur !== 'ani' && progYazi(o.prog)].filter(Boolean).join(' · ') }
 }
 
+const gunYazi = (g) => new Date(g + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' })
 // 1.0.68 ölçümleri. Tahtanın okuyamadığı ölçüm gelmez, satırı da çıkmaz.
 function ekOlcumler(v, ekle) {
   const ds = v.diskSaglik, m = ds && ds.smart
   if (m) {
     const bozuk = (m.yenidenAyrilan || 0) + (m.bekleyen || 0) + (m.okunamayan || 0), yas = sayi(m.saat) !== null ? 'Çalışma süresi ' + m.saat.toLocaleString('tr-TR') + ' saat.' : ''
-    if (m.bekleyen > 0 || m.okunamayan > 0) ekle('kotu', 'Disk bozuluyor', 'Okunamayan bölümler var (' + bozuk + '). Dosyaları yedekleyin, diski değiştirin. ' + yas)
-    else if (m.yenidenAyrilan > 0) ekle('uyari', 'Diskte onarılmış bölümler var: ' + m.yenidenAyrilan, 'Sayı artıyorsa disk yıpranıyor. ' + yas)
+    const ge = v.diskGecmis, artti = ge && sayi(ge.simdi) !== null && ge.simdi > ge.ilk
+    if (artti) ekle(m.bekleyen > 0 || m.okunamayan > 0 || ge.simdi - ge.ilk >= 5 ? 'kotu' : 'uyari', 'Diskteki bozuk bölümler artıyor: ' + ge.ilk + ' → ' + ge.simdi, gunYazi(ge.ilkGun) + ' tarihinden beri. Dosyaları yedekleyin, diski değiştirmeyi planlayın. ' + yas)
+    else if (m.bekleyen > 0 || m.okunamayan > 0) ekle('kotu', 'Disk bozuluyor', 'Okunamayan bölümler var (' + bozuk + '). Dosyaları yedekleyin, diski değiştirin. ' + yas)
+    else if (m.yenidenAyrilan > 0 && ge && Date.now() - Date.parse(ge.ilkGun) > 14 * 86400000) ekle('iyi', 'Disk sağlam', m.yenidenAyrilan + ' onarılmış bölüm var, ' + gunYazi(ge.ilkGun) + ' tarihinden beri artmadı. ' + yas)
+    else if (m.yenidenAyrilan > 0) ekle('uyari', 'Diskte onarılmış bölümler var: ' + m.yenidenAyrilan, 'Tahta sayıyı her gün kaydeder, artarsa burada yazar. ' + yas)
     else if (!ds.donen && sayi(m.omur) !== null && m.omur <= 15) ekle('uyari', 'SSD ömrünün sonuna yaklaşıyor: %' + m.omur + ' kaldı', yas)
     else ekle('iyi', 'Disk sağlam', [ds.donen ? '' : sayi(m.omur) !== null ? 'Kalan ömür yaklaşık %' + m.omur + '.' : '', yas].filter(Boolean).join(' '))
     if (m.kablo > 100) ekle('uyari', 'Disk kablosunda iletim hatası var', m.kablo + ' kayıt. Kablo gevşek ya da yıpranmış olabilir.')
@@ -109,4 +113,28 @@ export function saglikYorum(v) {
   const sira = { kotu: 0, uyari: 1, iyi: 2 }
   const satirlar = s.map((x) => ({ ...x, alt: x.alt.trim() })).sort((x, y) => sira[x.tur] - sira[y.tur]), n = satirlar.filter((x) => x.tur !== 'iyi').length, tur = satirlar.length ? satirlar[0].tur : 'uyari'
   return { tur, baslik: !satirlar.length ? 'Ölçülemedi' : tur === 'iyi' ? 'Sorun görünmüyor' : tur === 'kotu' ? satirlar[0].ad : n === 1 ? satirlar[0].ad : n + ' konuya bakın', satirlar }
+}
+
+// Soğutma testi (1.0.69+): işlemci 14 sn yüklenir. Sınırlar tahmindir, aynı model tahtaların sonucu karşılaştırılarak düzeltilir.
+export const SOGUTMA_BETIK = '2.24.0', SOGUTMA_KILIT = '1.0.69'
+export const sogutmaDestekli = ({ betik, kilit }) => enAz(betik, SOGUTMA_BETIK) && (kilit === undefined || enAz(kilit, SOGUTMA_KILIT))
+export function sogutmaYorum(r) {
+  if (!r || r.durum !== 'tamam') return { tur: 'uyari', baslik: { sicak: 'Test yapılmadı: tahta zaten sıcak (' + (r && r.bas) + '°)', mesgul: 'Test yapılmadı: tahta şu an yoğun', 'algilayici-yok': 'Bu tahta sıcaklığını bildirmiyor' }[r && r.durum] || 'Test tamamlanamadı', alt: r && r.durum === 'mesgul' ? 'Tahta boşken yeniden deneyin.' : '' }
+  const olcu = 'Boşta ' + r.bas + '°, yükte en çok ' + r.en + '°. İlk 3 saniyede ' + r.ilk3 + '° yükseldi, yük bitince 3 saniyede ' + r.dus3 + '° düştü.' + (r.durdu ? ' 90° olunca test durduruldu.' : '') + (r.kisilma > 0 ? ' İşlemci sıcaktan yavaşladı.' : '')
+  const macun = r.ilk3 >= 25 && r.dus3 >= 12, zayif = r.durdu || r.en >= 80 || r.kisilma > 0
+  if (macun) return { tur: zayif ? 'kotu' : 'uyari', baslik: 'Macun ya da soğutucu teması şüpheli', alt: 'Isı soğutucuya geçemiyor gibi. ' + olcu }
+  if (zayif) return { tur: r.durdu ? 'kotu' : 'uyari', baslik: 'Soğutma zayıf: toz ya da fan şüpheli', alt: 'Önce havalandırmayı temizletin. ' + olcu }
+  return { tur: 'iyi', baslik: 'Soğutma iyi', alt: olcu }
+}
+
+// Aynı işlemcili tahtalardan belirgin sıcak olanlar (en az 3 tahta). l: [{ id, v }] → { id: { fark, orta, isi } }
+export function isiKarsilastir(l) {
+  const f = {}, grup = {}
+  for (const { id, v } of l) { const s = v && v.isiYuk && sayi(v.isiYuk.bos) !== null ? v.isiYuk.bos : null; if (s !== null && v.model) (grup[v.model] = grup[v.model] || []).push({ id, s }) }
+  for (const g of Object.values(grup)) {
+    if (g.length < 3) continue
+    const orta = g.map((x) => x.s).sort((a, b) => a - b)[Math.floor((g.length - 1) / 2)]
+    for (const x of g) if (x.s - orta >= 12) f[x.id] = { fark: x.s - orta, orta, isi: x.s }
+  }
+  return f
 }

@@ -224,11 +224,11 @@ export const seciliSifirDestekli = (betik) => surumMu(betik) && surumKarsilastir
 export const istekDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ISTEK_BETIK) >= 0
 export function istekYap({ okul, tahta, is, zaman = Date.now() }, gizli) {
   if (typeof okul !== 'string' || !/^[a-z0-9-]{1,45}$/.test(okul) || !tahtaKimligi(tahta)) throw new Error('Okul ya da tahta kimliği geçersiz')
-  if (!['karart', 'uyandir', 'durum', 'saglik'].includes(is)) throw new Error('İstek geçersiz')
+  if (!['karart', 'uyandir', 'durum', 'saglik', 'sogutma'].includes(is)) throw new Error('İstek geçersiz')
   const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
   return { yanit, govde: 'istek ' + JSON.stringify(imzala({ t: 'betik-istek', okul, tahta, is, yanit, zaman }, gizli)) }
 }
-export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' || is === 'saglik' ? 40000 : 15000 }) {
+export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' || is === 'saglik' || is === 'sogutma' ? 40000 : 15000 }) {
   const { teslim, b } = await yanitliZil({ okul, tahta, ...istekYap({ okul, tahta, is }, gizli), getir, kok, sureMs, azami: 100000 })
   if (!teslim) return { sonuc: 'ulasilamadi', durum: null }
   const sonuc = b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.istek) ? b.istek : 'yanit-yok'
@@ -321,13 +321,17 @@ export function bekleyenGonderim(gonderim, okul, x, canli = null) {
   if (!o && !t) return null
   return { yazi: [o, t].filter(Boolean).map((p) => p.yazi).filter(Boolean).join(' · '), zaman: Math.max(o ? o.zaman : 0, t ? t.zaman : 0) }
 }
+// Zil kaybolabilir (yedek hat 200'ü teslimden önce döner). Açık ve boştaki tahta işi almamışsa zil yeniden çalınır (v2.70): en çok 5 kez, dakikada bir.
+export const YENIDEN_ZIL_MS = 60000, YENIDEN_ZIL_AZAMI = 5
+export const yenidenZil = (z, b, is, simdi = Date.now()) => !!b && !!is && !is.suruyor && simdi - b.zaman > 20000 && (!z || z.zaman < b.zaman || (z.adet < YENIDEN_ZIL_AZAMI && simdi - z.son >= YENIDEN_ZIL_MS))
+export const zilBitti = (z, b, simdi = Date.now()) => !!z && !!b && z.zaman === b.zaman && z.adet >= YENIDEN_ZIL_AZAMI && simdi - z.son >= YENIDEN_ZIL_MS
 // Dönen: { tur: bekliyor | suruyor | tamam | uyari | hata, baslik, alt, yuzde } ya da null (hiç iş olmadı).
-// v2.68: tahta açık, boşta ve işi 10 dakikadır bitmiş göstermiyorsa iş yarıda kalmıştır (çalışırken kapanan tahta aynı paketi yeniden denemez).
+// v2.70: tahta açık ve boşta, zil 5 kez çalındığı hâlde (canli.zilBitti) iş alınmadıysa yarıda kalmıştır. Yeni açılan tahtada erken uyarmaz.
 export const YARIM_MS = 600000
 export function betikIsDurumu(x, { gonderim, okul, acik, canli = null, simdi = Date.now() }) {
   const b = bekleyenGonderim(gonderim, okul, x, canli), y = canli && canli.suruyor && Number.isInteger(canli.yuzde) ? canli.yuzde : null
   if (canli && canli.suruyor && acik !== false) return { tur: 'suruyor', baslik: 'Uygulanıyor' + (y !== null ? ' · %' + y : ''), alt: (b && b.yazi) || 'Tahtada bir güncelleme sürüyor', yuzde: y }
-  if (b && acik === true && canli && !canli.suruyor && simdi - b.zaman > YARIM_MS) return { tur: 'uyari', yarim: true, baslik: 'Yarıda kalmış, yeniden gönderin', alt: b.yazi, yuzde: null }
+  if (b && acik === true && canli && !canli.suruyor && canli.zilBitti && simdi - b.zaman > YARIM_MS) return { tur: 'uyari', yarim: true, baslik: 'Yarıda kalmış, yeniden gönderin', alt: b.yazi, yuzde: null }
   if (b) return acik === false ? { tur: 'bekliyor', baslik: 'Bekliyor, tahta açılınca uygulanır', alt: b.yazi, yuzde: null } : { tur: 'suruyor', baslik: 'Gönderildi, sonuç bekleniyor', alt: b.yazi, yuzde: null }
   if (!x.zaman) return null
   return { tur: x.sonuc, baslik: x.sonuc === 'hata' ? 'Tamamlanamadı' : x.sonuc === 'uyari' ? 'Bitti, uyarı var' : 'Bitti ✓', alt: x.ozet, yuzde: null }

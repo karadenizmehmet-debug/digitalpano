@@ -1,8 +1,8 @@
 // Kilit-Pano: tahta sağlığı (v2.64). Tek tahta (ayrıntıda) ve okulun açık tahtaları. Yalnız istenince sorulur, Firestore kullanılmaz.
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
-import { acilisYazi, boyYazi, olayYazi, saglikYorum } from '../../tahta/saglik.js'
-import { Katman } from './ortak.jsx'
+import { acilisYazi, boyYazi, isiKarsilastir, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
+import { Katman, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 // Kapalı gelen bölüm (v2.69): başlığında özeti yazar, dokununca açılır.
@@ -26,7 +26,13 @@ export function SaglikSonuc({ v }) {
 }
 
 // getir: ölçümü ister, veri ya da null döner (hatayı kendisi bildirir). sebep: neden istenemez.
-export function SaglikBolum({ getir, sebep }) {
+export function SaglikBolum({ getir, sebep, ad, sogut, sogutSebep }) {
+  const dlg = useDiyalog(), [sg, setSg] = useState(null), [sgSurer, setSgSurer] = useState(false)
+  const sogutBas = async () => {
+    if (!(await dlg.onay({ baslik: ad + ': soğutma testi yapılsın mı?', tamam: 'Testi başlat', metin: 'İşlemci 14 saniye tam yükte çalışır, tahta o sırada ağırlaşır. Ders yokken yapın. Sıcaklık 90° olursa test kendini durdurur.' }))) return
+    setSgSurer(true); try { const r = await sogut(); if (r) setSg(r) } finally { setSgSurer(false) }
+  }
+  const sy = sg && sogutmaYorum(sg)
   const [v, setV] = useState(null), [surer, setSurer] = useState(false)
   const bak = async () => { setSurer(true); try { const r = await getir(); if (r) setV(r) } finally { setSurer(false) } }
   const y = v && saglikYorum(v)
@@ -37,6 +43,11 @@ export function SaglikBolum({ getir, sebep }) {
         {sebep && <small className="kp-soluk">{sebep}</small>}
       </div>
       {v && <SaglikSonuc v={v} />}
+      <div className="kp-saglik kp-sogutma">
+        <button type="button" className="kp-btn" disabled={sgSurer || surer || !!sogutSebep} onClick={sogutBas}>{sgSurer ? <><i className="kp-don" aria-hidden="true" />Test sürüyor, 25 sn kadar…</> : 'Soğutma testi…'}</button>
+        <small className="kp-soluk">{sogutSebep || 'Macun, fan ya da toz şüphesi için. Ders yokken yapın.'}</small>
+        {sy && <ul><li className={sy.tur}><i aria-hidden="true" /><span><b>{sy.baslik}</b>{sy.alt && <small>{sy.alt}</small>}</span></li></ul>}
+      </div>
     </Katman>)
 }
 
@@ -51,16 +62,18 @@ export function TopluSaglik({ tahtalar, kapat }) {
     return () => { bitti = true; if (once && once.isConnected) once.focus() }
   }, [])
   const SIRA = { kotu: 0, uyari: 1, bekliyor: 2, iyi: 3, yok: 4 }
-  const l = tahtalar.map((t) => { const v = s[t.id], y = v && v !== 'yok' ? saglikYorum(v) : null; return { t, v, tur: y ? y.tur : t.sebep || v === 'yok' ? 'yok' : 'bekliyor', yazi: y ? y.baslik : t.sebep || (v === 'yok' ? 'Yanıt vermedi' : 'Ölçülüyor…') } }).sort((a, b) => SIRA[a.tur] - SIRA[b.tur])
+  const sicak = isiKarsilastir(Object.entries(s).filter(([, v]) => v !== 'yok').map(([id, v]) => ({ id, v })))
+  const l = tahtalar.map((t) => { const v = s[t.id], y = v && v !== 'yok' ? saglikYorum(v) : null, isi = sicak[t.id]; return { t, v, isi, tur: y ? (isi && y.tur === 'iyi' ? 'uyari' : y.tur) : t.sebep || v === 'yok' ? 'yok' : 'bekliyor', yazi: y ? (isi && y.tur === 'iyi' ? 'Ötekilerden ' + isi.fark + '° sıcak' : y.baslik) : t.sebep || (v === 'yok' ? 'Yanıt vermedi' : 'Ölçülüyor…') } }).sort((a, b) => SIRA[a.tur] - SIRA[b.tur])
   const biten = Object.keys(s).length
   return (
     <div className="kp-ortu" onMouseDown={(e) => { if (e.target === e.currentTarget) kapat() }} onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
       <div className="kp-dlg kp-diger" role="dialog" aria-modal="true" aria-labelledby="kp-saglik-baslik" ref={kutu}>
         <div className="kp-diger-bas"><h2 id="kp-saglik-baslik">Tahtaların sağlığı</h2><button type="button" className="kp-ikonbtn" aria-label="Kapat" onClick={kapat}><Ikon ad="kapat" boy={20} /></button></div>
         <p className="kp-soluk" role="status">{!sorulan.length ? 'Şu an açık ve güncel tahta yok.' : biten < sorulan.length ? biten + ' / ' + sorulan.length + ' tahta ölçüldü…' : sorulan.length + ' açık tahta ölçüldü.'}</p>
-        {l.map(({ t, v, tur, yazi }) => (
+        {l.map(({ t, v, isi, tur, yazi }) => (
           <details key={t.id} className={'kp-saglik-tahta ' + tur}>
             <summary><i aria-hidden="true" /><b>{t.ad}{t.kat && <small> {t.kat}</small>}</b><span>{yazi}</span></summary>
+            {isi && <p className="kp-ipucu">Boştayken {isi.isi}°, aynı işlemcili tahtalarda olağan {isi.orta}°. Soğutma testi yapın.</p>}
             {v && v !== 'yok' && <SaglikSonuc v={v} />}
           </details>))}
       </div>

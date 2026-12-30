@@ -1,7 +1,7 @@
 // Tahta sağlığı yorumu (v2.64). Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { acilisYazi, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
+import { acilisYazi, isiKarsilastir, sogutmaYorum, sogutmaDestekli, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
 import { istekYap } from '../src/tahta/betikOkul.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 import { anahtarUret } from '../src/tahta/imza.js'
@@ -42,6 +42,24 @@ test('1.0.68 ölçümleri: bozuk disk, kopuk ağ, yanlış saat, yavaş açılı
   for (const m of ['Disk bozuluyor', 'Ağda kopukluk var: %25 kayıp', 'Saat yanlış: 7 dk geri', 'Disk yavaş: 22 MB/sn', 'Isınınca 41 kez yavaşladı', 'Geç açılıyor: 1 dk 35 sn', 'Ağ kablosu yavaş: 10 Mbit', 'Son 7 günde 2 program çökmesi', 'Ekran kartı 1 kez kilitlendi', 'Dokunmatik 6 kez kopmuş', 'Ekran kartı kullanılmıyor: tarayıcı', 'Yarım kalmış Pardus paketi var', "Chrome'da yaklaşık 22 sekme açık"]) assert.ok(a.includes(m), m)
   const bos = Object.fromEntries(Object.keys(ek).map((k) => [k, null])); assert.equal(saglikYorum({ ...iyi, ...bos }).tur, 'iyi')
   assert.equal(saglikYorum({ ...iyi, diskSaglik: { donen: false, smart: { yenidenAyrilan: 0, bekleyen: 0, okunamayan: 0, kablo: 0, saat: 900, omur: 97 } }, diskHiz: { mbSn: 420, gecikmeMs: 0.2 }, kisilma: 0, agKalite: { hiz: 1000, kayip: 0 }, coken: [], saatFarki: 1 }).baslik, 'Sorun görünmüyor')
+})
+test('disk sayacı: artarsa uyarır, uzun süre artmazsa sakinleşir (v2.70)', () => {
+  const d = (n) => ({ ...iyi, diskSaglik: { donen: false, smart: { yenidenAyrilan: n, bekleyen: 0, okunamayan: 0, kablo: 0, saat: 10, omur: null } } })
+  assert.equal(saglikYorum({ ...d(14), diskGecmis: { ilkGun: '2026-12-30', ilk: 11, simdi: 14 } }).baslik, 'Diskteki bozuk bölümler artıyor: 11 → 14')
+  assert.equal(saglikYorum({ ...d(20), diskGecmis: { ilkGun: '2026-12-30', ilk: 11, simdi: 20 } }).tur, 'kotu')
+  assert.equal(saglikYorum({ ...d(11), diskGecmis: { ilkGun: new Date().toISOString().slice(0, 10), ilk: 11, simdi: 11 } }).tur, 'uyari')
+  assert.equal(saglikYorum({ ...d(11), diskGecmis: { ilkGun: '2020-01-01', ilk: 11, simdi: 11 } }).tur, 'iyi')
+})
+test('soğutma testi yorumu', () => {
+  const r = (ek) => sogutmaYorum({ durum: 'tamam', bas: 40, en: 62, ilk3: 14, dus3: 9, kisilma: 0, durdu: false, ...ek })
+  assert.equal(r().tur, 'iyi'); assert.match(r({ en: 72, ilk3: 30, dus3: 28 }).baslik, /Macun/); assert.equal(r({ en: 91, ilk3: 40, dus3: 30, durdu: true }).tur, 'kotu')
+  assert.match(r({ en: 84, ilk3: 16, dus3: 5 }).baslik, /toz ya da fan/); assert.match(sogutmaYorum({ durum: 'sicak', bas: 78 }).baslik, /78°/); assert.equal(sogutmaYorum(null).tur, 'uyari')
+  assert.ok(!sogutmaDestekli({ betik: '2.23.0' })); assert.ok(sogutmaDestekli({ betik: '2.24.0', kilit: '1.0.69' }))
+})
+test('sıcaklık karşılaştırması: aynı işlemci, en az 3 tahta', () => {
+  const v = (bos, model = 'i3') => ({ model, isiYuk: { bos, yuk: null } })
+  assert.deepEqual(isiKarsilastir([{ id: 'a', v: v(40) }, { id: 'b', v: v(42) }, { id: 'c', v: v(58) }, { id: 'd', v: v(70, 'i5') }]), { c: { fark: 16, orta: 42, isi: 58 } })
+  assert.deepEqual(isiKarsilastir([{ id: 'a', v: v(40) }, { id: 'c', v: v(70) }, { id: 'e', v: v(null) }]), {})
 })
 test('eksik ölçüm hata vermez', () => { assert.ok(saglikYorum({}).satirlar.length); assert.equal(sureYazi(90000), '1 gün') })
 test('sürüm kapısı ve komutlar', () => {

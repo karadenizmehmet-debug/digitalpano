@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
+import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -159,7 +159,7 @@ function BetikKart({ karanlik, kat, kurulum, x, ad, secim, secili, sec, basili, 
       <button type="button" {...tut} className="kp-ekran" aria-pressed={secim ? secili : undefined} aria-label={secim ? ad + ' tahtasını seç' : ad + ', ' + (kat ? kat + ', ' : '') + durumAd + ', ayrıntı'} title={sadeYazi(x.ozet)} onClick={() => (secim ? sec(id, !secili) : detay(x.tahta))}>
         <b className={adSinifi(ad)}>{ad}{kat && <small>{kat}</small>}</b>
         {secim ? <span className="kp-ekran-sec">{secili && <Ikon ad="onay" boy={16} />}</span> : <span className="kp-ekran-ik"><Ikon ad={tur === 'yok' ? 'guc' : 'tahta'} boy={20} /></span>}
-        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{kurulum && kurulum.tur === 'suruyor' ? (kurulum.kaldir ? 'kilit kaldırılıyor…' : 'kilit kuruluyor…') : basliyor ? 'bir iki dakika sürebilir' : yeniBetik ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.yarim ? 'yarıda kaldı, yeniden gönderin' : karanlik && acik === true ? 'ekran karartılmış' : is && is.tur === 'bekliyor' ? 'bekliyor: ' + (sadeYazi(is.alt).replace(/^uygulama (?=\d)/, '') || 'ayar') : son}</small></span>
+        <span className="kp-ekran-alt"><strong>{durumAd}</strong><small>{kurulum && kurulum.tur === 'suruyor' ? (kurulum.kaldir ? 'kilit kaldırılıyor…' : 'kilit kuruluyor…') : basliyor ? 'bir iki dakika sürebilir' : yeniBetik && acik === false ? 'açılınca güncellenecek' : eski ? 'önce güncelleyin' : is && is.tur === 'suruyor' ? (is.yuzde != null ? 'güncelleniyor %' + is.yuzde : 'uygulanıyor…') : is && is.yarim ? 'yarıda kaldı, yeniden gönderin' : karanlik && acik === true ? 'ekran karartılmış' : is && is.tur === 'bekliyor' ? 'bekliyor: ' + (sadeYazi(is.alt).replace(/^uygulama (?=\d)/, '') || 'ayar') : son}</small></span>
       </button>
       {!secim && <div className="kp-tahta-eylem">{basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Bekleniyor…</span>
         : baslat && !kuruluyor ? <button type="button" className="kp-btn" aria-label={ad + ': uzaktan başlat'} onClick={baslat}><Ikon ad="guc" boy={17} />Başlat</button>
@@ -433,7 +433,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   canliRef.current = { betikler, ayar, betikAcik, canli }
   useEffect(() => {
     if (!kasa || sekme !== 'tahta') return
-    let bitti = false, z = null; const bas = {}, okundu = {}
+    let bitti = false, z = null; const bas = {}, okundu = {}, calinan = {}
     const tur = async () => {
       const s = canliRef.current
       if (document.visibilityState === 'visible') for (const x of s.betikler) {
@@ -445,8 +445,13 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
         const r = await wolGonder({ okul, tahta: t, gizli: kasa.gizli })
         if (bitti) return
         if (r.is) {
-          setCanli((y) => ({ ...y, [t]: r.is })); setBetikAcik((y) => ({ ...y, [t]: true }))
-          if (!r.is.suruyor && !bekleyenGonderim(s.ayar.betikGonderim, okul, x, r.is)) await betikYukle()
+          setCanli((y) => ({ ...y, [t]: { ...r.is, zilBitti: zilBitti(calinan[t], b) } })); setBetikAcik((y) => ({ ...y, [t]: true }))
+          const kalan = bekleyenGonderim(s.ayar.betikGonderim, okul, x, r.is)
+          if (!r.is.suruyor && !kalan) await betikYukle()
+          else if (yenidenZil(calinan[t], kalan, r.is)) {
+            calinan[t] = { zaman: kalan.zaman, son: Date.now(), adet: calinan[t] && calinan[t].zaman === kalan.zaman ? calinan[t].adet + 1 : 1 }
+            await zilCal(okul, [t])
+          }
         } else if (gecen > [60000, 300000][okundu[t]]) { okundu[t]++; await betikYukle() }
       }
       if (!bitti) z = setTimeout(tur, 12000)
@@ -870,7 +875,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     const { sonuc, durum } = await istekGonder({ okul, tahta: x.tahta, is, gizli: kasa.gizli }).catch(() => ({ sonuc: 'hata' }))
     if (sonuc !== 'tamam') { say(ad + ': ' + ({ 'oturum-yok': 'olmadı, tahta giriş ekranında bekliyor.', saat: 'olmadı, tahtanın saati yanlış.', ulasilamadi: 'tahtaya ulaşılamadı.', 'yanit-yok': 'tahtadan yanıt gelmedi.' }[sonuc] || 'olmadı.')); return null }
     if (is === 'karart' || is === 'uyandir') ekranIsle(x, is)
-    if (is !== 'durum' && is !== 'saglik') say(ad + (is === 'karart' ? ': ekran karartıldı ✓' : ': ekran uyandırıldı ✓'))
+    if (is === 'karart' || is === 'uyandir') say(ad + (is === 'karart' ? ': ekran karartıldı ✓' : ': ekran uyandırıldı ✓'))
     return durum
   }
   const betikDuzenAl = async (x, ad) => {

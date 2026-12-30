@@ -8,7 +8,7 @@ import { IsDurumu, Katman, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { surumYazi, yeniBetikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
 import { useSurumSec } from './SurumSec.jsx'
-import { saglikDestekli } from '../../tahta/saglik.js'
+import { saglikDestekli, sogutmaDestekli } from '../../tahta/saglik.js'
 import { SaglikBolum } from './Saglik.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
 
@@ -48,9 +48,9 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
           <div><em>DURUM</em><b>{durum}</b>
             <small>{kuruluyor ? 'İşlem sürerken tahta yanıt vermez.' : eski ? 'Bu bilgi için önce uygulamayı güncelleyin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
         </div>
-        {uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
+        {uyg && uyg.tur === 'uyari' && !(is && is.yarim) && <IsDurumu v={uyg} />}
         <IsDurumu v={kurulum} />
-        {!kurulum && <IsDurumu v={is} zaman={is && (is.tur === 'tamam' || is.tur === 'uyari' || is.tur === 'hata') ? x.zaman : null} />}
+        {!kurulum && <IsDurumu v={is} zaman={is && !is.yarim && (is.tur === 'tamam' || is.tur === 'uyari' || is.tur === 'hata') ? x.zaman : null} />}
         {x.yenidenBaslat && is && is.tur !== 'suruyor' && <p className="kp-ipucu" style={{ margin: '0 0 12px' }}>Tahta yeniden başlatma bekliyor.</p>}
         {!eski && acik === false && !kuruluyor && <div className="kp-detay-eylem">
           {(basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
@@ -68,7 +68,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
 
         {/* v2.56: kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı başlıklar, aynı sıra */}
-        <SaglikBolum getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
+        <SaglikBolum ad={ad} sogut={() => istek(x, ad, 'sogutma')} sogutSebep={sebep(sogutmaDestekli({ betik: x.betik }))} getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
         <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' ? ' · ' + surumler[0].surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
           <Satir ikon="yukle" renk="yesil" ad="Uygulamayı güncelle" alt={sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}

@@ -533,3 +533,4 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-saglik-bolum.kotu>summary small{color:var(--kirmizi-y)}
 .kp-app .kp-saglik-bolum>div{padding-bottom:12px}.kp-app .kp-saglik-bolum p{margin:0}
 .kp-app .kp-hizli button.secili{color:var(--yazi);font-weight:700}.kp-app .kp-hizli button.secili span{background:var(--mavi);color:#fff}
+.kp-app .kp-sogutma{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:12px;border-top:1px solid var(--cizgi2)}.kp-app .kp-sogutma ul{flex:1 0 100%}

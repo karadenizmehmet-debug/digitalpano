@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bekleyenGonderim, betikIsDurumu, seciliSifirDestekli, betikPaketYap, istekGonder, istekYap, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
+import { zilBitti, yenidenZil, bekleyenGonderim, betikIsDurumu, seciliSifirDestekli, betikPaketYap, istekGonder, istekYap, mesajGonder, mesajIstegi, wolGonder } from '../src/tahta/betikOkul.js'
 import { kilitIsDurumu } from '../src/tahta/betik.js'
 import { anahtarUret } from '../src/tahta/imza.js'
 
@@ -22,10 +22,17 @@ test('kilitsiz: zaten kurulu sürüm beklenmez, başka işi de varsa beklenir (v
   assert.equal(b('2.22.0', 'betik v2.22.0'), false); assert.equal(b('2.21.0', 'betik v2.22.0'), true)
   assert.equal(b('2.22.0', 'betik v2.22.0 · yer imleri'), true); assert.equal(b('?', 'betik v2.22.0'), true)
 })
+test('kaybolan zil yeniden çalınır: açık ve boştaki tahtada, en çok 5 kez (v2.70)', () => {
+  const b = { zaman: 1000, yazi: 'x' }, is = { suruyor: false }, t = 1000 + 30000
+  assert.ok(yenidenZil(undefined, b, is, t)); assert.ok(!yenidenZil(undefined, b, is, 5000)); assert.ok(!yenidenZil(undefined, b, { suruyor: true }, t)); assert.ok(!yenidenZil(undefined, null, is, t))
+  assert.ok(!yenidenZil({ zaman: 1000, son: t - 10000, adet: 1 }, b, is, t)); assert.ok(yenidenZil({ zaman: 1000, son: t - 60000, adet: 4 }, b, is, t)); assert.ok(!yenidenZil({ zaman: 1000, son: 0, adet: 5 }, b, is, t + 1e6)); assert.ok(yenidenZil({ zaman: 500, son: t, adet: 5 }, b, is, t))
+  assert.ok(zilBitti({ zaman: 1000, son: 0, adet: 5 }, b, 70000)); assert.ok(!zilBitti({ zaman: 1000, son: 0, adet: 4 }, b, 70000)); assert.ok(!zilBitti(undefined, b))
+})
 test('kilitsiz: yarıda kalan iş sonsuza kadar "uygulanıyor" görünmez (v2.68)', () => {
   const bos = { suruyor: false, yuzde: null, paket: 4, tahtaPaket: 2 }, gec = { simdi: 10 + 600001 }
   assert.deepEqual(D({ acik: true, canli: bos }), ['suruyor', null])
-  assert.deepEqual(D({ acik: true, canli: bos, ...gec }), ['uyari', null])
+  assert.deepEqual(D({ acik: true, canli: bos, ...gec }), ['suruyor', null])
+  assert.deepEqual(D({ acik: true, canli: { ...bos, zilBitti: true }, ...gec }), ['uyari', null])
   assert.deepEqual(D({ acik: true, canli: { ...bos, suruyor: true }, ...gec }), ['suruyor', null])
   assert.deepEqual(D({ acik: false, canli: bos, ...gec }), ['bekliyor', null]); assert.deepEqual(D({ acik: true, ...gec }), ['suruyor', null])
 })
