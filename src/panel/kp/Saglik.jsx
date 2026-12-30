@@ -72,7 +72,7 @@ export function TopluSaglik({ tahtalar, kapat }) {
   const [s, setS] = useState({}), kutu = useRef(null), sorulan = tahtalar.filter((t) => !t.sebep)
   useEffect(() => {
     let bitti = false
-    const k = sorulan.slice(), isci = async () => { while (k.length && !bitti) { const t = k.shift(), v = await t.getir().catch(() => null); if (!bitti) setS((x) => ({ ...x, [t.id]: v || 'yok' })) } }
+    const k = sorulan.slice(), isci = async () => { while (k.length && !bitti) { const t = k.shift(), v = await t.getir().catch(() => null); if (v) kayitYaz(t.id, { v, zaman: Date.now() }); if (!bitti) setS((x) => ({ ...x, [t.id]: v || 'yok' })) } }
     for (let i = 0; i < 4; i++) isci()
     const once = document.activeElement; if (kutu.current) kutu.current.querySelector('button').focus()
     return () => { bitti = true; if (once && once.isConnected) once.focus() }
