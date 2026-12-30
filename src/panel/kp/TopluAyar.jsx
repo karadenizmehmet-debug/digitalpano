@@ -10,7 +10,7 @@ import { yayilimKaydet, yayilimOku } from '../../tahta/topluKayit.js'
 import { useDiyalog } from './ortak.jsx'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 
-const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü', sistem: 'Sistem güncellemesi', masaustu: 'Masaüstü düzeni' }
+const TUR_AD = { uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', paket: 'Betik sürümü', sistem: 'Pardus güncellemesi', masaustu: 'Masaüstü düzeni' }
 const DENEME_ANAHTAR = 'kp-deneme:'
 
 export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef }) {
@@ -103,7 +103,7 @@ export function useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, sa
       ne = 'Masaüstü düzeni (' + duzenYazi(kd) + ')'
     } else if (tur === 'sistem') {
       veri = {}
-      ne = 'Sistem güncellemesi'
+      ne = 'Pardus güncellemesi'
     } else {
       const f = await dosyaSec()
       if (!f) return

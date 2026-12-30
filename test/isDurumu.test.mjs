@@ -38,7 +38,7 @@ test('kilitsiz: yarıda kalan iş sonsuza kadar "uygulanıyor" görünmez (v2.68
 })
 test('kilitli: çalışan iş yüzdesiyle, sıradaki ve biten', () => {
   const son = (sonuc, ek) => ({ son: { islem: 'sistem-guncelle', sonuc, zaman: '2026-12-29T10:00:00Z' }, bekleyen: [], ...ek })
-  assert.equal(kilitIsDurumu(son('calisiyor', { yuzde: 45 }), true).baslik, 'Sistem güncellemesi uygulanıyor · %45')
+  assert.equal(kilitIsDurumu(son('calisiyor', { yuzde: 45 }), true).baslik, 'Pardus güncellemesi uygulanıyor · %45')
   assert.match(kilitIsDurumu(son('tamam', { bekleyen: ['yer-imleri'] }), false).baslik, /kilitlenince/)
   assert.equal(kilitIsDurumu(son('tamam'), true).tur, 'tamam')
   assert.equal(kilitIsDurumu(null, true), null)

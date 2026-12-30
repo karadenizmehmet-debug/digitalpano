@@ -11,7 +11,7 @@ export const betikDestekli = (kilitSurum) => typeof kilitSurum === 'string' && /
 export const SISTEM_KILIT_SURUM = '1.0.29'
 export const SISTEM_BETIK_SURUM = '2.4.0'
 const surumMu = (s) => typeof s === 'string' && /^\d+\.\d+\.\d+$/.test(s)
-// Sistem güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
+// Pardus güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
 export function sistemEngel(kilitSurum, betikSurum) {
   if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Önce uygulamayı güncelleyin (en az ' + SISTEM_KILIT_SURUM + ').'
   if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar kurulu değil. Önce Bilgi ve bakım > Betik dosyası gönder.'
@@ -59,7 +59,7 @@ export const SIFIR_AD = { chrome: 'Chrome', firefox: 'Firefox', varsayilan: 'Var
 export const SIFIR_SECENEK = [['chrome', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['firefox', 'Reklam engelleyici, ana sayfa, eklenen yer imleri'], ['varsayilan', 'Önceki varsayılana döner'], ['duzen', 'Simge kilidi kalkar, simgeler yerinde kalır']].map(([deger, alt]) => ({ deger, ad: SIFIR_AD[deger], alt }))
 export const SIFIR_KILIT = '1.0.64'
 export const ADIMLAR = BETIK_ADIMLARI.map((a) => [a, ADIM_AD[a] || a])
-export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Sistem güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Ayarları geri alma', 'sifirla-fabrika': 'Fabrika ayarları', 'sifirla-secili': 'Seçilenleri geri alma', guncelle: 'Uygulama güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
+export const ISLEM_AD = { masaustu: 'Masaüstü düzeni', 'sistem-guncelle': 'Pardus güncellemesi', uygula: 'Ayarları uygula', 'yer-imleri': 'Yer imleri', 'sifirla-betik': 'Ayarları geri alma', 'sifirla-fabrika': 'Fabrika ayarları', 'sifirla-secili': 'Seçilenleri geri alma', guncelle: 'Uygulama güncelleme', esitle: 'Mod eşitleme', durum: 'Durum' }
 export const SONUC_AD = { tamam: 'tamam', uyari: 'uyarıyla bitti', hata: 'hata', calisiyor: 'çalışıyor' }
 export const YOL_AD = { usb: 'USB', panel: 'Panel' }
 export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'Tek başına' }

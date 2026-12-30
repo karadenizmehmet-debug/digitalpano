@@ -8,7 +8,7 @@
 // 4) Tahta paketi (v2.20, betik 2.6.0+): listedeki bir tahtaya ayrı paket, betikPaket/<okul>--<tahta>. Tahta önce okul
 //    paketini, sonra kendininkini uygular. Tahtanın kendi yer imi listesi ayar.yerImleri['<okul>--<tahta>']'da durur.
 // 5) Zil (v2.21, betik 2.7.0+): paket yazılınca tahtalara yedek hattan zil gider; açık tahta hemen uygular (kilitteki gibi),
-//    kapalı tahta açılışta. Sistem güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
+//    kapalı tahta açılışta. Pardus güncellemesi için "hemen" ya da "açılışta" (ders bölünmesin) her pakette seçilir.
 import { useEffect, useRef, useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
 import { SIFIR_AD, SIFIR_SECENEK, okulImleri, ADIMLAR, SONUC_AD, duzenBetikDestekli, duzenYazi, gonderilirDuzen } from '../../tahta/betik.js'
@@ -73,7 +73,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
         alanlar: [
           { ad: 'adimlar', tur: 'kutular', etiket: 'Ayar adımları', deger: [], secenekler: ADIMLAR.map(([a, ad]) => ({ deger: a, ad })) },
           { ad: 'ekler', tur: 'kutular', etiket: 'Ayrıca', deger: on.ekler || [], secenekler: ekler },
-          { ad: 'sistemZaman', tur: 'radyo', etiket: 'Sistem güncellemesi seçiliyse ne zaman yapılsın?', deger: 'acilista', secenekler: [
+          { ad: 'sistemZaman', tur: 'radyo', etiket: 'Pardus güncellemesi seçiliyse ne zaman yapılsın?', deger: 'acilista', secenekler: [
             { deger: 'acilista', ad: 'Tahta açılırken', alt: 'Ders bölünmez. Açık tahta öteki ayarları hemen uygular, güncellemeyi bir sonraki açılışta yapar.' },
             { deger: 'hemen', ad: 'Hemen', alt: 'Açık tahta güncellemeyi şimdi başlatır; ders sırasında tahta yavaşlayabilir.' }] }] })
       if (!r) return
