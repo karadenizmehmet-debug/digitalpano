@@ -12,3 +12,11 @@ export function katYaz(ayar, degisen) {
   }
   return fark ? { ...ayar, katlar: y } : ayar
 }
+// Bodrumdan yukarı gruplar: [[katYazisi, tahtalar]]. Katı belirtilmeyenler en sonda; aynı kattakiler eski sırasında kalır.
+// Hiçbirinin katı yoksa tek başlıksız grup döner.
+export function katGrupla(liste, ayar, kimlik) {
+  const g = new Map(KATLAR.slice(1).concat([KATLAR[0]]).map(([, ad]) => [ad, []]))
+  for (const x of liste) g.get(katYazi(ayar, kimlik(x)) || KATLAR[0][1]).push(x)
+  const d = [...g].filter(([, l]) => l.length)
+  return d.length === 1 && d[0][0] === KATLAR[0][1] ? [['', d[0][1]]] : d.map(([ad, l]) => [ad === KATLAR[0][1] ? 'Katı belirtilmemiş' : ad, l])
+}

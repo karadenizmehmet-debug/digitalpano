@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { katYaz, katYazi } from '../src/tahta/kat.js'
+import { katGrupla, katYaz, katYazi } from '../src/tahta/kat.js'
 
 test('tahtanın katı: yazılır, silinir, değişmezse aynı nesne döner', () => {
   const a = { x: 1 }, b = katYaz(a, { 'o-1': '2', 'o-2': 'zemin', 'o-3': '99' })
@@ -9,4 +9,12 @@ test('tahtanın katı: yazılır, silinir, değişmezse aynı nesne döner', () 
   assert.equal(katYaz(b, { 'o-1': '2', 'o-9': '' }), b)
   assert.deepEqual(katYaz(b, { 'o-1': '' }).katlar, { 'o-2': 'zemin' })
   assert.equal(katYazi({}, 'o-1'), '')
+})
+
+test('katlara ayırma: bodrumdan yukarı, katsız sonda, aynı katta sıra değişmez', () => {
+  const ayar = { katlar: { a: '2', c: 'zemin', d: 'bodrum', e: '1', f: '2' } }
+  assert.deepEqual(katGrupla(['a', 'b', 'c', 'd', 'e', 'f'], ayar, (x) => x),
+    [['Bodrum kat', ['d']], ['Zemin kat', ['c']], ['1. kat', ['e']], ['2. kat', ['a', 'f']], ['Katı belirtilmemiş', ['b']]])
+  assert.deepEqual(katGrupla(['b', 'a'], {}, (x) => x), [['', ['b', 'a']]])
+  assert.deepEqual(katGrupla([], ayar, (x) => x), [])
 })

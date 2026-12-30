@@ -476,3 +476,9 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-ui .kp-alan select{width:100%;min-height:48px;padding:0 14px;box-sizing:border-box;border:1px solid var(--cizgi);border-radius:14px;background:var(--zemin);color:var(--yazi);font:inherit}
 .kp-ui .kp-alan select:focus{outline:2px solid var(--mavi);outline-offset:-1px}
 .kp-ui .kp-alan option{background:var(--yuz2);color:var(--yazi)}
+/* Kat başlığı (v2.63) */
+.kp-app .kp-kat-bas{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 4px 0;list-style:none}
+.kp-app .kp-kat-bas:first-child{margin-top:0}
+.kp-app .kp-kat-bas h3{margin:0;font-size:15px;font-weight:700;color:var(--yazi)}
+.kp-app .kp-kat-bas span{font-size:13px;color:var(--soluk)}
+.kp-app .kp-kat-bas::after{content:"";flex:1;height:1px;background:var(--cizgi)}

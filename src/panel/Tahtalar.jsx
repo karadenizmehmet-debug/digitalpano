@@ -14,7 +14,7 @@ import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
-import { KATLAR, katYaz, katYazi } from '../tahta/kat.js'
+import { KATLAR, katGrupla, katYaz, katYazi } from '../tahta/kat.js'
 import { sadeYazi, yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, kurulumOku, kurulumYaz, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
@@ -29,6 +29,9 @@ import { useSecimIsleri } from './kp/SecimIsleri.jsx'
 import { useSurumSec } from './kp/SurumSec.jsx'
 import { useYayilim, YayilimKart } from './kp/TopluAyar.jsx'
 import { Ikon } from './Ikon.jsx'
+
+// Izgarada kat başlığı (v2.63); hiçbir tahtanın katı yoksa görünmez
+const katli = (liste, ayar, kimlik, ciz) => katGrupla(liste, ayar, kimlik).flatMap(([kat, l]) => [kat && <li key={'kat:' + kat} className="kp-kat-bas"><h3>{kat}</h3><span>{l.length} tahta</span></li>, ...l.map(ciz)])
 import './kilitpano.css'
 
 // Tahta bağlantısı (görünmez): her tahta için bağlantıyı tutar, durumu üst bileşene yazar,
@@ -988,12 +991,12 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 })()}
                 <YayilimKart y={yay} okul={okul} tumu={tumu} durumlar={durumlar} />
                 {!!buOkul.length && <ul className="kp-izgara" aria-label="Kilitli tahtalar">
-                  {gorunen.map((t) => <TahtaKart kat={katYazi(ayar, t.id)} key={t.id} uyg={uygulamaDurumu(surumler, { kilit: surumlu[t.id] && surumlu[t.id].surum, bekleyen: dur(t.id).bekleyenSurum })} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} basili={basili} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
+                  {katli(gorunen, ayar, (t) => t.id, (t) => <TahtaKart kat={katYazi(ayar, t.id)} key={t.id} uyg={uygulamaDurumu(surumler, { kilit: surumlu[t.id] && surumlu[t.id].surum, bekleyen: dur(t.id).bekleyenSurum })} t={t} d={dur(t.id)} adlar={adlar} usbler={ayar.usbler} secim={secim} secili={!!secili[t.id]} sec={sec} basili={basili} detay={detayAc} hizli={hizli} dene={dene} baslat={baslatBilgi(t).sebep ? null : baslat} kimlikOnay={kimlikOnay} aktif={detayId === t.id} />)}
                 </ul>}
                 {!!betikGorunen.length && <>
                   <h2 className="kp-bolum-bas">Kilitsiz tahtalar</h2>
                   <ul className="kp-izgara" aria-label="Kilitsiz tahtalar">
-                    {betikGorunen.map((b) => <BetikKart kat={katYazi(ayar, kilitKimligi(okul, b.x.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, b.x.tahta), betikAcik[b.x.tahta])} key={'b:' + b.x.tahta} secim={secim} secili={!!secili['b:' + b.x.tahta]} sec={sec} basili={basili} is={betikIs(b.x)} uyg={uygulamaDurumu(surumler, { betik: b.x.betik, gonderildi: yeniBetikBekler(betikIs(b.x)) })} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
+                    {katli(betikGorunen, ayar, (b) => kilitKimligi(okul, b.x.tahta), (b) => <BetikKart kat={katYazi(ayar, kilitKimligi(okul, b.x.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, b.x.tahta), betikAcik[b.x.tahta])} key={'b:' + b.x.tahta} secim={secim} secili={!!secili['b:' + b.x.tahta]} sec={sec} basili={basili} is={betikIs(b.x)} uyg={uygulamaDurumu(surumler, { betik: b.x.betik, gonderildi: yeniBetikBekler(betikIs(b.x)) })} x={b.x} ad={b.ad} yeniBetik={toplu && (toplu.kilitsiz || []).includes(b.x.tahta) && !betikGuncel(b.x) ? toplu.betikSurum : null} acik={zilDestekli(b.x.betik) ? betikAcik[b.x.tahta] : false} gonder={bg.gonder} detay={betikAc} aktif={betikDetay === b.x.tahta} surer={bg.surer} basliyor={!!betikBaslat[b.x.tahta]} baslat={b.tur === 'yok' && !baslatBilgi(betikHedef(b.x.tahta)).sebep ? () => baslat([betikHedef(b.x.tahta)]) : null} />)}
                   </ul></>}
                 {!gorunen.length && !betikGorunen.length && <p className="kp-bolum-bos">{aranan ? '“' + ara + '” ile eşleşen tahta yok.' : 'Bu süzgeçte tahta yok.'}</p>}
                 {!!seciliSayi && (
