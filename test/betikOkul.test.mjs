@@ -170,6 +170,17 @@ test('selamSonucu: az önce sonuç yazan tahta yanıt vermese de kapalı sayılm
   assert.deepEqual(selamSonucu({ a: false }, b, 1060000, { a: 900000 }), { a: undefined })   // kapatıldıktan sonra yeniden açılmış
 })
 
+test('selamSonucu: açık bilinen tahta tek yanıtsız yoklamada kapalıya dönmez (v2.70.3)', () => {
+  const b = [{ tahta: 'a', zaman: 1 }], s = (n, k = {}) => selamSonucu({ a: false }, b, 5000000, k, { a: n }, { a: true }).a
+  assert.equal(s(1), true); assert.equal(s(2), false); assert.equal(s(1, { a: 4990000 }), false)
+})
+test('zilCal: aynı tahtaya ziller sırayla gider, çarpışmada yeniden denenir (v2.70.3)', async () => {
+  let ayni = 0, azami = 0, n = 0
+  const getir = async () => { ayni++; azami = Math.max(azami, ayni); await new Promise((c) => setTimeout(c, 5)); ayni--; return new Response('', { status: ++n === 1 ? 400 : 200 }) }
+  const r = await Promise.all([zilCal('o', ['t-111'], { getir, carpMs: 1 }), zilCal('o', ['t-111'], { getir, carpMs: 1 }), zilCal('o', ['t-111'], { getir, carpMs: 1 })])
+  assert.equal(azami, 1); assert.ok(r.every((x) => x['t-111'] === true)); assert.equal(n, 4)
+  assert.deepEqual(await zilCal('o', ['t-111'], { getir: async () => new Response('', { status: 400 }), carpMs: 1 }), { 't-111': false })
+})
 test('selamSonucu: art arda 2 yanıtsız yoklamadan sonra tahta kapalı sayılır, yanıt gelince sayaç sıfırlanır', () => {
   const b = [{ tahta: 'a', zaman: 1000000 }], son = (r, s) => selamSonucu(r, b, 1060000, {}, s).a
   let s = sessizSay({}, { a: false }); assert.equal(son({ a: false }, s), undefined)

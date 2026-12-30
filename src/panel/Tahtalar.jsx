@@ -397,7 +397,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       const r = await zilCal(okul, hedef, { govde: 'selam', sureMs: 8000 })
       if (bitti || n !== selamSirasi.current) return
       sessiz.current = sessizSay(sessiz.current, r)
-      const sonuc = selamSonucu(r, betikler, Date.now(), kapatilan.current, sessiz.current)
+      const sonuc = selamSonucu(r, betikler, Date.now(), kapatilan.current, sessiz.current, betikRef.current.acik)
       setBetikAcik((x) => ({ ...x, ...sonuc }))
       const yok = hedef.filter((t) => r[t] !== true)
       if (yok.length && kalan) erken = setTimeout(() => sor(yok, kalan - 1), 20000)

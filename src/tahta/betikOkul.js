@@ -127,16 +127,29 @@ export const ZIL_BETIK = '2.7.0'
 export const zilDestekli = (betik) => surumMu(betik) && surumKarsilastirBasit(betik, ZIL_BETIK) >= 0
 export const zilAdresi = (okul, tahta, kok = ZIL_KOK) => kok + 'tahta-ayar/' + paketKimligi(okul, tahta)
 // govde 'selam' (v2.22): tahta yalnız teslim alır, iş yapmaz; teslim edildiyse tahta açık ve dinliyor demektir.
-export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek' } = {}) {
+// Bir tahtanın kutusuna aynı anda iki gönderici bağlanamaz (hat 400 döner): panel kendi zillerini sıraya koyar, başka cihazla çarpışırsa
+// kısa arayla yeniden dener (v2.70.3). Yoksa açık tahta bir "Açık" bir "Kapalı" görünüyordu.
+const ZIL_SIRA = new Map(), CARPMA_AZAMI = 5
+async function siraIle(ad, f) {
+  const once = ZIL_SIRA.get(ad) || Promise.resolve(), is = once.then(f, f)
+  ZIL_SIRA.set(ad, is); try { return await is } finally { if (ZIL_SIRA.get(ad) === is) ZIL_SIRA.delete(ad) }
+}
+export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek', carpMs = 800 } = {}) {
   const sonuc = {}, kuyruk = tahtalar.filter(tahtaKimligi)
-  const bir = async (t) => {
+  const bir = (t) => siraIle(okul + '--' + t, async () => {
     const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
     try {
-      const r = await getir(zilAdresi(okul, t, kok), { method: 'POST', body: govde, signal: ac.signal })
+      let r = null
+      for (let i = 0; i < CARPMA_AZAMI; i++) {
+        r = await getir(zilAdresi(okul, t, kok), { method: 'POST', body: govde, signal: ac.signal })
+        if (r.status !== 400) break
+        await new Promise((c) => setTimeout(c, carpMs))
+        if (ac.signal.aborted) break
+      }
       if (!r.ok) { sonuc[t] = false; return }
       await r.text(); sonuc[t] = true
     } catch (e) { sonuc[t] = false } finally { clearTimeout(z) }
-  }
+  })
   const isci = async () => { while (kuyruk.length) await bir(kuyruk.shift()) }
   await Promise.all(Array.from({ length: Math.min(ayni, kuyruk.length) }, isci))
   return sonuc
@@ -168,7 +181,7 @@ async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch,
     const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
     return r.ok ? JSON.parse((await r.text()).slice(0, azami)) : null
   })().catch(() => null)
-  const cal = async () => (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
+  const cal = async () => (await zilCal(okul, [tahta], { getir, govde, kok, carpMs: Math.min(800, araMs) }))[tahta] === true
   let teslim = await cal()
   while (!teslim && Date.now() - bas < israrMs) { await new Promise((r) => setTimeout(r, araMs)); teslim = await cal() }
   if (!teslim) ac.abort()
@@ -310,9 +323,11 @@ export const YENI_GORULEN_MS = 300000
 // sessiz (v2.45): { tahta: art arda yanıtsız yoklama sayısı }. 2 kez üst üste yanıt vermeyen tahta, yeni sonuç yazmış olsa da kapalıdır.
 export const SESSIZ_KAPALI = 2
 export const sessizSay = (sessiz, r) => ({ ...sessiz, ...Object.fromEntries(Object.keys(r).map((t) => [t, r[t] === true ? 0 : (sessiz[t] || 0) + 1])) })
-export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, sessiz = {}) => Object.fromEntries(Object.keys(r).map((t) => {
+// onceki (v2.70.3): son bilinen durum. Açık bilinen tahta tek yanıtsız yoklamada "Kapalı"ya dönmez.
+export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, sessiz = {}, onceki = {}) => Object.fromEntries(Object.keys(r).map((t) => {
   const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman) && !(sessiz[t] >= SESSIZ_KAPALI)
-  return [t, r[t] === true ? true : yeni ? undefined : false]
+  const kalsin = onceki[t] === true && !(sessiz[t] >= SESSIZ_KAPALI) && !(simdi - kapatilan[t] < YENI_GORULEN_MS)
+  return [t, r[t] === true || kalsin ? true : yeni ? undefined : false]
 }))
 
 // Gönderilen işin durumu (v2.54). Panel son gönderdiği paketi ayar.betikGonderim[<okul> | <okul>--<tahta>] = { surum, zaman, yazi }'da saklar;
