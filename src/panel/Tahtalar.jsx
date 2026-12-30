@@ -600,7 +600,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const kayit = (id, k) => { if (k) baglar.current[id] = k; else delete baglar.current[id] }
   const durumYaz = (id, f) => setDurumlar((x) => ({ ...x, [id]: f(x[id] || { durum: 'bağlanıyor' }) }))
   const surumlu = sonSurumEkle(liste || [], durumlar, ayar.surumler)   // sürümü bu oturumda görülmemiş tahtaya son bilinen sürüm
-  const eskiTahta = eskiSayisi(surumler[0], buOkul, surumlu, kilitsizler)
+  // Güncellemesi gönderilmiş, açılınca kuracak tahta "eski" diye yeniden istenmez (v2.68.1)
+  const eskiTahta = eskiSayisi(surumler[0], buOkul, surumlu, kilitsizler.filter((b) => !yeniBetikBekler(betikIs(b))))
   const dur = (id) => durumlar[id] || { durum: 'bağlanıyor' }
   const kaydet = (yeni) => saveTahtalar(yeni).then(() => say('Kaydedildi ✓')).catch((e) => say('Kaydedilemedi: ' + (e.code || e.message)))
   const secililer = buOkul.filter((t) => secili[t.id])

@@ -17,6 +17,11 @@ test('kilitsiz: gönderilen iş bekliyor, uygulanıyor, bitti', () => {
   assert.equal(betikIsDurumu({ ...x, paket: 5, sonuc: 'hata' }, { gonderim: g, okul: 'o', acik: true }).tur, 'hata')
   assert.equal(betikIsDurumu({ ...x, zaman: null }, { gonderim: {}, okul: 'o', acik: true }), null)
 })
+test('kilitsiz: zaten kurulu sürüm beklenmez, başka işi de varsa beklenir (v2.68.1)', () => {
+  const b = (betik, yazi) => !!bekleyenGonderim({ o: { surum: 9, zaman: 1, yazi } }, 'o', { ...x, betik })
+  assert.equal(b('2.22.0', 'betik v2.22.0'), false); assert.equal(b('2.21.0', 'betik v2.22.0'), true)
+  assert.equal(b('2.22.0', 'betik v2.22.0 · yer imleri'), true); assert.equal(b('?', 'betik v2.22.0'), true)
+})
 test('kilitsiz: yarıda kalan iş sonsuza kadar "uygulanıyor" görünmez (v2.68)', () => {
   const bos = { suruyor: false, yuzde: null, paket: 4, tahtaPaket: 2 }, gec = { simdi: 10 + 600001 }
   assert.deepEqual(D({ acik: true, canli: bos }), ['suruyor', null])

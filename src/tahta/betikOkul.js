@@ -314,7 +314,9 @@ export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, ses
 // Gönderilen işin durumu (v2.54). Panel son gönderdiği paketi ayar.betikGonderim[<okul> | <okul>--<tahta>] = { surum, zaman, yazi }'da saklar;
 // tahta uyguladığı sürümü betikDurum'a (canli: yanıt hattından, Firestore'suz) bildirir. Bildirdiği küçükse iş sürüyor ya da bekliyor.
 export function bekleyenGonderim(gonderim, okul, x, canli = null) {
-  const g = gonderim || {}, bak = (k, a, b) => { const p = g[k]; return p && Number.isInteger(p.surum) && p.surum > Math.max(a || 0, b || 0) ? p : null }
+  // Yalnız sürüm taşıyan paket, o sürüm tahtada zaten kuruluysa beklenmez (v2.68.1)
+  const kurulu = (yazi) => { const m = /^betik v(\d+\.\d+\.\d+)$/.exec(yazi || ''); return !!m && surumMu(x.betik) && surumKarsilastirBasit(x.betik, m[1]) >= 0 }
+  const g = gonderim || {}, bak = (k, a, b) => { const p = g[k]; return p && Number.isInteger(p.surum) && p.surum > Math.max(a || 0, b || 0) && !kurulu(p.yazi) ? p : null }
   const o = bak(okul, x.paket, canli && canli.paket), t = bak(paketKimligi(okul, x.tahta), x.tahtaPaket, canli && canli.tahtaPaket)
   if (!o && !t) return null
   return { yazi: [o, t].filter(Boolean).map((p) => p.yazi).filter(Boolean).join(' · '), zaman: Math.max(o ? o.zaman : 0, t ? t.zaman : 0) }
