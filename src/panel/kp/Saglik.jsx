@@ -2,7 +2,7 @@
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
 import { acilisYazi, boyYazi, isiKarsilastir, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
-import { Katman, useDiyalog } from './ortak.jsx'
+import { Katman, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
 // Kapalı gelen bölüm (v2.69): başlığında özeti yazar, dokununca açılır.
@@ -25,19 +25,35 @@ export function SaglikSonuc({ v }) {
     </div>)
 }
 
+// Son ölçüm ve soğutma testi bu cihazda saklanır (v2.70.1): ayrıntıdan çıkılsa da iş sürer, dönünce sonuç durur.
+const KAYIT = {}, dinleyen = new Set()
+const kayitOku = (k) => { if (!KAYIT[k]) { let x = null; try { x = JSON.parse(localStorage.getItem('kp-saglik:' + k)) } catch (e) {} KAYIT[k] = x && x.v && Number.isFinite(x.zaman) ? { v: x.v, zaman: x.zaman } : {} } return KAYIT[k] }
+const kayitYaz = (k, ek) => { KAYIT[k] = { ...kayitOku(k), ...ek }; if (ek.v) try { localStorage.setItem('kp-saglik:' + k, JSON.stringify({ v: ek.v, zaman: ek.zaman })) } catch (e) {} dinleyen.forEach((f) => f()) }
+async function kayitliIs(k, f) {
+  if (kayitOku(k).surer) return
+  kayitYaz(k, { surer: true }); let v = null
+  try { v = await f() } finally { kayitYaz(k, v ? { v, zaman: Date.now(), surer: false } : { surer: false }) }
+}
+function useKayit(k) {
+  const [, ciz] = useState(0)
+  useEffect(() => { const f = () => ciz((n) => n + 1); dinleyen.add(f); return () => { dinleyen.delete(f) } }, [])
+  return kayitOku(k)
+}
+const zamanYazi = (z) => (Date.now() - z < 86400000 ? onceYazi(z) : tarih(z))
+
 // getir: ölçümü ister, veri ya da null döner (hatayı kendisi bildirir). sebep: neden istenemez.
-export function SaglikBolum({ getir, sebep, ad, sogut, sogutSebep }) {
-  const dlg = useDiyalog(), [sg, setSg] = useState(null), [sgSurer, setSgSurer] = useState(false)
+export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
+  const dlg = useDiyalog(), { v: sg, surer: sgSurer, zaman: sgZaman } = useKayit(kimlik + ':sogutma')
   const sogutBas = async () => {
     if (!(await dlg.onay({ baslik: ad + ': soğutma testi yapılsın mı?', tamam: 'Testi başlat', metin: 'İşlemci 14 saniye tam yükte çalışır, tahta o sırada ağırlaşır. Ders yokken yapın. Sıcaklık 90° olursa test kendini durdurur.' }))) return
-    setSgSurer(true); try { const r = await sogut(); if (r) setSg(r) } finally { setSgSurer(false) }
+    kayitliIs(kimlik + ':sogutma', sogut)
   }
   const sy = sg && sogutmaYorum(sg)
-  const [v, setV] = useState(null), [surer, setSurer] = useState(false)
-  const bak = async () => { setSurer(true); try { const r = await getir(); if (r) setV(r) } finally { setSurer(false) } }
+  const { v, surer, zaman } = useKayit(kimlik)
+  const bak = () => kayitliIs(kimlik, getir)
   const y = v && saglikYorum(v)
   return (
-    <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
+    <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik + ' · ' + zamanYazi(zaman) : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
         {sebep && <small className="kp-soluk">{sebep}</small>}
@@ -45,8 +61,8 @@ export function SaglikBolum({ getir, sebep, ad, sogut, sogutSebep }) {
       {v && <SaglikSonuc v={v} />}
       <div className="kp-saglik kp-sogutma">
         <button type="button" className="kp-btn" disabled={sgSurer || surer || !!sogutSebep} onClick={sogutBas}>{sgSurer ? <><i className="kp-don" aria-hidden="true" />Test sürüyor, 25 sn kadar…</> : 'Soğutma testi…'}</button>
-        <small className="kp-soluk">{sogutSebep || 'Macun, fan ya da toz şüphesi için. Ders yokken yapın.'}</small>
-        {sy && <ul><li className={sy.tur}><i aria-hidden="true" /><span><b>{sy.baslik}</b>{sy.alt && <small>{sy.alt}</small>}</span></li></ul>}
+        <small className="kp-soluk">{sgSurer ? 'Bu sayfadan çıkabilirsiniz, sonuç burada durur. Paneli kapatmayın.' : sogutSebep || 'Macun, fan ya da toz şüphesi için. Ders yokken yapın.'}</small>
+        {sy && <ul><li className={sy.tur}><i aria-hidden="true" /><span><b>{sy.baslik}</b><small>{zamanYazi(sgZaman)}. {sy.alt}</small></span></li></ul>}
       </div>
     </Katman>)
 }

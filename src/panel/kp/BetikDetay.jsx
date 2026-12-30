@@ -68,7 +68,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
 
         {/* v2.56: kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı başlıklar, aynı sıra */}
-        <SaglikBolum ad={ad} sogut={() => istek(x, ad, 'sogutma')} sogutSebep={sebep(sogutmaDestekli({ betik: x.betik }))} getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
+        <SaglikBolum kimlik={'b:' + x.tahta} ad={ad} sogut={() => istek(x, ad, 'sogutma')} sogutSebep={sebep(sogutmaDestekli({ betik: x.betik }))} getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
         <Katman ikon="yukle" renk="yesil" baslik="Güncelleme" acik={!!uyg && uyg.tur === 'uyari'} alt={uyg ? uyg.baslik + (uyg.tur === 'tamam' ? ' · ' + surumler[0].surum : '') : 'Uygulama ve Pardus'} altTur={uyg && uyg.tur !== 'tamam' ? 'kp-oz-uyari' : ''}><div className="kp-satirlar">
           <Satir ikon="yukle" renk="yesil" ad="Uygulamayı güncelle" alt={sec.iniyor ? 'Paket indiriliyor…' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef))} />
           {sec.el}
