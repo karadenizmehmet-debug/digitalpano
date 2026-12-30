@@ -15,7 +15,7 @@ import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGon
 import { BASLATMA_MS, SEBEP_YAZI, agAciklama, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
 import { KATLAR, katGrupla, katYaz, katYazi } from '../tahta/kat.js'
-import { saglikDestekli, takildiUyari } from '../tahta/saglik.js'
+import { aniUyarilari, saglikDestekli, takildiUyari } from '../tahta/saglik.js'
 import { sadeYazi, yeniBetikBekler, uygulamaDurumu, eskiSayisi, surumListesi, usbPaketAdresi } from '../tahta/surumler.js'
 import { KASA, kurulumOku, kurulumYaz, hatirlaYaz, sonOkulOku, sonOkulYaz } from './kp/yardim.js'
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, useDiyalog } from './kp/ortak.jsx'
@@ -410,8 +410,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Bekleyen Pardus güncellemesi (v2.71): tahta günde bir sayar, açıkken bildirir. Kart gizlenirse 7 gün çıkmaz.
   const [pardusSayi, setPardusSayi] = useState({}), [pardusGizli, setPardusGizli] = useState(() => { try { return +localStorage.getItem('kp-pardus-gizli') || 0 } catch (e) { return 0 } })
   // "Tahta takıldı" uyarısı (v2.72). Kapatılan bildirim bu cihazda bir daha çıkmaz, yenisi çıkar.
-  const [takildi, setTakildi] = useState({}), [takildiGor, setTakildiGor] = useState(() => { try { return JSON.parse(localStorage.getItem('kp-takildi-gor')) || {} } catch (e) { return {} } })
-  const takildiKapat = (l) => setTakildiGor((x) => { const y = { ...x }; l.forEach((o) => { y[o.id] = o.u.z }); try { localStorage.setItem('kp-takildi-gor', JSON.stringify(y)) } catch (e) {} return y })
+  const [aniKap, setAniKap] = useState({}), [takildi, setTakildi] = useState({}), [takildiGor, setTakildiGor] = useState(() => { try { return JSON.parse(localStorage.getItem('kp-takildi-gor')) || {} } catch (e) { return {} } })
+  const takildiKapat = (l) => setTakildiGor((x) => { const y = { ...x }; l.forEach((o) => { y[o.gor] = o.u.z }); try { localStorage.setItem('kp-takildi-gor', JSON.stringify(y)) } catch (e) {} return y })
   const [betikDepo, setBetikDepo] = useState({})   // tahtada bekleyen kilit paketinin sürümü (v2.44)
   const agSorulan = useRef({}), [betikBaslat, setBetikBaslat] = useState({}), betikRef = useRef({})
   betikRef.current = { acik: betikAcik, baslat: betikBaslat }
@@ -426,6 +426,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
         const k = paketKimligi(okul, x.tahta), { bilgi, is } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli })
         if (is && is.pardus !== undefined) setPardusSayi((y) => ({ ...y, [x.tahta]: is.pardus }))
         if (is && is.takildi) setTakildi((y) => ({ ...y, [x.tahta]: is.takildi }))
+        if (is && is.ani) setAniKap((y) => ({ ...y, [x.tahta]: is.ani }))
         if (bilgi) { d[k] = { durum: 'bağlı', ag: bilgi }; setBetikDepo((y) => ({ ...y, [x.tahta]: bilgi.depo })) } else delete agSorulan.current[k]   // yanıt yoksa sonraki yoklamada yeniden
       }
       const g = agFarki(Object.keys(d).map((id) => ({ id })), d, ayar.aglar)
@@ -1003,12 +1004,15 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                 </div>}
                 {surumSec.el}
                 {!secim && (() => {
-                  const l = [...buOkul.map((t) => { const d = dur(t.id); return { id: t.id, ad: t.ad, u: takildiUyari(d && d.betik && d.betik.takildi, takildiGor[t.id]), ac: () => detayAc(t.id) } }),
-                    ...betikSatirlar.map((b) => { const id = paketKimligi(okul, b.x.tahta); return { id, ad: b.ad, u: takildiUyari(takildi[b.x.tahta], takildiGor[id]), ac: () => betikAc(b.x.tahta) } })].filter((o) => o.u).sort((a, b) => b.u.z - a.u.z)
+                  const hepsi = [...buOkul.map((t) => { const d = dur(t.id), b = (d && d.betik) || {}; return { id: t.id, ad: t.ad, takildi: b.takildi, ani: b.ani, ac: () => detayAc(t.id) } }),
+                    ...betikSatirlar.map((b) => ({ id: paketKimligi(okul, b.x.tahta), ad: b.ad, takildi: takildi[b.x.tahta], ani: aniKap[b.x.tahta], ac: () => betikAc(b.x.tahta) }))]
+                  const sik = aniUyarilari(hepsi.map((o) => ({ id: o.id, ani: o.ani, gorulen: takildiGor['ani:' + o.id] })))
+                  const tk = hepsi.map((o) => ({ ...o, gor: o.id, u: takildiUyari(o.takildi, takildiGor[o.id]) })).filter((o) => o.u), an = hepsi.filter((o) => sik[o.id]).map((o) => ({ ...o, gor: 'ani:' + o.id, u: sik[o.id] }))
+                  const l = [...tk, ...an].sort((a, b) => b.u.z - a.u.z)
                   return l.length ? <div className="kp-takildi" role="alert">
-                    <div className="kp-takildi-bas"><Ikon ad="acil" boy={20} /><b>{l.length === 1 ? 'Tahta takıldı' : l.length + ' tahta takıldı'}</b>
+                    <div className="kp-takildi-bas"><Ikon ad="acil" boy={20} /><b>{tk.length && an.length ? 'Dikkat isteyen tahtalar' : an.length ? 'Sık sık düzgün kapanmıyor' : l.length === 1 ? 'Tahta takıldı' : l.length + ' tahta takıldı'}</b>
                       <button type="button" className="kp-ikonbtn" aria-label="Uyarıyı kapat" title="Gördüm, kapat" onClick={() => takildiKapat(l)}><Ikon ad="kapat" boy={18} /></button></div>
-                    {l.map((o) => <button type="button" key={o.id} className="kp-takildi-satir" onClick={o.ac}><span><b>{o.ad}</b><small>{o.u.zaman} · {o.u.alt}</small></span><Ikon ad="sag" boy={18} /></button>)}
+                    {l.map((o) => <button type="button" key={o.gor} className="kp-takildi-satir" onClick={o.ac}><span><b>{o.ad}</b><small>{o.gor !== o.id ? o.u.alt + ' · son: ' + o.u.zaman : (an.length ? 'Tahta takıldı bildirimi · ' : '') + o.u.zaman + ' · ' + o.u.alt}</small></span><Ikon ad="sag" boy={18} /></button>)}
                   </div> : null })()}
                 {!secim && !toplu && eskiTahta > 0 && <div className="kp-yeni-surum" role="status" title={surumler[0].not || undefined}>
                   <span><b>{eskiTahta} tahta eski sürümde</b><small>Yeni sürüm {surumler[0].surum}</small></span>

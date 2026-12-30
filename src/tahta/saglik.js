@@ -15,7 +15,15 @@ const OLAY = {
   bellek: ['Bellek doldu', (o) => '%' + o.en], islemci: ['İşlemci sonuna kadar çalıştı', (o) => '%' + o.en], disk: ['Disk yetişemedi', () => ''],
   isi: ['Aşırı ısındı', (o) => o.en + '°'], donma: ['Tahta dondu', (o) => o.en + ' sn'], kapatildi: ['Bellek bitti, bir program kapandı', () => ''],
   bildirim: ['Öğretmen bildirdi: tahta takıldı', (o) => { const m = o.olcu || {}; return ['son 5 dakikada bellek %' + m.bellek, 'işlemci %' + m.cpu, m.disk >= 25 ? 'disk bekleme %' + m.disk : '', m.isi >= 75 ? m.isi + '°' : '', m.eba === null ? 'EBA\'ya bağlanamadı' : m.eba > 800 ? 'internet yavaş (' + m.eba + ' ms)' : ''].filter(Boolean).join(', ') }],
-  ani: ['Düzgün kapanmadı', () => 'fişten çekilmiş ya da donup kapatılmış olabilir'] }
+  ani: ['Düzgün kapanmadı', aniAlt] }
+// Düzgün kapanmayan tahta (1.0.72+): bilinen neden ve kapanmadan önceki son ölçümler
+const DONMA = { ekranKarti: 'ekran kartı takılmış', disk: 'disk yanıt vermemiş', kilitlenme: 'sistem kilitlenmiş', cekirdek: 'sistem çökmüş', donanim: 'donanım hatası var (işlemci, bellek ya da anakart)', isi: 'aşırı ısınmış', bellek: 'bellek bitmiş' }
+const aniNeden = (o) => (Array.isArray(o.neden) ? o.neden : []).map((n) => DONMA[n]).filter(Boolean)
+function aniAlt(o) {
+  const n = aniNeden(o), m = o.olcu, guc = Array.isArray(o.neden) && o.neden.includes('guc')
+  return [n.length ? 'Nedeni: ' + n.join(', ') : guc ? 'güç düğmesinden kapatılmış, büyük olasılıkla donmuştu' : 'fişten çekilmiş ya da donup kapatılmış olabilir',
+    m && 'hemen öncesinde bellek %' + m.bellek + ', işlemci %' + m.cpu + (m.disk >= 25 ? ', disk bekleme %' + m.disk : '') + (m.isi ? ', ' + m.isi + '°' : '')].filter(Boolean).join(' · ')
+}
 const anYazi = (sn) => { const z = new Date(sn * 1000), tz = 'Europe/Istanbul'; return z.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: tz }) + ' ' + saatYazi(sn) }
 const saatYazi = (sn) => new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
 const gunNo = (sn) => new Date(sn * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })
@@ -31,7 +39,7 @@ export function olayYazi(o) {
   if (!t) return null
   const sure = o.son - o.bas
   return { zaman: anYazi(o.bas),
-    ad: t[0], alt: [t[1](o), o.tur !== 'donma' && sure >= 30 ? sureYazi(sure) + ' sürdü' : '', o.tur !== 'ani' && progYazi(o.prog)].filter(Boolean).join(' · ') }
+    ad: t[0], alt: [t[1](o), o.tur !== 'donma' && sure >= 30 ? sureYazi(sure) + ' sürdü' : '', progYazi(o.prog)].filter(Boolean).join(' · ') }
 }
 
 const gunYazi = (g) => new Date(g + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' })
@@ -117,7 +125,7 @@ export function saglikYorum(v) {
   if (dol) ekle(dol >= 3 ? 'kotu' : 'uyari', 'Son 7 günde ' + dol + ' kez bellek doldu')
   if (kay) ekle('uyari', 'Son 7 günde ' + kay + ' kez zorlandı', 'İşlemci ya da disk yetişemedi.')
   if (sic) ekle('uyari', 'Son 7 günde ' + sic + ' kez aşırı ısındı')
-  if (ani) ekle('uyari', 'Son 7 günde ' + ani + ' kez düzgün kapanmadı')
+  if (ani) { const n = [...new Set(ol.filter((o) => o.tur === 'ani').flatMap(aniNeden))]; ekle(n.length || ani >= ANI_SINIR ? 'kotu' : 'uyari', 'Son 7 günde ' + ani + ' kez düzgün kapanmadı', n.length ? 'Kayıtta görülen: ' + n.join(', ') + '.' : 'Ayrıntısı "Son 7 günün takılmaları" içinde.') }
   if (v.izleniyor && !ol.length) ekle('iyi', 'Kayıtlı takılma yok')
   const sira = { kotu: 0, uyari: 1, iyi: 2 }
   const satirlar = s.map((x) => ({ ...x, alt: x.alt.trim() })).sort((x, y) => sira[x.tur] - sira[y.tur]), n = satirlar.filter((x) => x.tur !== 'iyi').length, tur = satirlar.length ? satirlar[0].tur : 'uyari'
@@ -149,12 +157,31 @@ export function isiKarsilastir(l) {
 }
 
 // Okul özeti (v2.71): son 7 günde en çok sorun yaşayan tahtalar. l: [{ id, ad, v }] → [{ id, ad, puan, neden }] en çok 5
-const PUAN = { donma: 5, kapatildi: 4, bildirim: 4, bellek: 3, isi: 3, islemci: 2, disk: 2, ani: 1 }
+// Üç ve daha çok tahta 2 dakika içinde birlikte kapandıysa elektrik kesintisi (ya da şalter) sayılır. l: [[zaman]] → zaman ortak mı
+const ANI_SINIR = 3
+export const kesintiMi = (l) => { const h = l.map((x) => (Array.isArray(x) ? x : []).filter(Number.isInteger)); return (z) => h.filter((x) => x.some((y) => Math.abs(y - z) <= 120)).length >= 3 }
+// Haftada 3 kez düzgün kapanmayan tahtalar (v2.73). l: [{ id, ani, gorulen }] → { id: { z, zaman, alt } }
+export function aniUyarilari(l, simdi = Date.now()) {
+  const ortak = kesintiMi(l.map((x) => x.ani)), r = {}
+  for (const { id, ani, gorulen = 0 } of l) {
+    const k = (Array.isArray(ani) ? ani : []).filter((z) => Number.isInteger(z) && simdi / 1000 - z < 7 * 86400 && !ortak(z)), z = Math.max(0, ...k)
+    if (k.length >= ANI_SINIR && z > gorulen) r[id] = { z, zaman: anYazi(z), alt: '7 günde ' + k.length + ' kez düzgün kapanmadı' }
+  }
+  return r
+}
+// Ölçülen tahtalarda ortak kapanmalar: [{ zaman, sayi }], en yeni önce
+export function kesintiler(l) {
+  const h = l.map((v) => (Array.isArray(v && v.olaylar) ? v.olaylar : []).filter((o) => o && o.tur === 'ani').map((o) => o.bas)), ortak = kesintiMi(h), r = []
+  for (const z of h.flat().filter(ortak).sort((a, b) => b - a)) if (!r.length || r[r.length - 1].z - z > 240) r.push({ z, zaman: anYazi(z), sayi: h.filter((x) => x.some((y) => Math.abs(y - z) <= 120)).length })
+  return r
+}
+const PUAN = { donma: 5, kapatildi: 4, bildirim: 4, bellek: 3, isi: 3, ani: 3, islemci: 2, disk: 2 }
 const NEDEN = { donma: 'dondu', kapatildi: 'bellek bitip program kapandı', bildirim: 'öğretmen bildirdi', bellek: 'bellek doldu', isi: 'aşırı ısındı', islemci: 'işlemci zorlandı', disk: 'disk yetişemedi', ani: 'düzgün kapanmadı' }
 export function okulOzeti(l) {
+  const ortak = kesintiMi(l.map(({ v }) => (Array.isArray(v && v.olaylar) ? v.olaylar : []).filter((o) => o && o.tur === 'ani').map((o) => o.bas)))
   return l.map(({ id, ad, v }) => {
     const n = {}
-    for (const o of Array.isArray(v && v.olaylar) ? v.olaylar : []) if (o && PUAN[o.tur]) n[o.tur] = (n[o.tur] || 0) + 1
+    for (const o of Array.isArray(v && v.olaylar) ? v.olaylar : []) if (o && PUAN[o.tur] && !(o.tur === 'ani' && ortak(o.bas))) n[o.tur] = (n[o.tur] || 0) + 1
     const t = Object.keys(n).map((k) => [k, Math.min(n[k], 10) * PUAN[k]]).sort((a, b) => b[1] - a[1])
     return { id, ad, puan: t.reduce((a, x) => a + x[1], 0), neden: t.slice(0, 2).map(([k]) => n[k] + ' kez ' + NEDEN[k]).join(', ') }
   }).filter((x) => x.puan > 0).sort((a, b) => b.puan - a.puan).slice(0, 5)

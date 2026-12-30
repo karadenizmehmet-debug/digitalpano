@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.72",
+      "betik": "2.27.0",
+      "boyut": 1479249,
+      "sha256": "cd83c386a91e15d11b3bda4cbecca90707dbbe48fc558d745c805e28b434439b",
+      "tarih": "30 Aralık 2026",
+      "not": "Donup kapatılan tahtada son durum ve neden kaydı; sık düzgün kapanmayan tahta uyarısı"
+    },
+    {
       "surum": "1.0.71",
       "betik": "2.26.0",
       "boyut": 1477881,
@@ -15,14 +23,6 @@
       "sha256": "3342a30612cd9a3059d22a262978ff00b7ee8d4c9cfff8240d795a15b44031d0",
       "tarih": "30 Aralık 2026",
       "not": "Tahta takıldı düğmesi; bekleyen Pardus güncellemesi; gece açık kalma, fan ve bellek modülü"
-    },
-    {
-      "surum": "1.0.69",
-      "betik": "2.24.0",
-      "boyut": 1474784,
-      "sha256": "12c9239165d7353508c3f6f4d10d74e33e7f13208bd4c0b5fd5b792a427711a7",
-      "tarih": "30 Aralık 2026",
-      "not": "Soğutma testi; disk sayacı günlük izlenir; tahtaların sıcaklığı karşılaştırılır"
     }
   ]
 }

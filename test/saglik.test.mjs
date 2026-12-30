@@ -1,7 +1,7 @@
 // Tahta sağlığı yorumu (v2.64). Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { takildiUyari, acilisYazi, isiKarsilastir, okulOzeti, pardusYazi, sogutmaYorum, sogutmaDestekli, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
+import { aniUyarilari, kesintiler, takildiUyari, acilisYazi, isiKarsilastir, okulOzeti, pardusYazi, sogutmaYorum, sogutmaDestekli, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
 import { istekYap } from '../src/tahta/betikOkul.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 import { anahtarUret } from '../src/tahta/imza.js'
@@ -85,4 +85,16 @@ test('Tahta takıldı uyarısı: görülmüş, eski ya da bozuk bildirim çıkma
   assert.equal(takildiUyari(t, 0, s).alt, 'son 5 dakikada bellek %95, işlemci %40')
   assert.equal(takildiUyari(t, z, s), null); assert.ok(takildiUyari({ ...t, z: z + 30 }, z, s)); assert.equal(takildiUyari(t, 0, s + 4 * 86400000), null)
   for (const b of [null, undefined, {}, { ...t, cpu: '40' }]) assert.equal(takildiUyari(b, 0, s), null)
+})
+test('düzgün kapanmama: neden, son ölçüm, haftada 3 uyarısı ve elektrik kesintisi (v2.73)', () => {
+  const z = 1798704000, o = { tur: 'ani', bas: z, son: z, olcu: { cpu: 40, bellek: 97, disk: 3, isi: 71 }, prog: [{ ad: 'Chrome', mb: 3072, cpu: 5 }] }, s = (z + 600) * 1000
+  assert.equal(olayYazi({ ...o, neden: ['ekranKarti', 'guc'] }).alt, 'Nedeni: ekran kartı takılmış · hemen öncesinde bellek %97, işlemci %40, 71° · Chrome 3 GB')
+  assert.match(olayYazi({ ...o, neden: ['guc'] }).alt, /^güç düğmesinden kapatılmış/); assert.equal(olayYazi({ tur: 'ani', bas: z, son: z }).alt, 'fişten çekilmiş ya da donup kapatılmış olabilir')
+  assert.equal(saglikYorum({ ...iyi, olaylar: [{ ...o, neden: ['disk'] }] }).tur, 'kotu'); assert.equal(saglikYorum({ ...iyi, olaylar: [o] }).tur, 'uyari')
+  const u = [z - 90000, z - 50000, z]
+  assert.equal(aniUyarilari([{ id: 'a', ani: u }], s).a.alt, '7 günde 3 kez düzgün kapanmadı'); assert.deepEqual(aniUyarilari([{ id: 'a', ani: u, gorulen: z }, { id: 'b', ani: u.slice(1) }, { id: 'c' }], s), {})
+  assert.deepEqual(aniUyarilari(['a', 'b', 'c'].map((id, i) => ({ id, ani: u.map((x) => x + i * 20) })), s), {})
+  const v = (...l) => ({ olaylar: l.map((bas) => ({ tur: 'ani', bas })) }), k = kesintiler([v(z), v(z + 30, z - 5000), v(z - 40), null])
+  assert.equal(k.length, 1); assert.equal(k[0].sayi, 3)
+  assert.deepEqual(okulOzeti([{ id: 1, ad: 'A', v: v(z) }, { id: 2, ad: 'B', v: v(z + 30, z - 5000) }, { id: 3, ad: 'C', v: v(z - 40) }]).map((x) => x.neden), ['1 kez düzgün kapanmadı'])
 })

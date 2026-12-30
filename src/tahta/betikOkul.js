@@ -170,7 +170,7 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
   const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
   const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0, depo: surumMu(b.depo) ? b.depo : null } : null
   const i = b && b.is && typeof b.is === 'object' ? b.is : null, sayi = (v) => (Number.isInteger(v) ? v : null)
-  return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, ...(typeof i.karanlik === 'boolean' ? { karanlik: i.karanlik } : {}), ...(Number.isInteger(i.pardus) && i.pardus >= 0 ? { pardus: i.pardus } : {}), ...(i.takildi && typeof i.takildi === 'object' ? { takildi: i.takildi } : {}), yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
+  return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, ...(typeof i.karanlik === 'boolean' ? { karanlik: i.karanlik } : {}), ...(Number.isInteger(i.pardus) && i.pardus >= 0 ? { pardus: i.pardus } : {}), ...(i.takildi && typeof i.takildi === 'object' ? { takildi: i.takildi } : {}), ...(Array.isArray(i.ani) ? { ani: i.ani.filter(Number.isInteger).slice(-10) } : {}), yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
 // israrMs (v2.70.2): tahta o sırada başka bir isteği yürütüyorsa zil alınmaz; bu süre boyunca yeniden denenir. Aynı istek iki kez ulaşsa da
