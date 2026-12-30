@@ -13,11 +13,11 @@ import { ThemeEditor } from './panel/ThemeEditor.jsx'
 import { LayoutEditor } from './panel/LayoutEditor.jsx'
 import { UsersEditor } from './panel/Users.jsx'
 import { SchoolsEditor } from './panel/Schools.jsx'
-import { userSchools } from './lib/okul.js'
+import { ayarKopyala, userSchools } from './lib/okul.js'
 import { izinliBirlestir, seviye, yazilirAlanlar } from './lib/yetki.js'
 import Stage from './Stage.jsx'
 import { sonOkulOku, sonOkulYaz } from './panel/kp/yardim.js'
-import { CFG_ID, fetchServerConfig, isAdmin, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
+import { CFG_ID, fetchServerConfig, isAdmin, kopyaAyar, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
 import { minHOf, registry, wantH } from './lib/registry.js'
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
@@ -35,7 +35,7 @@ export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.60'
+const SURUM = 'v2.61'
 
 // Yalnız görme yetkisi olan menü: içindeki bütün girişler ve düğmeler kapalı çizilir.
 const Sar = ({ salt, children }) => (salt ? <fieldset className="p-salt" disabled><p className="p-salt-not"><Ikon ad="goz" boy={18} />Bu menüyü yalnız görebilirsiniz.</p>{children}</fieldset> : children)
@@ -170,6 +170,20 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   const upload = (e) => {
     const f = e.target.files[0]; if (!f) return
     f.text().then((t) => { try { setDraft(JSON.parse(t)); setMsg('Yedek yüklendi. Yayınlamayı unutmayın.') } catch { setMsg('Dosya okunamadı.') } })
+  }
+
+  // Başka okulun modülleri, tasarımı ve görselleri bu okulun taslağına (v2.61); yalnız yönetici
+  const [kopyaMesgul, setKopyaMesgul] = useState(false)
+  const digerOkullar = admin ? schools.filter((s) => s.id !== CFG_ID) : []
+  const okuldanKopyala = async () => {
+    const id = await dlg.sec({ baslik: 'Başka okulun ayarlarını kopyala', tamam: 'Kopyala', etiket: 'Hangi okuldan?',
+      metin: 'Modüller, içerikleri, tasarım, duyurular ve özel günler seçtiğiniz okuldan gelir; buradakilerin yerine geçer. Okul adı, logo, adres, acil duyuru ve tahtalar değişmez. Yayınla\'ya basana kadar pano aynı kalır.',
+      secenekler: digerOkullar.map((s) => ({ deger: s.id, ad: s.ad })) })
+    if (!id) return
+    setKopyaMesgul(true); setMsg('Ayarlar ve görseller kopyalanıyor…')
+    try { const k = await kopyaAyar(id); setDraft0((d) => ayarKopyala(d, k)); setMsg('Taslağa kopyalandı ✓ Kontrol edin, sonra Yayınla\'ya basın.') }
+    catch (e) { setMsg('Kopyalama olmadı: ' + (e.code || e.message)) }
+    setKopyaMesgul(false)
   }
 
   const dirty = !!draft && JSON.stringify(draft) !== saved
@@ -401,6 +415,9 @@ function PanelIc({ cfg, loaded, fresh, err }) {
               <option value="">Seçin…</option>
               {Object.values(registry).map((R) => <option key={R.type} value={R.type}>{R.label}</option>)}
             </select>
+          </div>}
+          {!openId && !!digerOkullar.length && <div className="p-card p-pad p-yeni-mod"><span className="p-h">Başka okulun ayarlarını kopyala</span>
+            <button type="button" disabled={kopyaMesgul} onClick={okuldanKopyala}>{kopyaMesgul ? 'Kopyalanıyor…' : 'Okul seç…'}</button>
           </div>}
         </div>
       )}

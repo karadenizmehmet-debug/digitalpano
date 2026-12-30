@@ -44,5 +44,14 @@ export const imageRefs = (o, out) => {
 }
 export const replaceRefs = (o, map) => JSON.parse(JSON.stringify(o), (k, v) => (isRef(k, v) && Object.prototype.hasOwnProperty.call(map, v) ? map[v] : v))
 
+// Başka okulun ayarları bu okulun üstüne (v2.61). Okula özel alanlar hedefte ne ise o kalır, hedefte yoksa kaynaktan da gelmez.
+// rev hedefin kalır: Yayınla'daki "başka cihazdan yayın" denetimi bozulmasın.
+export const OKULA_OZEL = ['name', 'logo', 'logoId', 'slogan', 'url', 'al', 'rev']
+export const ayarKopyala = (hedef, kaynak) => {
+  const y = JSON.parse(JSON.stringify(kaynak))
+  OKULA_OZEL.forEach((k) => { if (hedef && hedef[k] !== undefined) y[k] = hedef[k]; else delete y[k] })
+  return y
+}
+
 // Onaylı kullanıcının yetkili olduğu okullar (alan yoksa yalnızca ana okul)
 export const userSchools = (me) => (me && Array.isArray(me.okullar) ? me.okullar : ['pano'])

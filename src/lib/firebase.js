@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { adresSahibi, bosKimlik, cfgIdOf, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
+import { OKULA_OZEL, adresSahibi, bosKimlik, cfgIdOf, imageRefs, okulBul, okulFromPath, replaceRefs } from './okul.js'
 import { sadelestir, yazilirAlanlar } from './yetki.js'
 import { yankiKutusu } from './yanki.js'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, updateDoc, getDoc, getDocFromCache, getDocFromServer, deleteDoc, runTransaction, query, where, limit, getDocs, getDocsFromServer, deleteField } from 'firebase/firestore'
@@ -96,6 +96,26 @@ export async function setSchoolPath(id, yol) {
   if (s) throw new Error('Bu adresi ' + s.ad + ' kullanıyor.')
   await updateDoc(doc(db, 'okullar', id), { yol })
 }
+// Ayardaki görsellerin kopyasını yeni kimlikle kaydeder ve ayarı onlara bağlar (biri silinince öbür okul etkilenmesin).
+async function gorselleriKopyala(cfg) {
+  const map = {}
+  let n = 0
+  for (const old of imageRefs(cfg)) {
+    const v = await loadImage(old)
+    if (!v) continue
+    const nid = 'c' + Date.now().toString(36) + (n++).toString(36)
+    await saveImage(nid, v)
+    map[old] = nid
+  }
+  return replaceRefs(cfg, map)
+}
+// Kopyalanacak okulun ayarı, görselleri kopyalanmış olarak (v2.61). Ayar belgesine yazmaz; panel sonucu taslağa alır.
+export async function kopyaAyar(id) {
+  const c = await okulAyariOku(id)
+  if (!c) throw new Error('Bu okulun kayıtlı ayarı bulunamadı.')
+  OKULA_OZEL.forEach((k) => { delete c[k] })   // kullanılmayacak logo boşuna kopyalanmasın
+  return gorselleriKopyala(c)
+}
 // Yeni okul: kaynak okulun ayarları kopyalanır (görseller de kopyalanır; biri silinince öbürü etkilenmesin), ad değişir, logo gelmez.
 export async function createSchool(yol, ad, srcId) {
   const l = await okullariOku(), id = bosKimlik(l.map((x) => x.id), yol)
@@ -109,16 +129,7 @@ export async function createSchool(yol, ad, srcId) {
   }
   let cfg = src ? JSON.parse(JSON.stringify(src)) : { mods: [], sd: [], al: { on: false } }
   delete cfg.logoId; delete cfg.logo  // logo okula özeldir; yeni okul logosuz başlar
-  const map = {}
-  let n = 0
-  for (const old of imageRefs(cfg)) {
-    const v = await loadImage(old)
-    if (!v) continue
-    const nid = 'c' + Date.now().toString(36) + (n++).toString(36)
-    await saveImage(nid, v)
-    map[old] = nid
-  }
-  cfg = replaceRefs(cfg, map)
+  cfg = await gorselleriKopyala(cfg)
   cfg.name = ad
   cfg.rev = Date.now()
   if (cfg.al) cfg.al = { ...cfg.al, on: false }  // acil duyuru yeni okula taşınmasın

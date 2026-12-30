@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools, okulBul, adresSahibi, bosKimlik } from '../src/lib/okul.js'
+import { slugify, validSlug, cfgIdOf, okulFromPath, imageRefs, replaceRefs, userSchools, okulBul, adresSahibi, bosKimlik, ayarKopyala } from '../src/lib/okul.js'
 
 test('slugify Türkçe', () => {
   assert.equal(slugify('Karahüyük Ali Akkanat Ortaokulu'), 'karahuyuk-ali-akkanat-ortaokulu')
@@ -56,4 +56,13 @@ test('boşalan adrese yeni okul eklenince eski okulun belgesi ezilmez', () => {
   assert.equal(bosKimlik(['pano', 'pano-a'], 'a'), 'pano-a-2')
   assert.equal(bosKimlik(['pano-a', 'pano-a-2'], 'a'), 'pano-a-3')
   assert.ok(bosKimlik(['pano-' + 'x'.repeat(40)], 'x'.repeat(40)).length <= 45)
+})
+test('başka okulun ayarı kopyalanınca okula özel alanlar hedefte kalır', () => {
+  const hedef = { name: 'N', rev: 5, al: { on: false }, mods: [], sd: [] }
+  const kaynak = { name: 'K', rev: 9, logoId: 'L', slogan: 's', al: { on: true }, design: 14, offered: ['word'], mods: [{ id: 'a', data: { x: 1 } }], sd: [{ t: 1 }] }
+  const y = ayarKopyala(hedef, kaynak)
+  assert.deepEqual(y, { name: 'N', rev: 5, al: { on: false }, design: 14, offered: ['word'], mods: [{ id: 'a', data: { x: 1 } }], sd: [{ t: 1 }] })
+  y.mods[0].data.x = 2
+  assert.equal(kaynak.mods[0].data.x, 1)
+  assert.equal(hedef.mods.length, 0)
 })
