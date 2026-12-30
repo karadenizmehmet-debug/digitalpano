@@ -21,7 +21,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -55,7 +55,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
         {!eski && acik === false && !kuruluyor && <div className="kp-detay-eylem">
           {(basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
             : !baslatSebep ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button>
-            : <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>)}
+            : <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.{baslatSebep === 'gonderen-yok' && agNotu ? ' ' + agNotu + '.' : ''}</small>)}
           <button type="button" className="kp-btn kp-btn-buyuk" disabled={deneniyor} onClick={dene}>{deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
         </div>}
 

@@ -68,3 +68,14 @@ export const SEBEP_YAZI = {
   desteksiz: 'Ağ kartı uzaktan başlatmayı desteklemiyor',
   'gonderen-yok': 'Aynı ağda açık tahta yok: önce birini elle açın',
 }
+
+// 'gonderen-yok' için ayrıntı (v2.67): açık tahta hiç mi yok, yoksa başka ağda mı?
+export function agAciklama(t, liste, durumlar, aglar = {}) {
+  const k = aglar[t.id]
+  if (!k || !k.ag) return null
+  const acik = liste.filter((x) => x.id !== t.id && x.okul === t.okul && durumlar[x.id] && durumlar[x.id].durum === 'bağlı')
+    .map((x) => ({ ad: x.ad, ag: durumlar[x.id].ag ? agAdresi(durumlar[x.id].ag.ip) : null }))
+  if (acik.some((x) => x.ag === k.ag)) return null
+  if (!acik.length) return 'Okulda şu an açık başka tahta görünmüyor. Bu tahtanın ağı: ' + k.ag
+  return 'Bu tahtanın ağı: ' + k.ag + '. Açık tahtalar başka ağda: ' + acik.slice(0, 4).map((x) => x.ad + ' (' + (x.ag || 'ağı bilinmiyor') + ')').join(', ') + (acik.length > 4 ? ' ve ' + (acik.length - 4) + ' tahta' : '')
+}

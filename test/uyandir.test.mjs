@@ -1,7 +1,7 @@
 // Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { agAdresi, agFarki, baslatilabilir, baslatmaPlani } from '../src/tahta/uyandir.js'
+import { agAciklama, agAdresi, agFarki, baslatilabilir, baslatmaPlani } from '../src/tahta/uyandir.js'
 import { betikEkle } from '../src/tahta/uyandir.js'
 import { gucDestekli, gucGonder, gucIstegi, wolDestekli, wolGonder, wolIstegi } from '../src/tahta/betikOkul.js'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
@@ -81,4 +81,11 @@ test('betikli tahtayı kapatma: imzalı istek ve sonuç', async () => {
   assert.equal(await gonder('{"guc":"baska"}'), 'yanit-yok')
   assert.equal(await gonder('bozuk'), 'yanit-yok')
   assert.equal(await gonder('{"guc":"tamam"}', false), 'ulasilamadi')
+})
+
+test('agAciklama (v2.67): açık tahta yok mu, başka ağda mı', () => {
+  const l = L.map((x) => ({ ...x, ad: x.id.toUpperCase() })), k = { a: { mac: M(1), ag: '10.0.1.0/24', wol: 'acik' } }, d = (ip) => ({ durum: 'bağlı', ag: { ip } })
+  assert.equal(agAciklama(l[0], l, { x: d('10.0.1.9/24') }, k), 'Okulda şu an açık başka tahta görünmüyor. Bu tahtanın ağı: 10.0.1.0/24')
+  assert.equal(agAciklama(l[0], l, { b: d('10.0.2.9/24'), c: d(null) }, k), 'Bu tahtanın ağı: 10.0.1.0/24. Açık tahtalar başka ağda: B (10.0.2.0/24), C (ağı bilinmiyor)')
+  assert.equal(agAciklama(l[0], l, { b: d('10.0.1.9/24') }, k), null); assert.equal(agAciklama(l[1], l, {}, k), null)
 })

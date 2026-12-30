@@ -22,7 +22,7 @@ import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
+export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, agNotu, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
   const dlg = useDiyalog()
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
@@ -153,7 +153,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
               {d.baslatildi ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
                 : !baslatSebep && db.tur === 'yok' ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button> : null}
               <button type="button" className={'kp-btn kp-btn-buyuk' + (baslatSebep ? ' kp-btn-birincil' : '')} disabled={!!d.deneniyor} onClick={dene}>{d.deneniyor ? <><i className="kp-don" aria-hidden="true" />Deneniyor…</> : <><Ikon ad="yenile" boy={18} />Şimdi dene</>}</button>
-              {baslatSebep && db.tur === 'yok' && <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>}</>
+              {baslatSebep && db.tur === 'yok' && <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.{baslatSebep === 'gonderen-yok' && agNotu ? ' ' + agNotu + '.' : ''}</small>}</>
             : acik
             ? <><button type="button" className="kp-btn kp-btn-kilitle kp-btn-buyuk" onClick={() => kom('kilitle')}><Ikon ad="kilit" boy={18} />Şimdi kilitle</button>
               <AcDugmesi etiket="Yeni süre" buyuk ac={ac} /></>
