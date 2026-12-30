@@ -47,4 +47,8 @@ export async function usbSor(dlg, schools, okul) {
 // Panelde son seçilen okul (v2.44): Pano ve Kilit-Pano ortak kullanır, bu cihazda kalır.
 const SON_OKUL = 'dpano-panel-okul'
 export const sonOkulOku = () => { try { return localStorage.getItem(SON_OKUL) || '' } catch (e) { return '' } }
+// Süren kilit kurulumları (v2.59): { kilit kimliği: { bas, bitti } }, sayfa yenilenince kaybolmasın
+const KURULUM = 'dpano-panel-kurulum'
+export const kurulumOku = () => { try { return JSON.parse(localStorage.getItem(KURULUM)) || {} } catch (e) { return {} } }
+export const kurulumYaz = (k) => { try { localStorage.setItem(KURULUM, JSON.stringify(k)) } catch (e) {} }
 export const sonOkulYaz = (o) => { try { localStorage.setItem(SON_OKUL, o) } catch (e) {} }

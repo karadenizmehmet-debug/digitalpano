@@ -19,12 +19,13 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const eski = !zilDestekli(x.betik), hedef = { ...x, ad }
-  const tur = eski ? 'yok' : betikTur(acik), durum = eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
+  const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
+  const tur = kuruluyor ? 'baglaniyor' : eski ? 'yok' : betikTur(acik), durum = kuruluyor ? 'Kuruluyor…' : eski ? 'Bilinmiyor' : acik === true ? 'Açık' : acik === false ? 'Kapalı' : 'Soruluyor…'
   const gucAlt = !gucDestekli(x.betik) ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : 'Onay sorar, tahtada 1 dakika geri sayar', gucKapali = !gucDestekli(x.betik) || acik !== true || surer
-  const kurSebep = !kilitKurDestekli(x.betik) ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : depo === undefined ? 'Tahtaya soruluyor…' : !depo ? 'Tahtada kilit paketi yok: bir kez USB ile kurun' : null
+  const kurSebep = kurulum && kurulum.tur === 'suruyor' ? 'Kilit kuruluyor…' : !kilitKurDestekli(x.betik) ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : depo === undefined ? 'Tahtaya soruluyor…' : !depo ? 'Tahtada kilit paketi yok: bir kez USB ile kurun' : null
   // Karart, uyandır, durum, düzeni al (v2.55): tahtaya hemen sorulur, tahta açık olmalı
   const sebep = (destekli) => (!destekli ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : null)
   const mesajSebep = sebep(mesajDestekli(x.betik)), istekSebep = sebep(istekDestekli(x.betik))
@@ -43,12 +44,13 @@ export function BetikDetay({ x, ad, acik, imSayi, surer, gonder, otoGiris, dosya
         <div className={'kp-buyuk-durum ' + tur}>
           <span className={'kp-tahta-ik ' + tur}><Ikon ad="ayar" boy={24} /></span>
           <div><em>DURUM</em><b>{durum}</b>
-            <small>{eski ? 'Bu bilgi için önce uygulamayı güncelleyin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
+            <small>{kuruluyor ? 'Kilit kurulurken tahta yanıt vermez.' : eski ? 'Bu bilgi için önce uygulamayı güncelleyin.' : acik === true ? 'Gönderdiğiniz ayar hemen uygulanır.' : acik === false ? 'Gönderdiğiniz ayarı tahta açılınca uygular.' : ''}</small></div>
         </div>
         {uyg && uyg.tur !== 'tamam' && <IsDurumu v={uyg} />}
-        <IsDurumu v={is} zaman={is && (is.tur === 'tamam' || is.tur === 'uyari' || is.tur === 'hata') ? x.zaman : null} />
+        <IsDurumu v={kurulum} />
+        {!kurulum && <IsDurumu v={is} zaman={is && (is.tur === 'tamam' || is.tur === 'uyari' || is.tur === 'hata') ? x.zaman : null} />}
         {x.yenidenBaslat && is && is.tur !== 'suruyor' && <p className="kp-ipucu" style={{ margin: '0 0 12px' }}>Tahta yeniden başlatma bekliyor.</p>}
-        {!eski && acik === false && <div className="kp-detay-eylem">
+        {!eski && acik === false && !kuruluyor && <div className="kp-detay-eylem">
           {(basliyor ? <span className="kp-bekliyor" role="status"><i className="kp-don" aria-hidden="true" />Başlatılıyor, bir iki dakika sürebilir…</span>
             : !baslatSebep ? <button type="button" className="kp-btn kp-btn-birincil kp-btn-buyuk" onClick={baslat}><Ikon ad="guc" boy={18} />Uzaktan başlat</button>
             : <small className="kp-soluk">Uzaktan başlatılamaz. {SEBEP_YAZI[baslatSebep]}.</small>)}
