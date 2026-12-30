@@ -1,18 +1,26 @@
 // Kilit-Pano: tahta sağlığı (v2.64). Tek tahta (ayrıntıda) ve okulun açık tahtaları. Yalnız istenince sorulur, Firestore kullanılmaz.
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
-import { boyYazi, olayYazi, saglikYorum } from '../../tahta/saglik.js'
+import { acilisYazi, boyYazi, olayYazi, saglikYorum } from '../../tahta/saglik.js'
 import { Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+
+// Uzun liste: ilk 8 satır, gerisi istenince
+function Kayitlar({ baslik, l, bos }) {
+  const [hepsi, setHepsi] = useState(false)
+  return <><h4>{baslik}</h4>
+    {l.length ? <ol>{(hepsi ? l : l.slice(0, 8)).map((o, i) => <li key={i}><small>{o.zaman}</small><b>{o.ad}</b>{o.alt && <span>{o.alt}</span>}</li>)}</ol> : <p className="kp-soluk" style={{ margin: 0 }}>{bos}</p>}
+    {l.length > 8 && !hepsi && <button type="button" className="kp-btn" onClick={() => setHepsi(true)}>Hepsini göster ({l.length})</button>}</>
+}
 
 export function SaglikSonuc({ v }) {
   const y = saglikYorum(v), olay = (v.olaylar || []).map(olayYazi).filter(Boolean)
   return (
     <div className="kp-saglik">
       <ul>{y.satirlar.map((s) => <li key={s.ad} className={s.tur}><i aria-hidden="true" /><span><b>{s.ad}</b>{s.alt && <small>{s.alt}</small>}</span></li>)}</ul>
-      {!!olay.length && <><h4>Son 7 günün takılmaları</h4>
-        <ol>{olay.slice(0, 15).map((o, i) => <li key={i}><small>{o.zaman}</small><b>{o.ad}</b>{o.alt && <span>{o.alt}</span>}</li>)}</ol></>}
-      {!!(v.prog || []).length && <><h4>Şu an en çok yoranlar</h4>
+      <Kayitlar baslik="Son 7 günün takılmaları" l={olay} bos={v.izleniyor ? 'Kayıt yok.' : 'Günlük henüz başlamadı.'} />
+      {Array.isArray(v.acilislar) && <Kayitlar baslik="Açılış ve kapanışlar" l={v.acilislar.map(acilisYazi).filter(Boolean)} bos="Kayıt yok." />}
+      {!!(v.prog || []).length && <><h4>Bellekte en çok yer tutanlar</h4>
         <table className="kp-tablo sabit"><tbody>{v.prog.slice(0, 6).map((p) => <tr key={p.ad}><th scope="row">{p.ad}</th><td>{boyYazi(p.mb || 0)}</td><td>%{p.cpu || 0} işlemci</td></tr>)}</tbody></table></>}
     </div>)
 }
@@ -23,7 +31,7 @@ export function SaglikBolum({ getir, sebep }) {
   const bak = async () => { setSurer(true); try { const r = await getir(); if (r) setV(r) } finally { setSurer(false) } }
   const y = v && saglikYorum(v)
   return (
-    <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik : 'Takılıyor mu, neden: bellek, disk, sıcaklık, internet'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
+    <Katman ikon="acil" renk="yesil" baslik="Sağlık" alt={y ? y.baslik : 'Şimdiki durum, takılma ve kapanma kayıtları'} altTur={y && y.tur !== 'iyi' ? 'kp-oz-uyari' : ''}>
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 10 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>
         {sebep && <small className="kp-soluk">{sebep}</small>}

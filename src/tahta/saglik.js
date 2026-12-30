@@ -15,11 +15,21 @@ const OLAY = {
   bellek: ['Bellek doldu', (o) => '%' + o.en], islemci: ['İşlemci sonuna kadar çalıştı', (o) => '%' + o.en], disk: ['Disk yetişemedi', () => ''],
   isi: ['Aşırı ısındı', (o) => o.en + '°'], donma: ['Tahta dondu', (o) => o.en + ' sn'], kapatildi: ['Bellek bitti, bir program kapandı', () => ''],
   ani: ['Düzgün kapanmadı', () => 'fişten çekilmiş ya da donup kapatılmış olabilir'] }
+const anYazi = (sn) => { const z = new Date(sn * 1000), tz = 'Europe/Istanbul'; return z.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: tz }) + ' ' + saatYazi(sn) }
+const saatYazi = (sn) => new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
+const gunNo = (sn) => new Date(sn * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })
+// Açılış ve kapanış (1.0.67+). Düzgün kapanmayanda saat son kayıttandır, 5 dakika kadar erken olabilir.
+export function acilisYazi(a) {
+  if (!a || !sayi(a.ac)) return null
+  if (a.kap === null) return { tur: 'iyi', zaman: anYazi(a.ac), ad: 'Açıldı, hâlâ açık' }
+  const kap = gunNo(a.ac) === gunNo(a.kap) ? saatYazi(a.kap) : anYazi(a.kap)
+  return { tur: a.duzgun ? 'iyi' : 'uyari', zaman: anYazi(a.ac), ad: a.duzgun ? 'Kapandı: ' + kap : 'Düzgün kapanmadı: ' + kap + ' civarı', alt: sureYazi(Math.max(0, a.kap - a.ac)) + ' açık kaldı' }
+}
 export function olayYazi(o) {
   const t = OLAY[o.tur]
   if (!t) return null
-  const sure = o.son - o.bas, z = new Date(o.bas * 1000)
-  return { zaman: z.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' }) + ' ' + z.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }),
+  const sure = o.son - o.bas
+  return { zaman: anYazi(o.bas),
     ad: t[0], alt: [t[1](o), o.tur !== 'donma' && sure >= 30 ? sureYazi(sure) + ' sürdü' : '', o.tur !== 'ani' && progYazi(o.prog)].filter(Boolean).join(' · ') }
 }
 

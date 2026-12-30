@@ -1,7 +1,7 @@
 // Tahta sağlığı yorumu (v2.64). Mehmet Karadeniz, 2026-2027
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
+import { acilisYazi, olayYazi, saglikDestekli, saglikYorum, sureYazi } from '../src/tahta/saglik.js'
 import { istekYap } from '../src/tahta/betikOkul.js'
 import { KOMUTLAR } from '../src/tahta/protokol.js'
 import { anahtarUret } from '../src/tahta/imza.js'
@@ -28,6 +28,12 @@ test('takılma günlüğü sayılır ve düz yazıya çevrilir', () => {
   assert.equal(y.tur, 'kotu'); assert.equal(y.baslik, 'Son 7 günde 1 kez dondu')
   assert.ok(y.satirlar.some((s) => s.ad === 'Son 7 günde 1 kez bellek doldu' && s.tur === 'uyari'))
   assert.equal(olayYazi(o).alt, '%97 · 4 dk sürdü · Chrome 2 GB'); assert.equal(olayYazi({ tur: 'bilinmez' }), null)
+})
+test('açılış ve kapanış yazısı', () => {
+  const ac = Date.UTC(2026, 11, 30, 5, 30) / 1000
+  assert.deepEqual(acilisYazi({ ac, kap: ac + 7 * 3600, duzgun: true }), { tur: 'iyi', zaman: 'Çarşamba 08:30', ad: 'Kapandı: 15:30', alt: '7 sa açık kaldı' })
+  assert.equal(acilisYazi({ ac, kap: ac + 86400, duzgun: false }).ad, 'Düzgün kapanmadı: Perşembe 08:30 civarı')
+  assert.equal(acilisYazi({ ac, kap: null }).ad, 'Açıldı, hâlâ açık'); assert.equal(acilisYazi(null), null)
 })
 test('eksik ölçüm hata vermez', () => { assert.ok(saglikYorum({}).satirlar.length); assert.equal(sureYazi(90000), '1 gün') })
 test('sürüm kapısı ve komutlar', () => {
