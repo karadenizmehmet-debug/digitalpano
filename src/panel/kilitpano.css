@@ -504,3 +504,21 @@ html.p-dark .kp-app .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:rgba(255
 .kp-app .kp-saglik-tahta>summary b{flex:none;font-weight:700}.kp-app .kp-saglik-tahta>summary small{font-weight:500;color:var(--soluk)}
 .kp-app .kp-saglik-tahta>summary span{margin-left:auto;text-align:right;color:var(--soluk)}
 .kp-app .kp-saglik-tahta.kotu>summary span{color:var(--kirmizi-y);font-weight:600}
+/* Telefon ve tablette tahtalar kart değil satır (v2.66): 40 tahtalık okulda sayfa uzamasın. Kat adı başlıkta yazdığı için satırda yinelenmez. */
+@media (max-width:899px){
+  .kp-app .kp-izgara{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:6px}
+  .kp-app .kp-tahta{flex-direction:row;align-items:stretch;gap:6px;padding:4px;border-radius:18px;box-shadow:inset 0 0 0 1px var(--cam-k)}
+  .kp-app .kp-ekran{flex:1;min-width:0;aspect-ratio:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;gap:0 8px;min-height:50px;padding:5px 12px;border-radius:14px}
+  .kp-app .kp-ekran b,.kp-app .kp-ekran b.uzun{display:block;font-size:17px;letter-spacing:-.2px;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+  .kp-app .kp-ekran b small{display:none}
+  .kp-app .kp-ekran-ik,.kp-app .kp-ekran-sec{grid-column:2;grid-row:1/3;align-self:center}
+  .kp-app .kp-ekran-alt{grid-column:1;grid-row:2;align-self:start;display:flex;align-items:baseline;gap:6px}
+  .kp-app .kp-ekran-alt strong,.kp-app .kp-tahta.acik .kp-ekran-alt strong,.kp-app .kp-tahta.acik .kp-ekran b.uzun~.kp-ekran-alt strong{flex:none;font-size:14px;font-weight:650;letter-spacing:0}
+  .kp-app .kp-ekran-alt small{min-width:0;font-size:13px}
+  .kp-app .kp-tahta-eylem{flex:none;width:126px;align-items:stretch}
+  .kp-app .kp-tahta-eylem .kp-btn{border-radius:14px;min-height:50px;padding-inline:8px}
+  .kp-app .kp-tahta-eylem .kp-bolunmus>.kp-btn:first-child{border-radius:14px 0 0 14px}
+  .kp-app .kp-tahta-eylem .kp-bolunmus>.kp-btn:last-child{border-radius:0 14px 14px 0}
+  .kp-app .kp-ekran-ik{display:none}
+  .kp-app .kp-kat-bas{margin:10px 4px 0}
+}
