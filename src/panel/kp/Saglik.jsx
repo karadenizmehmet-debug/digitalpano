@@ -57,7 +57,7 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const bak = () => kayitliIs(kimlik, getir)
   const y = v && saglikYorum(v)
   return (
-    <Bolum sekme="saglik"><div className="kp-yuzey kp-saglik-kutu">
+    <Bolum sekme="durum" baslik="Sağlık"><div className="kp-yuzey kp-saglik-kutu">
       {y && <p className={'kp-saglik-ozet ' + y.tur}><i aria-hidden="true" /><b>{y.baslik}</b><small>{zamanYazi(zaman)}</small></p>}
       <div className="kp-saglik-ust">
         <button type="button" className="kp-btn kp-btn-birincil" disabled={surer || !!sebep} onClick={bak}>{surer ? <><i className="kp-don" aria-hidden="true" />Ölçülüyor, 15 sn kadar…</> : <><Ikon ad="yenile" boy={17} />{v ? 'Yeniden kontrol et' : 'Şimdi kontrol et'}</>}</button>

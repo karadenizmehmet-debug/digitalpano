@@ -61,8 +61,8 @@ export function DurumTablo({ v }) {
 }
 
 // Tahta ayrıntısındaki "Tahta ayarları" bölümü.
-// uyg: uygulamaDurumu. guncelleme, dosya, kilit, bakim: ayrıntı sayfasının kendi satırları (v2.56: betikli tahtayla aynı başlık ve sıra).
-export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, bakim }) {
+// uyg: uygulamaDurumu. guncelleme, dosya, kilit, kayit, paket: ayrıntı sayfasının kendi satırları (v2.56: betikli tahtayla aynı başlık ve sıra).
+export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, kayit, paket }) {
   const dlg = useDiyalog()
   const kom = useBetikKomut(t, d, b, say)
   const [durum, setDurum] = useState(null), [yerAcik, setYerAcik] = useState(null)
@@ -137,6 +137,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
       <Bolum sekme="guncelle"><div className="kp-satirlar">
         {guncelleme}
         <Satir ikon="yenile" ad="Pardus'u güncelle" alt={pardusYazi(d.betik && d.betik.pardus)} f={sistem} ok="sag" />
+        {paket}
       </div></Bolum>
       <Bolum sekme="ayarlar" baslik="Tarayıcı"><div className="kp-satirlar">
         <Satir ikon="ayar" renk="camgobegi" ad="Ayarları uygula…" alt="Tarayıcılar, klasörler, temizlik, saat" f={uygula} ok="sag" />
@@ -149,10 +150,10 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
         {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
       </div></Bolum>
       {kilit}
-      <Bolum sekme="bakim" baslik="Bilgi" not={oz.yazi}><div className="kp-satirlar">
-        <Satir ikon="goz" ad="Durum" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
+      <Bolum sekme="durum" baslik="Kayıtlar" not={oz.yazi}><div className="kp-satirlar">
+        {kayit}
+        <Satir ikon="goz" ad="Ayar durumu" alt="Son işlem, bekleyen iş, tarayıcılar, yer imleri" f={durumGetir} ok={durum ? 'asagi' : 'sag'} acik={!!durum} />
         {durum && <div className="kp-satir-ic"><DurumTablo v={durum} /></div>}
-        {bakim}
       </div></Bolum>
       {yerAcik && <YerImleriDuzen ad={t.ad} ilk={yerAcik} gonder={yerGonder} kapat={() => setYerAcik(null)} />}
     </>)

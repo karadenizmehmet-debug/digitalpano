@@ -14,7 +14,7 @@ const surumMu = (s) => typeof s === 'string' && /^\d+\.\d+\.\d+$/.test(s)
 // Pardus güncellemesi bu tahtada yapılabilir mi? null: evet; değilse nedeni.
 export function sistemEngel(kilitSurum, betikSurum) {
   if (!surumMu(kilitSurum) || surumKarsilastir(kilitSurum, SISTEM_KILIT_SURUM) < 0) return 'Önce uygulamayı güncelleyin (en az ' + SISTEM_KILIT_SURUM + ').'
-  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar kurulu değil. Önce Bakım > Betik dosyası gönder.'
+  if (!surumMu(betikSurum)) return 'Tahtada Tahta Ayar kurulu değil. Önce Güncelle > Betik dosyası gönder.'
   if (surumKarsilastir(betikSurum, SISTEM_BETIK_SURUM) < 0) return 'Tahtadaki sürüm eski, önce uygulamayı güncelleyin.'
   return null
 }
@@ -67,7 +67,7 @@ export const MOD_AD = { yonetilen: 'Yönetilen (kilit kurulu)', 'tek-basina': 'T
 // Tahtanın 'ok:false' yanıtındaki hata kodları.
 export const HATA_AD = {
   gecersiz: 'İstek geçersiz.',
-  'betik-yok': 'Bu tahtada Tahta Ayar kurulu değil. Önce Bakım > Betik dosyası gönder.',
+  'betik-yok': 'Bu tahtada Tahta Ayar kurulu değil. Önce Güncelle > Betik dosyası gönder.',
   'betik-eski': 'Tahtadaki sürüm eski, önce uygulamayı güncelleyin.',
   onay: 'Tahta adı tutmadı.',
   mesgul: 'Tahta başka bir ayar işi yapıyor, biraz sonra deneyin.',

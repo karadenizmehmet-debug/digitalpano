@@ -198,10 +198,10 @@ export function Katman({ ikon, renk = '', baslik, alt, altTur = '', sinif = '', 
     </details>)
 }
 
-// Tahta ayrıntısının sekmeleri (v2.74): Sağlık, Güncelle, Ayarlar, Bakım. Son açılan sekme öteki tahtaya geçince de kalır.
+// Tahta ayrıntısının sekmeleri (v2.74, v2.77): Durum (sağlık, kayıtlar), Güncelle, Ayarlar, Kurulum (kilidi kur/kaldır, yeniden kurma, sıfırla, sil). Son açılan sekme öteki tahtaya geçince de kalır.
 // Bolum gizlenir, sökülmez: açık tablo ve süren iş sekme değişince kaybolmaz.
-const SEKMELER = [['saglik', 'Sağlık'], ['guncelle', 'Güncelle'], ['ayarlar', 'Ayarlar'], ['bakim', 'Bakım']], SekmeBag = createContext('saglik')
-let sonSekme = 'saglik'
+const SEKMELER = [['durum', 'Durum'], ['guncelle', 'Güncelle'], ['ayarlar', 'Ayarlar'], ['kurulum', 'Kurulum']], SekmeBag = createContext('durum')
+let sonSekme = 'durum'
 export function DetaySekmeler({ nokta = {}, children }) {
   const [s, setS] = useState(sonSekme), sec = (k) => { sonSekme = k; setS(k) }
   return (
