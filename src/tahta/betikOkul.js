@@ -320,9 +320,12 @@ export function bekleyenGonderim(gonderim, okul, x, canli = null) {
   return { yazi: [o, t].filter(Boolean).map((p) => p.yazi).filter(Boolean).join(' · '), zaman: Math.max(o ? o.zaman : 0, t ? t.zaman : 0) }
 }
 // Dönen: { tur: bekliyor | suruyor | tamam | uyari | hata, baslik, alt, yuzde } ya da null (hiç iş olmadı).
-export function betikIsDurumu(x, { gonderim, okul, acik, canli = null }) {
+// v2.68: tahta açık, boşta ve işi 10 dakikadır bitmiş göstermiyorsa iş yarıda kalmıştır (çalışırken kapanan tahta aynı paketi yeniden denemez).
+export const YARIM_MS = 600000
+export function betikIsDurumu(x, { gonderim, okul, acik, canli = null, simdi = Date.now() }) {
   const b = bekleyenGonderim(gonderim, okul, x, canli), y = canli && canli.suruyor && Number.isInteger(canli.yuzde) ? canli.yuzde : null
   if (canli && canli.suruyor && acik !== false) return { tur: 'suruyor', baslik: 'Uygulanıyor' + (y !== null ? ' · %' + y : ''), alt: (b && b.yazi) || 'Tahtada bir güncelleme sürüyor', yuzde: y }
+  if (b && acik === true && canli && !canli.suruyor && simdi - b.zaman > YARIM_MS) return { tur: 'uyari', yarim: true, baslik: 'Yarıda kalmış, yeniden gönderin', alt: b.yazi, yuzde: null }
   if (b) return acik === false ? { tur: 'bekliyor', baslik: 'Bekliyor, tahta açılınca uygulanır', alt: b.yazi, yuzde: null } : { tur: 'suruyor', baslik: 'Gönderildi, sonuç bekleniyor', alt: b.yazi, yuzde: null }
   if (!x.zaman) return null
   return { tur: x.sonuc, baslik: x.sonuc === 'hata' ? 'Tamamlanamadı' : x.sonuc === 'uyari' ? 'Bitti, uyarı var' : 'Bitti ✓', alt: x.ozet, yuzde: null }

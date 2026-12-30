@@ -6,7 +6,7 @@ import { anahtarUret } from '../src/tahta/imza.js'
 
 const x = { tahta: 't-1', paket: 4, tahtaPaket: 2, sonuc: 'tamam', ozet: 'ayarlar', zaman: 5 }
 const g = { o: { surum: 5, zaman: 10, yazi: 'yer imi' }, 'o--t-1': { surum: 2, zaman: 9, yazi: 'eski' }, 'o--t-2': { surum: 9, zaman: 99, yazi: 'başka' } }
-const D = (ek) => { const d = betikIsDurumu(x, { gonderim: g, okul: 'o', ...ek }); return d && [d.tur, d.yuzde] }
+const D = (ek) => { const d = betikIsDurumu(x, { gonderim: g, okul: 'o', simdi: 1000, ...ek }); return d && [d.tur, d.yuzde] }
 
 test('kilitsiz: gönderilen iş bekliyor, uygulanıyor, bitti', () => {
   assert.deepEqual(bekleyenGonderim(g, 'o', x), { yazi: 'yer imi', zaman: 10 })
@@ -16,6 +16,13 @@ test('kilitsiz: gönderilen iş bekliyor, uygulanıyor, bitti', () => {
   assert.deepEqual(D({ acik: true, canli: { suruyor: false, yuzde: null, paket: 5, tahtaPaket: 2 } }), ['tamam', null])
   assert.equal(betikIsDurumu({ ...x, paket: 5, sonuc: 'hata' }, { gonderim: g, okul: 'o', acik: true }).tur, 'hata')
   assert.equal(betikIsDurumu({ ...x, zaman: null }, { gonderim: {}, okul: 'o', acik: true }), null)
+})
+test('kilitsiz: yarıda kalan iş sonsuza kadar "uygulanıyor" görünmez (v2.68)', () => {
+  const bos = { suruyor: false, yuzde: null, paket: 4, tahtaPaket: 2 }, gec = { simdi: 10 + 600001 }
+  assert.deepEqual(D({ acik: true, canli: bos }), ['suruyor', null])
+  assert.deepEqual(D({ acik: true, canli: bos, ...gec }), ['uyari', null])
+  assert.deepEqual(D({ acik: true, canli: { ...bos, suruyor: true }, ...gec }), ['suruyor', null])
+  assert.deepEqual(D({ acik: false, canli: bos, ...gec }), ['bekliyor', null]); assert.deepEqual(D({ acik: true, ...gec }), ['suruyor', null])
 })
 test('kilitli: çalışan iş yüzdesiyle, sıradaki ve biten', () => {
   const son = (sonuc, ek) => ({ son: { islem: 'sistem-guncelle', sonuc, zaman: '2026-12-29T10:00:00Z' }, bekleyen: [], ...ek })
