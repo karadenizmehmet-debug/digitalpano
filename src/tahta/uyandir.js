@@ -32,28 +32,33 @@ export function agFarki(liste, durumlar, kayitli = {}) {
 }
 
 // Tek tahta uzaktan başlatılabilir mi? { gonderen, mac } ya da { sebep }: bilinmiyor | desteksiz | gonderen-yok
+// Aynı ağda açık tahta yoksa (v2.78) başka ağdakiler dener: { gonderen, digerleri, mac, deneme: true }. Paket Ethernet yayınıdır, IP'ye
+// bakmaz; iki ağ aynı switch hattındaysa ulaşır, VLAN ya da yönlendirici ayırıyorsa ulaşmaz. Her ağdan bir gönderen, en çok 3.
 export function baslatilabilir(t, liste, durumlar, aglar = {}) {
   const k = aglar[t.id]
   if (!k || !macGecerli(k.mac) || !k.ag) return { sebep: 'bilinmiyor' }
   if (k.wol === 'destek-yok') return { sebep: 'desteksiz' }
-  const g = liste.find((x) => {
-    const d = durumlar[x.id]
-    return x.id !== t.id && x.okul === t.okul && d && d.durum === 'bağlı' && d.ag && agAdresi(d.ag.ip) === k.ag
-  })
-  return g ? { gonderen: g.id, mac: k.mac } : { sebep: 'gonderen-yok' }
+  const acik = liste.filter((x) => { const d = durumlar[x.id]; return x.id !== t.id && x.okul === t.okul && d && d.durum === 'bağlı' && d.ag && agAdresi(d.ag.ip) })
+  const agi = (x) => agAdresi(durumlar[x.id].ag.ip), g = acik.find((x) => agi(x) === k.ag)
+  if (g) return { gonderen: g.id, mac: k.mac }
+  const biri = acik.filter((x, i) => acik.findIndex((y) => agi(y) === agi(x)) === i).slice(0, 3).map((x) => x.id)
+  return biri.length ? { gonderen: biri[0], digerleri: biri.slice(1), mac: k.mac, deneme: true } : { sebep: 'gonderen-yok' }
 }
 
-// Birçok tahta: gönderen başına bir komut. { isler: [{ gonderen, idler, macler }], olmayan: [{ id, sebep }] }
+// Birçok tahta: gönderen başına bir komut. { isler: [{ gonderen, idler, macler }], olmayan: [{ id, sebep }], deneme: [id] }
 export function baslatmaPlani(hedefler, liste, durumlar, aglar = {}) {
-  const isler = [], olmayan = []
+  const isler = [], olmayan = [], deneme = []
   for (const t of hedefler) {
     const r = baslatilabilir(t, liste, durumlar, aglar)
     if (r.sebep) { olmayan.push({ id: t.id, sebep: r.sebep }); continue }
-    let is = isler.find((x) => x.gonderen === r.gonderen && x.idler.length < AZAMI_UYANDIR)
-    if (!is) isler.push(is = { gonderen: r.gonderen, idler: [], macler: [] })
-    is.idler.push(t.id); is.macler.push(r.mac)
+    if (r.deneme) deneme.push(t.id)
+    for (const gonderen of [r.gonderen, ...(r.digerleri || [])]) {
+      let is = isler.find((x) => x.gonderen === gonderen && x.idler.length < AZAMI_UYANDIR)
+      if (!is) isler.push(is = { gonderen, idler: [], macler: [] })
+      is.idler.push(t.id); is.macler.push(r.mac)
+    }
   }
-  return { isler, olmayan }
+  return { isler, olmayan, deneme }
 }
 
 // Betikli tahtalar kilitlilerle aynı plana girer: { liste, durumlar } eki. l: [{ tahta, kimlik, okul, ad, destekli, acik }]
@@ -66,16 +71,16 @@ export function betikEkle(l, aglar = {}) {
 export const SEBEP_YAZI = {
   bilinmiyor: 'Ağ bilgisi yok: tahta güncellendikten sonra bir kez açılıp panelde görünmeli',
   desteksiz: 'Ağ kartı uzaktan başlatmayı desteklemiyor',
-  'gonderen-yok': 'Aynı ağda açık tahta yok: önce birini elle açın',
+  'gonderen-yok': 'Okulda açık tahta yok: önce birini elle açın',
 }
 
-// 'gonderen-yok' için ayrıntı (v2.67): açık tahta hiç mi yok, yoksa başka ağda mı?
+// 'gonderen-yok' için ayrıntı (v2.67)
 export function agAciklama(t, liste, durumlar, aglar = {}) {
   const k = aglar[t.id]
   if (!k || !k.ag) return null
   const acik = liste.filter((x) => x.id !== t.id && x.okul === t.okul && durumlar[x.id] && durumlar[x.id].durum === 'bağlı')
     .map((x) => ({ ad: x.ad, ag: durumlar[x.id].ag ? agAdresi(durumlar[x.id].ag.ip) : null }))
   if (acik.some((x) => x.ag === k.ag)) return null
-  if (!acik.length) return 'Okulda şu an açık başka tahta görünmüyor. Bu tahtanın ağı: ' + k.ag
+  if (!acik.length) return 'Bu tahtanın ağı: ' + k.ag
   return 'Bu tahtanın ağı: ' + k.ag + '. Açık tahtalar başka ağda: ' + acik.slice(0, 4).map((x) => x.ad + ' (' + (x.ag || 'ağı bilinmiyor') + ')').join(', ') + (acik.length > 4 ? ' ve ' + (acik.length - 4) + ' tahta' : '')
 }

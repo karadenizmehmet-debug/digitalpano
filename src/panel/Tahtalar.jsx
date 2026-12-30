@@ -749,7 +749,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const baslat = async (hedef) => {
     const p = baslatmaPlani(hedef, planListe, planDurum, ayar.aglar)
     const bul = (id) => planListe.find((t) => t.id === id) || { ad: id }, adi = (id) => bul(id).ad
-    const giden = [], olmadi = []
+    const giden = [], olmadi = [], tek = (l, haric = []) => [...new Set(l)].filter((x) => !haric.includes(x))
     await Promise.all(p.isler.map(async (is) => {
       let ok = false
       const g = bul(is.gonderen)
@@ -759,6 +759,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
       } catch (e) {}
       ;(ok ? giden : olmadi).push(...is.idler)
     }))
+    giden.splice(0, giden.length, ...tek(giden)); olmadi.splice(0, olmadi.length, ...tek(olmadi, giden))   // başka ağdan denemede birkaç gönderen olabilir
     giden.filter((id) => bul(id).betik).forEach((id) => {
       const { betik: tahta, okul: o } = bul(id), son = Date.now() + BASLATMA_MS
       const bitir = () => setBetikBaslat((x) => { const y = { ...x }; delete y[tahta]; return y })
@@ -786,6 +787,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     })
     const m = []
     if (giden.length) m.push(giden.map(adi).join(', ') + ': başlatma komutu gitti')
+    const den = giden.filter((id) => p.deneme.includes(id))
+    if (den.length) m.push(den.map(adi).join(', ') + ' başka ağda, yine de denendi: 3 dakikada açılmazsa ağ hattı ayrıdır')
     if (olmadi.length) m.push(olmadi.map(adi).join(', ') + ': komut gönderilemedi')
     for (const [s, yazi] of Object.entries(SEBEP_YAZI)) { const l = p.olmayan.filter((x) => x.sebep === s); if (l.length) m.push(l.map((x) => adi(x.id)).join(', ') + ': ' + yazi) }
     say((giden.length ? '✓ ' : '') + m.join('. ') + '.')

@@ -33,7 +33,7 @@ test('baslatilabilir: gönderen aynı okulda, aynı ağda ve bağlı olmalı', (
   assert.deepEqual(baslatilabilir(L[0], L, { b }, K), { gonderen: 'b', mac: M(1) })
   assert.deepEqual(baslatilabilir(L[0], L, { b: { ...b, durum: 'ulaşılamıyor' } }, K), { sebep: 'gonderen-yok' })
   assert.deepEqual(baslatilabilir(L[0], L, { x: b }, K), { sebep: 'gonderen-yok' })
-  assert.deepEqual(baslatilabilir(L[0], L, { c: { durum: 'bağlı', ag: ag(3, '10.42.46.130/26') } }, K), { sebep: 'gonderen-yok' })
+  assert.deepEqual(baslatilabilir(L[0], L, { c: { durum: 'bağlı', ag: ag(3, '10.42.46.130/26') } }, K), { gonderen: 'c', digerleri: [], mac: K.a.mac, deneme: true })   // başka ağ: yine de denenir (v2.78)
   assert.deepEqual(baslatilabilir(L[0], L, { b: { durum: 'bağlı', ag: null } }, K), { sebep: 'gonderen-yok' })
   assert.deepEqual(baslatilabilir(L[0], L, { b }, {}), { sebep: 'bilinmiyor' })
   assert.deepEqual(baslatilabilir(L[0], L, { b }, { a: { ...K.a, wol: 'destek-yok' } }), { sebep: 'desteksiz' })
@@ -41,7 +41,8 @@ test('baslatilabilir: gönderen aynı okulda, aynı ağda ve bağlı olmalı', (
 test('baslatmaPlani: gönderen başına tek komut, olmayanlar sebebiyle', () => {
   const l = [...L, { id: 'e', okul: 'o' }], k = { ...K, e: { ...K.a, mac: M(5) } }
   assert.deepEqual(baslatmaPlani([l[0], l[2], l[4]], l, { b: { durum: 'bağlı', ag: ag(2, '10.42.46.201/26') } }, k),
-    { isler: [{ gonderen: 'b', idler: ['a', 'e'], macler: [M(1), M(5)] }], olmayan: [{ id: 'c', sebep: 'gonderen-yok' }] })
+    { isler: [{ gonderen: 'b', idler: ['a', 'c', 'e'], macler: [M(1), k.c.mac, M(5)] }], olmayan: [], deneme: ['c'] })
+  assert.deepEqual(baslatmaPlani([l[0]], l, {}, k), { isler: [], olmayan: [{ id: 'a', sebep: 'gonderen-yok' }], deneme: [] })
 })
 
 test('betikli tahta: kilitli tahtayı başlatır, kilitli de onu', () => {
@@ -85,7 +86,13 @@ test('betikli tahtayı kapatma: imzalı istek ve sonuç', async () => {
 
 test('agAciklama (v2.67): açık tahta yok mu, başka ağda mı', () => {
   const l = L.map((x) => ({ ...x, ad: x.id.toUpperCase() })), k = { a: { mac: M(1), ag: '10.0.1.0/24', wol: 'acik' } }, d = (ip) => ({ durum: 'bağlı', ag: { ip } })
-  assert.equal(agAciklama(l[0], l, { x: d('10.0.1.9/24') }, k), 'Okulda şu an açık başka tahta görünmüyor. Bu tahtanın ağı: 10.0.1.0/24')
+  assert.equal(agAciklama(l[0], l, { x: d('10.0.1.9/24') }, k), 'Bu tahtanın ağı: 10.0.1.0/24')
   assert.equal(agAciklama(l[0], l, { b: d('10.0.2.9/24'), c: d(null) }, k), 'Bu tahtanın ağı: 10.0.1.0/24. Açık tahtalar başka ağda: B (10.0.2.0/24), C (ağı bilinmiyor)')
   assert.equal(agAciklama(l[0], l, { b: d('10.0.1.9/24') }, k), null); assert.equal(agAciklama(l[1], l, {}, k), null)
+})
+test('başka ağdan deneme: her ağdan bir gönderen (v2.78)', () => {
+  const l = ['a', 'b', 'c', 'd'].map((id) => ({ id, okul: 'o', ad: id })), d = (ip) => ({ durum: 'bağlı', ag: { ip } }), k = { a: { mac: '00:09:df:91:4a:41', ag: '192.168.0.0/21', wol: 'acik' } }
+  const p = baslatmaPlani([l[0]], l, { b: d('10.0.1.5/24'), c: d('10.0.1.6/24'), d: d('10.0.2.6/24') }, k)
+  assert.deepEqual(p.isler.map((x) => x.gonderen), ['b', 'd']); assert.deepEqual(p.deneme, ['a'])
+  assert.deepEqual(baslatilabilir(l[0], l, { b: d('10.0.1.5/24'), d: d('192.168.1.6/21') }, k), { gonderen: 'd', mac: k.a.mac })
 })
