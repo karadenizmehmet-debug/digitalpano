@@ -160,13 +160,17 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
   return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, ...(typeof i.karanlik === 'boolean' ? { karanlik: i.karanlik } : {}), yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
 }
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
-async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000 }) {
-  const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
+// israrMs (v2.70.2): tahta o sırada başka bir isteği yürütüyorsa zil alınmaz; bu süre boyunca yeniden denenir. Aynı istek iki kez ulaşsa da
+// tahta bir kez uygular (tek kullanımlık yanıt numarası).
+async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000, israrMs = 0, araMs = 2000 }) {
+  const bas = Date.now(), ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs + israrMs)
   const bekle = (async () => {
     const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
     return r.ok ? JSON.parse((await r.text()).slice(0, azami)) : null
   })().catch(() => null)
-  const teslim = (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
+  const cal = async () => (await zilCal(okul, [tahta], { getir, govde, kok }))[tahta] === true
+  let teslim = await cal()
+  while (!teslim && Date.now() - bas < israrMs) { await new Promise((r) => setTimeout(r, araMs)); teslim = await cal() }
   if (!teslim) ac.abort()
   const b = await bekle
   clearTimeout(z)
@@ -228,8 +232,8 @@ export function istekYap({ okul, tahta, is, zaman = Date.now() }, gizli) {
   const yanit = hex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
   return { yanit, govde: 'istek ' + JSON.stringify(imzala({ t: 'betik-istek', okul, tahta, is, yanit, zaman }, gizli)) }
 }
-export async function istekGonder({ okul, tahta, is, gizli, getir, kok, sureMs = is === 'durum' || is === 'saglik' || is === 'sogutma' ? 40000 : 15000 }) {
-  const { teslim, b } = await yanitliZil({ okul, tahta, ...istekYap({ okul, tahta, is }, gizli), getir, kok, sureMs, azami: 100000 })
+export async function istekGonder({ okul, tahta, is, gizli, getir, kok, israrMs = 30000, araMs, sureMs = is === 'durum' || is === 'saglik' || is === 'sogutma' ? 40000 : 15000 }) {
+  const { teslim, b } = await yanitliZil({ okul, tahta, ...istekYap({ okul, tahta, is }, gizli), getir, kok, sureMs, israrMs, araMs, azami: 100000 })
   if (!teslim) return { sonuc: 'ulasilamadi', durum: null }
   const sonuc = b && ['tamam', 'oturum-yok', 'saat', 'hata'].includes(b.istek) ? b.istek : 'yanit-yok'
   return { sonuc, durum: sonuc === 'tamam' && b.durum && typeof b.durum === 'object' ? { ...b.durum, kurulu: true } : null }

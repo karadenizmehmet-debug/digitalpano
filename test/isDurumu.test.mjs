@@ -76,3 +76,10 @@ test('sıfırlama paketi yalnız tek tahtaya', async () => {
   for (const s of [[], ['saat'], ['chrome', 'x']]) await assert.rejects(yap({ tahta: 't-1', sifirla: s }), /tek tahtaya/)
   assert.deepEqual(['2.19.0', '2.20.0', '?'].map(seciliSifirDestekli), [false, true, false])
 })
+test('meşgul tahtaya istek yeniden denenir, süre dolunca ulaşılamadı (v2.70.2)', async () => {
+  const k = anahtarUret(); let n = 0
+  const getir = (kac) => async (u, o) => { if (u.includes('-yanit/')) return new Response(JSON.stringify({ istek: 'tamam', durum: { durum: 'tamam' } })); n++; return new Response('', { status: n < kac ? 400 : 200 }) }
+  const r = await istekGonder({ okul: 'o', tahta: 't-1', is: 'sogutma', gizli: k.gizli, getir: getir(3), araMs: 5 })
+  assert.equal(r.sonuc, 'tamam'); assert.equal(n, 3)
+  assert.equal((await istekGonder({ okul: 'o', tahta: 't-1', is: 'sogutma', gizli: k.gizli, getir: getir(1e9), israrMs: 40, araMs: 5 })).sonuc, 'ulasilamadi')
+})

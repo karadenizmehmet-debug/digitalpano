@@ -873,7 +873,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   // Karart, uyandır, durum (v2.55). Durum istenirse tablo verisi döner, olmazsa null.
   const betikIstek = async (x, ad, is) => {
     const { sonuc, durum } = await istekGonder({ okul, tahta: x.tahta, is, gizli: kasa.gizli }).catch(() => ({ sonuc: 'hata' }))
-    if (sonuc !== 'tamam') { say(ad + ': ' + ({ 'oturum-yok': 'olmadı, tahta giriş ekranında bekliyor.', saat: 'olmadı, tahtanın saati yanlış.', ulasilamadi: 'tahtaya ulaşılamadı.', 'yanit-yok': 'tahtadan yanıt gelmedi.' }[sonuc] || 'olmadı.')); return null }
+    if (sonuc !== 'tamam') { say(ad + ': ' + ({ 'oturum-yok': 'olmadı, tahta giriş ekranında bekliyor.', saat: 'olmadı, tahtanın saati yanlış.', ulasilamadi: 'tahtaya ulaşılamadı. Kapalı ya da başka bir işle meşgul olabilir.', 'yanit-yok': 'tahtadan yanıt gelmedi.' }[sonuc] || 'olmadı.')); return null }
     if (is === 'karart' || is === 'uyandir') ekranIsle(x, is)
     if (is === 'karart' || is === 'uyandir') say(ad + (is === 'karart' ? ': ekran karartıldı ✓' : ': ekran uyandırıldı ✓'))
     return durum
