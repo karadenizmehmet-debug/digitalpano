@@ -31,7 +31,7 @@ export function betikUzakIstegi({ okul, tahta, kip, paket, kutu = null, zaman = 
   return { yanit, govde: 'uzak ' + JSON.stringify(imzala({ t: 'betik-uzak', okul, tahta, kip, paket, kutu, yanit, zaman }, gizli)) }
 }
 const YAZI = { ...HATA, ulasilamadi: 'tahtaya ulaşılamadı, kapalı ya da meşgul olabilir', 'yanit-yok': 'tahtadan yanıt gelmedi, yeniden deneyin', saat: 'tahtanın saati yanlış', 'depo-yok': 'tahtada kurulum dosyası yok, bir kez USB ile kurun',
-  'oturum-yok': 'tahta giriş ekranında', internet: 'uzaktan ekran dosyası indirilemedi, tahtanın internetine bakın', paket: 'uzaktan ekran dosyası bozuk geldi, yeniden deneyin', anahtar: 'tahtanın anahtarı değişti, yeniden deneyin', degisti: 'tahtanın anahtarı değişmiş, bağlanılmadı' }
+  'oturum-yok': 'tahta giriş ekranında. Arkada bağlan çalışır; bu ekran için Ayarlar > Otomatik giriş\'i açıp tahtayı yeniden başlatın', internet: 'uzaktan ekran dosyası indirilemedi, tahtanın internetine bakın', paket: 'uzaktan ekran dosyası bozuk geldi, yeniden deneyin', anahtar: 'tahtanın anahtarı değişti, yeniden deneyin', degisti: 'tahtanın anahtarı değişmiş, bağlanılmadı' }
 const hata = (kod) => Object.assign(new Error(YAZI[kod] || 'tahta kabul etmedi'), { kod })
 
 // kayitli: panelde duran tahta anahtarı ya da null. anahtarYaz(acik): ilk görüşte ya da onaydan sonra kaydeder. degistiSor(): true dönerse yeni anahtar kabul.
