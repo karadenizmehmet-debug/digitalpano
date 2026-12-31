@@ -655,3 +655,7 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
   .kp-app .kp-ikili.detayli .kp-detay{top:68px;max-height:calc(100vh - 84px)}
   .kp-app .kp-ikili .kp-detay-bas{padding-left:4px}.kp-app .kp-ikili .kp-detay-bas>.kp-ikonbtn:first-child{display:none}
 }
+/* v2.85: düğmeler gizliyken görüntü bütün ekranı kaplar; geri getiren düğme kenarda soluk durur */
+.kp-uzak header button{padding:0 10px}.kp-uzak .kp-uzak-goster{position:absolute;right:calc(6px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;padding:0;border-radius:50%;opacity:.55}
+@media (orientation:landscape) and (max-height:520px){.kp-uzak header{padding:3px 8px 3px 12px}.kp-uzak header div{display:flex;align-items:baseline;gap:10px}.kp-uzak section{display:flex;flex-wrap:wrap}.kp-uzak-sira{flex:1 1 auto;padding:4px 4px}.kp-uzak-sira.kay,.kp-uzak form{flex-basis:100%;min-width:0}}
+@media (orientation:portrait){.kp-uzak header small{white-space:normal;line-height:1.25}}

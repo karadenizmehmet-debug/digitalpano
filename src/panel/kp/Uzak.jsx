@@ -30,6 +30,7 @@ export function UzakSatir({ t, d, b, kasa, say }) {
 function UzakEkran({ t, b, gizli, kip, kapat }) {
   const alan = useRef(null), tuval = useRef(null), g = useRef(null), girdi = useRef(null), kapatRef = useRef(kapat)
   const [yazi, setYazi] = useState('Tahtaya istek gönderiliyor…'), [son, setSon] = useState(false), [olcum, setOlcum] = useState(null), [klavye, setKlavye] = useState(false), [sag, setSag] = useState(false), [metin, setMetin] = useState('')
+  const kutu = useRef(null), [gizle, setGizle] = useState(false), [yan, setYan] = useState(false), parmakli = useRef(window.matchMedia('(pointer: coarse)').matches).current
   kapatRef.current = kapat
   const gir = (m) => g.current && g.current.girdi(m)
   const bitir = () => history.back()   // geri tuşuyla aynı yol: popstate kapatır
@@ -65,6 +66,20 @@ function UzakEkran({ t, b, gizli, kip, kapat }) {
     return () => { iptal = true; window.removeEventListener('popstate', geri); document.removeEventListener('visibilitychange', uyanikTut); if (uyanik) uyanik.release().catch(() => {}); if (g.current) g.current.kapat(); g.current = null }
   }, [])
 
+  // Yan çevir (v2.85): tam ekran olur, telefonda ekran yan kilitlenir, düğmeler gizlenir. iPhone yan kilide izin vermez: orada
+  // yalnız düğmeler gizlenir, telefon elle çevrilir. Geri tuşu önce tam ekrandan çıkarır.
+  useEffect(() => {
+    const degisti = () => { if (!document.fullscreenElement) { setYan(false); setGizle(false) } }
+    document.addEventListener('fullscreenchange', degisti)
+    return () => { document.removeEventListener('fullscreenchange', degisti); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }
+  }, [])
+  const yanCevir = async () => {
+    if (yan) { setYan(false); setGizle(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); return }
+    setYan(true); setGizle(true); setKlavye(false)
+    try { await kutu.current.requestFullscreen({ navigationUI: 'hide' }); if (parmakli) await screen.orientation.lock('landscape') } catch (e) {}
+  }
+  const sakli = gizle && !son
+
   // Bilgisayarda klavye doğrudan tahtaya yazar.
   const tusBasildi = (e) => {
     if (yazi || e.altKey || e.metaKey) return
@@ -73,13 +88,15 @@ function UzakEkran({ t, b, gizli, kip, kapat }) {
   }
   const sagSec = () => { const y = !sag; setSag(y); if (g.current) g.current.sagTik(y) }
   return createPortal(
-    <div className="kp-ui kp-uzak" role="dialog" aria-modal="true" aria-label={t.ad + ' uzaktan ekran'}>
-      <header>
-        <div><b>{t.ad}</b><small>{kip === 'arka' ? 'Arka masaüstü' : 'Uzaktan yardım'}{olcum && !yazi ? ' · ' + (olcum.yol === 'dogrudan' ? 'yerel ağ' : 'internet') + ' · ' + (olcum.gecikme ?? '-') + ' ms · işlemci %' + (olcum.cpu ?? '-') : ''}</small></div>
+    <div ref={kutu} className="kp-ui kp-uzak" role="dialog" aria-modal="true" aria-label={t.ad + ' uzaktan ekran'}>
+      {!sakli && <header>
+        <div><b>{t.ad}</b><small>{olcum && !yazi ? (olcum.yol === 'dogrudan' ? 'yerel ağ' : 'internet') + ' · ' + (olcum.gecikme ?? '-') + ' ms · işlemci %' + (olcum.cpu ?? '-') : kip === 'arka' ? 'Arka masaüstü' : 'Uzaktan yardım'}</small></div>
+        {!son && <><button type="button" aria-pressed={yan} onClick={yanCevir}>{parmakli ? (yan ? 'Dik çevir' : 'Yan çevir') : yan ? 'Küçült' : 'Tam ekran'}</button><button type="button" onClick={() => { setGizle(true); setKlavye(false) }}>Gizle</button></>}
         <button type="button" className="kp-uzak-bitir" onClick={bitir}>{son ? 'Kapat' : 'Bitir'}</button>
-      </header>
+      </header>}
       <main ref={alan} tabIndex={0} onKeyDown={tusBasildi} aria-label="Tahtanın ekranı"><canvas ref={tuval} />{yazi && <div className="kp-uzak-durum" role="status"><p>{!son && <i className="kp-don" aria-hidden="true" />}{yazi}</p></div>}</main>
-      {!yazi && <section>
+      {sakli && <button type="button" className="kp-uzak-goster" aria-label="Düğmeleri göster" title="Düğmeleri göster" onClick={() => setGizle(false)}><Ikon ad="ayarlar" boy={20} /></button>}
+      {!yazi && !sakli && <section>
         {kip === 'arka' && <div className="kp-uzak-sira">{PROGRAMLAR.map(([k, ad]) => <button type="button" key={k} onClick={() => gir({ i: 'ac', p: k })}>{ad}</button>)}</div>}
         <div className="kp-uzak-sira">
           <button type="button" aria-label="Yukarı kaydır" onClick={() => g.current && g.current.kaydir(-3)}>Yukarı</button><button type="button" aria-label="Aşağı kaydır" onClick={() => g.current && g.current.kaydir(3)}>Aşağı</button>
