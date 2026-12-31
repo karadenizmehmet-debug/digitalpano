@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.73",
+      "betik": "2.27.0",
+      "boyut": 1501921,
+      "sha256": "caaa4a139be66bdb0c60359da3016fc6e8f6a3fce90464b10f7aa5922c0a0077",
+      "tarih": "31 Aralık 2026",
+      "not": "Uzaktan yardım: açık tahtada izinle ekran, kilitli tahtada arka masaüstü"
+    },
+    {
       "surum": "1.0.72",
       "betik": "2.27.0",
       "boyut": 1479249,
@@ -15,14 +23,6 @@
       "sha256": "dd3af968662693deab73cce49fd2824452c96c5ee1aba9a4c10aaf21de2d74ea",
       "tarih": "30 Aralık 2026",
       "not": "Tahta takıldı bildirimi panelin en üstünde uyarı olarak çıkar"
-    },
-    {
-      "surum": "1.0.70",
-      "betik": "2.25.0",
-      "boyut": 1477631,
-      "sha256": "3342a30612cd9a3059d22a262978ff00b7ee8d4c9cfff8240d795a15b44031d0",
-      "tarih": "30 Aralık 2026",
-      "not": "Tahta takıldı düğmesi; bekleyen Pardus güncellemesi; gece açık kalma, fan ve bellek modülü"
     }
   ]
 }

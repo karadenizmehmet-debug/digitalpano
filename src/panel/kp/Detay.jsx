@@ -17,6 +17,7 @@ import { SaglikBolum, useSaglikNokta } from './Saglik.jsx'
 import { azYerYazi } from '../../tahta/panelDosya.js'
 import { yansitYazi } from '../../tahta/yansit.js'
 import { DosyaGonder } from './DosyaGonder.jsx'
+import { UzakSatir } from './Uzak.jsx'
 import { ekranIletim } from '../../tahta/onay.js'
 import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
@@ -169,6 +170,8 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
             <button type="button" key={ad} className={ik === 'guc' ? 'kirmizi' : ik === 'karart' && bagli(d) && d.karanlik ? 'secili' : undefined} disabled={!bagli(d)} title={uzun} aria-label={uzun} onClick={f}><span><Ikon ad={ik} boy={21} /></span>{ad}</button>))}
         </div>
         {bagli(d) && d.karanlik && <p className="kp-ipucu" role="status" style={{ margin: '-6px 0 14px' }}>Ekran karartılmış. Uyandır deyince ya da tahtaya dokununca açılır.</p>}
+
+        {!kalkiyor && <div className="kp-satirlar" style={{ marginBottom: 14 }}><UzakSatir t={t} d={d} b={b} kasa={kasa} say={say} /></div>}
 
         <DetaySekmeler nokta={{ durum: saglikNokta, guncelle: (uyg && uyg.tur === 'uyari') || (d.betik && d.betik.pardus > 0) ? 'uyari' : null }}>
         <SaglikBolum kimlik={t.id} ad={t.ad} sogut={() => saglikGetir('sogutma')} sogutSebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !sogutmaDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Tahta kilitliyken yapılır' : null} getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
