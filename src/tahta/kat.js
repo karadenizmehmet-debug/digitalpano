@@ -20,3 +20,8 @@ export function katGrupla(liste, ayar, kimlik) {
   const d = [...g].filter(([, l]) => l.length)
   return d.length === 1 && d[0][0] === KATLAR[0][1] ? [['', d[0][1]]] : d.map(([ad, l]) => [ad === KATLAR[0][1] ? 'Katı belirtilmemiş' : ad, l])
 }
+// Bina görünümü (v2.84): üst kat başta, bodrum altta; katı belirtilmeyenler binanın en altında ayrı satırdadır.
+export function binaKatlari(liste, ayar, kimlik) {
+  const g = katGrupla(liste, ayar, kimlik), katsiz = g.filter(([ad]) => !ad || ad === 'Katı belirtilmemiş').map(([, l]) => ['', l])
+  return [...g.filter(([ad]) => ad && ad !== 'Katı belirtilmemiş').reverse(), ...katsiz]
+}

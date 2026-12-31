@@ -584,59 +584,74 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 .kp-uzak-sira.kay{overflow-x:auto}.kp-uzak-sira.kay>button{flex:none;min-width:44px}
 .kp-uzak input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #33425f;border-radius:10px;background:#18233a;color:#f2f5fa;font:inherit}.kp-uzak form>button{flex:none}
 
-/* ===== v2.83: bilgisayar görünümü (900 px ve üstü). Kareler telefonda kalır; burada tablo, tek satır araç çubuğu, geniş ayrıntı ===== */
+/* ===== v2.84: bilgisayar görünümü (900 px ve üstü), bina. Telefonda kareler olduğu gibi kalır ===== */
+.kp-app .kp-diger-izgara{display:contents}
 @media (min-width:900px){
-  .kp-app .kp-govde{padding:16px 24px 40px;max-width:1480px}
-  .kp-app .kp-nav{flex-basis:208px;top:60px;min-height:calc(100vh - 60px)}
-  .kp-app .kp-okul{min-height:40px;margin:0 0 10px}.kp-app .kp-okul-ik{width:34px;height:34px;border-radius:11px}.kp-app .kp-okul b{flex:0 1 auto}
-  .kp-app .kp-okul{max-width:none}
-  .kp-app .kp-arac{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 12px}
-  .kp-app .kp-arac .kp-serit{flex:0 0 auto;margin:0;padding:3px;border-radius:20px}
-  .kp-app .kp-arac .kp-serit button{min-height:34px;padding:0 12px;border-radius:17px}
-  .kp-app .kp-arac .kp-toplu{flex:1 1 auto;margin:0}
-  .kp-app .kp-arac .kp-toplu .kp-btn,.kp-app .kp-arac .kp-toplu .kp-btn-buyuk{min-height:40px;padding:0 15px;border-radius:20px;font-size:14px}
-  .kp-app .kp-arac .kp-ara{order:-1;flex:0 1 220px;height:40px;margin-right:auto}
-  .kp-app .kp-arac .kp-toplu .kp-diger-btn{margin-left:0}
-  .kp-app .kp-tablo-kap{margin:0 0 18px;overflow:hidden;border-radius:16px;background:var(--yuz)}
-  .kp-app .kp-pc-tablo{table-layout:fixed}
-  .kp-app .kp-pc-tablo thead th{padding:8px 10px;background:none;font-size:13px}
-  .kp-app .kp-pc-tablo td{height:48px;padding:0 10px;font-size:14px}
-  .kp-app .kp-pc-tablo tbody tr:not(.kp-kat-satir){cursor:pointer}
-  .kp-app .kp-pc-tablo tbody tr:not(.kp-kat-satir):hover td{background:var(--yuz2)}
-  .kp-app .kp-pc-tablo tbody tr:is(.secili,.aktif) td,.kp-app .kp-pc-tablo tbody tr:is(.secili,.aktif):hover td{background:var(--mavi-z)}
-  .kp-app .kp-pc-tablo tbody tr.aktif td:first-child{box-shadow:inset 3px 0 0 var(--mavi)}
-  .kp-app .kp-pc-tablo tr.kp-kat-satir :is(th,td){height:auto;padding:7px 14px;border-bottom:1px solid var(--cizgi);background:var(--yuz2);font-size:13px;font-weight:700;color:var(--yazi2)}
-  .kp-app .kp-pc-tablo tr.kp-kat-satir span{margin-left:8px;font-weight:400;color:var(--soluk)}
-  .kp-app .kp-pc-tablo .kp-c-sec{width:44px;padding:0 0 0 6px}
-  .kp-app .kp-pc-tablo .kp-c-sec label{margin:0}
-  .kp-app .kp-pc-tablo .kp-c-ad{width:20%}
-  .kp-app .kp-pc-tablo .kp-c-durum{width:168px}
-  .kp-app .kp-pc-tablo .kp-c-uyari{width:206px}
-  .kp-app .kp-pc-tablo .kp-c-surum{width:76px;color:var(--soluk);white-space:nowrap}
-  .kp-app .kp-pc-tablo .kp-c-eylem{width:140px;text-align:right}
-  .kp-app .kp-pc-tablo .kp-ad-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .kp-app .kp-pc-tablo td.kp-c-bilgi{color:var(--yazi2)}
-  .kp-app .kp-pc-tablo .kp-c-bilgi>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .kp-app .kp-pc-tablo .kp-etiket{display:inline-flex;align-items:center;gap:4px;margin-right:4px;padding:2px 8px}
-  .kp-app .kp-pc-tablo .kp-d-yok{background:var(--gri-z);color:var(--soluk)}
-  .kp-app .kp-pc-tablo .kp-eylem-kutu{width:124px}
-  .kp-app .kp-pc-tablo .kp-eylem-kutu .kp-btn{min-height:34px;padding:0 10px;font-size:13.5px}
-  .kp-app .kp-pc-tablo .kp-eylem-kutu .olmaz{opacity:.55}
-  .kp-app .kp-pc-tablo .kp-bekliyor{min-height:34px}
+  .kp-app,html.p-dark .kp-app{background:var(--zemin)}
+  .kp-app{--zemin:#d9d5ee;--bina:#f7f5fb;--bodrum:#cbc6dd;--kat-cizgi:#d5d0e2;--cati:#a3164f}
+  html.p-dark .kp-app{--zemin:#100f1c;--bina:#1e1c2e;--bodrum:#15131f;--kat-cizgi:#34314a;--cati:#8a1343}
+  .kp-app .kp-bas{background:var(--zemin)}
+  .kp-app .kp-cerceve{display:block}
+  .kp-app .kp-nav{position:static;min-height:0;flex-direction:row;gap:4px;padding:0 22px 4px;background:none}
+  .kp-app .kp-nav button{min-height:40px;padding:0 14px;gap:8px;border-radius:20px;font-size:15px}
+  .kp-app .kp-nav button[aria-selected=true]{background:var(--yuz)}
+  .kp-app .kp-nav .kp-nav-ik,.kp-app .kp-nav-sayi{display:none}
+  .kp-app .kp-rozet{margin-left:2px}
+  .kp-app .kp-govde{max-width:1800px;padding:4px 28px 28px}
+  .kp-app .kp-ust-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 12px}
+  .kp-app .kp-ust-satir .kp-okul{flex:1 1 280px;width:auto;max-width:none;margin:0;min-height:48px}
+  .kp-app .kp-ust-satir .kp-okul b{flex:0 1 auto;font-size:22px;letter-spacing:-.5px}
+  .kp-app .kp-ust-satir .kp-toplu{flex:none;margin:0}
+  .kp-app .kp-ust-satir .kp-toplu .kp-btn,.kp-app .kp-ust-satir .kp-toplu .kp-btn-buyuk{min-height:44px;padding:0 16px;border-radius:22px;font-size:14px}
+  .kp-app .kp-ust-satir .kp-toplu .kp-diger-btn{margin-left:0}
+  .kp-app .kp-ust-satir .kp-toplu .kp-btn:not(.kp-btn-koyu,.kp-btn-birincil,.kp-btn-ac,.kp-btn-kilitle){background:var(--yuz)}
+  .kp-app .kp-ust-satir .kp-secim-bas{flex:1 1 100%;min-height:44px}
+  .kp-app :is(.kp-yeni-surum,.kp-toplu-guncel,.kp-takildi){background:var(--bina)}
+  /* Bina */
+  .kp-app .kp-cati{display:flex;align-items:center;justify-content:center;height:60px;background:var(--cati);clip-path:polygon(0 100%,7% 0,93% 0,100% 100%)}
+  .kp-app .kp-cati .kp-serit{margin:0;padding:3px;max-width:none;background:rgba(0,0,0,.2);box-shadow:none;border-radius:20px}
+  .kp-app .kp-cati .kp-serit button{min-height:36px;padding:0 14px;border-radius:17px}
+  .kp-app .kp-cati .kp-serit button:hover{background:rgba(255,255,255,.12)}
+  .kp-app .kp-cati .kp-serit button:not([aria-pressed=true]) :is(small,b){color:#fff}
+  .kp-app .kp-cati .kp-serit button[aria-pressed=true],html.p-dark .kp-app .kp-cati .kp-serit button[aria-pressed=true]{padding:0 14px;background:#fff}
+  .kp-app .kp-cati .kp-serit button[aria-pressed=true] :is(small,b){color:#7a0c3a}
+  .kp-app .kp-kat{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;padding:13px 14px;background:var(--bina);border-bottom:2px solid var(--kat-cizgi)}
+  .kp-app .kp-kat:last-child{border-bottom:0;border-radius:0 0 18px 18px}
+  .kp-app .kp-kat.bodrum{background:var(--bodrum);border-top:6px solid #8d86a6}
+  .kp-app .kp-kat:has(+.katsiz){border-bottom:0;border-radius:0 0 18px 18px}
+  .kp-app .kp-kat.bodrum .kp-btn{background:var(--bina)}
+  .kp-app .kp-kat.katsiz{margin-top:14px;border-radius:18px}
+  .kp-app .kp-kat-ad{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px}
+  .kp-app .kp-kat-ad h3{font-size:18px;font-weight:750;line-height:1.2;letter-spacing:-.3px}
+  .kp-app .kp-kat-ad .kp-btn{min-height:36px;padding:0 11px;gap:5px;font-size:13px;background:var(--kat-cizgi);color:var(--yazi)}
+  .kp-app .kp-kat-ad .kp-btn:hover{filter:brightness(.95)}
+  .kp-app .kp-bina .kp-izgara{margin:0;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+  .kp-app .kp-bina .kp-tahta{border-radius:14px;transition:opacity .15s}
+  .kp-app .kp-bina .kp-ekran{min-height:clamp(104px,14.5vh,142px);padding:9px 14px 11px;border-radius:14px;cursor:pointer}
+  .kp-app .kp-bina .kp-ekran:hover{filter:brightness(1.1)}
+  .kp-app .kp-bina .kp-ekran b{margin-top:4px;font-size:21px}.kp-app .kp-bina .kp-ekran b.uzun{font-size:17px}
+  .kp-app .kp-bina .kp-ekran-alt small{font-size:13px}
+  .kp-app .kp-bina .kp-tahta-eylem{right:8px}
+  .kp-app .kp-bina .kp-tahta:is(.yok,.baglaniyor) .kp-ekran{background:var(--zemin);outline-color:var(--silik)}
+  .kp-app .kp-bina .kp-kilitsiz.acik{--e1:#27667a;--e2:#17475a}
+  .kp-app .kp-bina .kp-tahta:is(.secili,.aktif){box-shadow:0 0 0 3px var(--bina),0 0 0 6px var(--mavi)}
+  .kp-app .kp-bina .kp-tahta.soluk:not(.aktif,.secili){opacity:.28}
   .kp-app .kp-secim-cubuk{background:var(--yuz);box-shadow:var(--golge)}
+  .kp-app .kp-bildirim-yer,.kp-app .kp-bildirim-yer.yukari{left:0}
+  .kp-app .kp-govde:not(:has(>.kp-ikili))>*{max-width:1000px}
   .kp-ui .kp-dlg.kp-diger{max-width:920px}
   .kp-app .kp-diger-izgara{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}
+  /* Ayrıntı: beyaz kart */
+  .kp-app .kp-ikili .kp-detay{--cam:var(--yuz2);--cam-k:var(--cizgi2);padding:18px;border-radius:22px;background:var(--yuz);box-sizing:border-box}
 }
-.kp-app .kp-gizli-yazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.kp-app .kp-pc-tablo .kp-ad-alt{display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.3;color:var(--soluk)}
-@media (min-width:1200px){.kp-app .kp-ikili.detayli{grid-template-columns:minmax(0,1fr) 420px}}
-/* Yer daralınca (ayrıntı açık ya da küçük pencere): bilgi adın altına iner, sürüm kalkar, uyarı yalnız simge */
-@media (min-width:900px) and (max-width:1099px){
-  .kp-app .kp-pc-tablo :is(.kp-c-surum,.kp-c-bilgi),.kp-app .kp-pc-tablo .kp-etiket>span{display:none}
-  .kp-app .kp-pc-tablo .kp-c-ad{width:auto}.kp-app .kp-pc-tablo .kp-c-uyari{width:74px}.kp-app .kp-pc-tablo .kp-ad-alt{display:block}
+@media (min-width:900px) and (max-width:1549px){.kp-app .kp-ust-satir .kp-okul b{font-size:18.5px;letter-spacing:-.4px}}
+/* Bölümler üst banta girer, Pano | Tahtalar geçişi sağa kayar */
+@media (min-width:1100px){
+  .kp-app .kp-nav{position:fixed;z-index:91;top:0;left:224px;height:60px;align-items:center;padding:0;box-sizing:border-box;width:auto;right:auto}
+  .kp-app .kp-bas .kp-orta{justify-content:flex-end;margin-right:8px}
 }
-@media (min-width:1200px) and (max-width:1599px){
-  .kp-app .detayli .kp-pc-tablo :is(.kp-c-surum,.kp-c-bilgi),.kp-app .detayli .kp-pc-tablo .kp-etiket>span{display:none}
-  .kp-app .detayli .kp-pc-tablo .kp-c-ad{width:auto}.kp-app .detayli .kp-pc-tablo .kp-c-uyari{width:74px}.kp-app .detayli .kp-pc-tablo .kp-ad-alt{display:block}
+@media (min-width:1200px){
+  .kp-app .kp-ikili.detayli{grid-template-columns:minmax(0,1fr) 380px;gap:24px}
+  .kp-app .kp-ikili.detayli .kp-detay{top:68px;max-height:calc(100vh - 84px)}
+  .kp-app .kp-ikili .kp-detay-bas{padding-left:4px}.kp-app .kp-ikili .kp-detay-bas>.kp-ikonbtn:first-child{display:none}
 }
-@media (min-width:1600px){.kp-app .detayli .kp-pc-tablo .kp-c-surum{display:none}.kp-app .detayli .kp-pc-tablo .kp-c-uyari{width:130px}}
