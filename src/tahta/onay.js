@@ -178,6 +178,7 @@ export function yenidenKurulumTasi(liste, eskiId, yeni) {
 export function tahtaAyarTasi(ayar, eskiId, yeniId) {
   if (!ayar || eskiId === yeniId) return ayar
   let y = ayar
+  for (const k of ['tahtaDuzenModlari', 'duzenSecimleri']) if (ayar[k] && ayar[k][eskiId] !== undefined) { const m = { ...ayar[k], [yeniId]: ayar[k][eskiId] }; delete m[eskiId]; y = { ...y, [k]: m } }
   const e = ayar.ekran
   if (e && e.ozel && Object.prototype.hasOwnProperty.call(e.ozel, eskiId)) {
     const ozel = { ...e.ozel, [yeniId]: e.ozel[eskiId] }

@@ -7,6 +7,7 @@ import { sifreOzeti } from '../../tahta/ogretmen.js'
 import { b64, indir, rastgele } from './yardim.js'
 import { Imza, Katman } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { DUZEN_MOD_ACIKLAMA } from './DuzenGonder.jsx'
 
 // Bütün tahtaların kilit ekranı: pano ya da sade (okul adı + saat). Tahta ayrıntısında tek tahtaya özel seçilebilir.
 function KilitEkrani({ ayar, say }) {
@@ -24,20 +25,17 @@ function KilitEkrani({ ayar, say }) {
 }
 
 // Masaüstü düzeni (v2.52): seçili okulun ayarı. Kilitli tahta panel açıkken bağlanınca, kilitsiz tahta zille ya da açılışta öğrenir.
-const DUZEN_ACIKLAMA = {
-  kilitli: 'Simgeler sürüklenemez. Silinen kısayol tahta açılınca geri gelir.',
-  sabit: 'Simgeler taşınabilir, tahta açılınca kayıtlı yerine döner.',
-  pasif: 'Bu okulda hiçbir tahtanın düzenine dokunulmaz. Kayıtlı düzen silinmez.'
-}
-function MasaustuDuzeni({ ayar, okul, okulAdi, say }) {
+function MasaustuDuzeni({ ayar, okul, okulAdi, dagit, ozel, say }) {
   const mod = duzenModuOku(ayar, okul), kd = kayitliDuzen(ayar, okul), kendi = !!kd && !!(ayar.masaustuDuzenleri || {})[okul]
   const sec = (m) => m !== mod && tahtaAyarIslem((a) => ({ ...a, duzenModlari: { ...(a.duzenModlari || {}), [okul]: m } }))
     .then(() => say(okulAdi + ', masaüstü düzeni: ' + DUZEN_MOD_AD[m] + '. Tahtalar yeniden başlayınca geçerli olur.'), (e) => say('Olmadı: ' + (e.code || e.message)))
   return (
     <Katman sinif="dolgu" ikon="tahta" renk="mor" baslik="Masaüstü düzeni" alt={DUZEN_MOD_AD[mod] + (kd ? ', ' + duzenYazi(kd) : ', henüz düzen alınmadı')}>
       <div className="kp-seg" role="group" aria-label="Masaüstü düzeni">{Object.keys(DUZEN_MOD_AD).map((m) => <button type="button" key={m} aria-pressed={mod === m} onClick={() => sec(m)}>{DUZEN_MOD_AD[m]}</button>)}</div>
-      <p style={{ margin: '12px 0 0' }}>{DUZEN_ACIKLAMA[mod]}</p>
+      <p style={{ margin: '12px 0 0' }}>{DUZEN_MOD_ACIKLAMA[mod]}</p>
+      {!!ozel && <p className="kp-ipucu" style={{ marginTop: 8 }}>{ozel} tahtada özel ayar var, bu seçim onları değiştirmez (tahta ayrıntısından değiştirilir).</p>}
       <p className="kp-ipucu" style={{ marginTop: 8 }}>Yalnız {okulAdi} için geçerlidir, yeni kurulan tahta da bu ayarla başlar.{kd && !kendi ? ' Bu okuldan henüz düzen alınmadı, ortak düzen kullanılıyor.' : ''} Yalnız düzeni olan tahtada çalışır. 1.0.60'tan eski tahtada simgeler taşınabilir ve açılışta geri döner.</p>
+      {kd && <button type="button" className="kp-btn kp-btn-birincil" style={{ marginTop: 12 }} disabled={dagit.surer} onClick={dagit.gonder}>{dagit.surer ? 'Gönderiliyor…' : 'Bu düzeni okullara gönder…'}</button>}
     </Katman>)
 }
 
@@ -125,14 +123,14 @@ async function yedektenEkle(dosya, { kasa, kasaKaydet, ayar, say, okulAdi }) {
     : r.uyusmayan.length ? 'Yedekteki anahtar okulun kayıtlı anahtarına uymuyor: ' + ad(r.uyusmayan) + '. Onayın verildiği cihazdan yeni yedek alın.' : 'Bu cihazda eksik okul anahtarı yok; yedekte yeni bir şey bulunmadı.')
 }
 
-export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSurumleri = [], say, kilitle }) {
+export function Ayarlar({ ayar, kasa, kasaKaydet, schools = [], okul, dersSurumleri = [], say, kilitle, duzenDagit, duzenOzel }) {
   const okulAdi = (id) => ((schools.find((x) => x.id === id) || {}).ad || id)
   return (
     <div className="kp-ayar-sayfa">
       <h2 className="kp-bolum-bas">Tahtalar</h2>
       <Sureler ayar={ayar} say={say} />
       <KilitEkrani ayar={ayar} say={say} />
-      <MasaustuDuzeni ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} say={say} />
+      <MasaustuDuzeni ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} dagit={duzenDagit} ozel={duzenOzel} say={say} />
       <DersSaatleri ayar={ayar} okul={okul} okulAdi={okulAdi(okul)} surumler={dersSurumleri} say={say} />
       <h2 className="kp-bolum-bas">Güvenlik</h2>
         <YoneticiSifre ayar={ayar} say={say} />

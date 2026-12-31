@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { duzenTemiz } from '../src/tahta/protokol.js'
 import { duzenBekletici, duzenBekletme, duzenEngel, duzenKaydet, duzenModuOku, duzenYazi, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../src/tahta/betik.js'
-import { betikAdPaketi, betikDuzenPaketi, gidecekAdlar, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
-import { esitlemeler } from '../src/tahta/onay.js'
+import { duzenDagit, kilitliHedefler, kilitsizPlani, ozelModlar, secimAl, secimleriAl, tahtaModuYaz } from '../src/tahta/duzenDagit.js'
+import { durumCoz, betikAdPaketi, betikDuzenPaketi, gidecekAdlar, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
+import { esitlemeler, tahtaAyarTasi } from '../src/tahta/onay.js'
 import { denemeAdayi, yayilimHal, yeniYayilim } from '../src/tahta/yayilim.js'
 
 const duzen = { v: 1, ekran: '1920x1080', simgeler: [{ ad: 'e-tahta.desktop', yer: '89,717' }, { ad: 'Öğretmen Dosyaları', yer: '91,317' }], sabit: { home: '91,17' }, gorunur: { home: true, network: false } }
@@ -84,4 +85,40 @@ test('düzen okula özel; almamış okul ortak düzeni kullanır', () => {
   a = duzenKaydet(a, 's', { ...k('Bt'), zaman: 2 }); assert.equal(kayitliDuzen(a, 'n').zaman, 2)   // ortak kayıt Bt ile yenilenir
   a = duzenKaydet(a, 'k', { ...k('8-A'), zaman: 3 }); assert.deepEqual(['k', 's', 'n'].map((o) => ad(a, o)), ['8-A', 'Bt', 'Bt'])
   assert.deepEqual(['x', 'y'].map((o) => ad(duzenKaydet({}, 'x', k('1')), o)), ['1', '1'])
+})
+
+test('tahtaya özel mod (v2.88): okulunkinin önüne geçer, iki tür tahtada, silinince okula döner', () => {
+  let a = { duzenModlari: { o: 'pasif' }, masaustuDuzeni: { duzen, tahta: 'Bt', zaman: 1 } }
+  a = tahtaModuYaz(a, ['o-1', 'o-t-2'], 'sabit', 5)
+  assert.equal(duzenModuOku(a, 'o', 'o-1'), 'sabit'); assert.equal(duzenModuOku(a, 'o', 'o-9'), 'pasif'); assert.equal(duzenModuOku(a, 'o'), 'pasif')
+  assert.ok(gonderilirDuzen(a, 'o', 'o-1')); assert.equal(gonderilirDuzen(a, 'o', 'o-9'), null); assert.deepEqual(ozelModlar(a, ['o-1', 'o-9']), ['o-1'])
+  const b = [{ tahta: 't-2', betik: '2.16.0', ad: 'pc2' }, { tahta: 't-3', betik: '2.16.0', ad: 'pc3' }]
+  assert.deepEqual(gidecekAdlar(a, 'o', b).map((x) => [x.tahta, x.duzenModu]), [['t-2', 'sabit'], ['t-3', 'pasif']])
+  // okul pasifken tek tahta kilitli: tahtaya kilitli gider
+  a = { ...tahtaModuYaz(a, ['o-t-2'], 'kilitli', 6), betikAdGiden: { 'o--t-2': 'pc2|duzen:pasif', 'o--t-3': 'pc3|duzen:pasif' } }
+  assert.deepEqual(gidecekAdlar(a, 'o', b).map((x) => [x.tahta, x.duzenModu]), [['t-2', 'kilitli']])
+  a = tahtaModuYaz(a, ['o-1'], 'okul', 7); assert.equal(duzenModuOku(a, 'o', 'o-1'), 'pasif')
+  assert.equal(duzenModuOku(tahtaAyarTasi(tahtaModuYaz({}, ['e'], 'sabit', 1), 'e', 'y'), 'o', 'y'), 'sabit')
+})
+test('kurulumda seçilen mod: bir kez alınır, sonraki panel seçimi kazanır', () => {
+  const d = durumCoz({ sonuc: 'tamam', tahta: 't-1', ad: 'pc', betik: '2.29.0', zaman: 100, ozet: 'kurulumda düzen: taşınabilir · tahta panele katıldı' })
+  assert.deepEqual(d.duzenSecim, { mod: 'sabit', zaman: 100 }); assert.equal(d.ozet, 'tahta panele katıldı')
+  assert.equal(durumCoz({ sonuc: 'tamam', tahta: 't-1', zaman: 1, ozet: 'yer imleri' }).duzenSecim, undefined)
+  let a = secimleriAl({}, 'o', [d]); assert.equal(duzenModuOku(a, 'o', 'o-t-1'), 'sabit'); assert.equal(secimleriAl(a, 'o', [d]), a)
+  a = tahtaModuYaz(a, ['o-t-1'], 'pasif', 200); assert.equal(secimleriAl(a, 'o', [d]), a)
+  a = tahtaModuYaz(a, ['o-t-1'], 'okul', 210); assert.equal(secimleriAl(a, 'o', [d]), a)
+  assert.equal(duzenModuOku(secimAl(a, 'o-t-1', { mod: 'kilitli', zaman: 300 }), 'o', 'o-t-1'), 'kilitli')   // yeniden kuruldu
+  const b = {}; for (const s of [undefined, null, {}, { mod: 'x', zaman: 1 }, { mod: 'pasif' }]) assert.equal(secimAl(b, 'k', s), b)
+})
+test('okullara dağıtma: kayıt, işaret, kilitsiz plan', () => {
+  const d = { surum: '1.0.60', betik: { surum: '2.16.0' } }, tumu = [{ id: 'a-1', okul: 'a' }, { id: 'b-1', okul: 'b' }, { id: 'b-2', okul: 'b' }, { id: 'c-1', okul: 'c' }], mod = { 'b-2': 'betik' }
+  const eski = { duzen: { ...duzen, sabit: {} }, tahta: 'eski', zaman: 1 }, idler = kilitliHedefler(tumu, ['a', 'b'], mod); assert.deepEqual(idler, ['a-1', 'b-1'])
+  let a = duzenDagit({ duzenModlari: { b: 'pasif' }, masaustuDuzenleri: { b: eski, c: eski } }, { kayit: { duzen, tahta: 'Bt' }, okullar: ['a', 'b'], kilitliler: idler, zaman: 9 })
+  assert.deepEqual(['a', 'b', 'c'].map((o) => kayitliDuzen(a, o).tahta), ['Bt', 'Bt', 'eski'])
+  assert.deepEqual(gidecekDuzen(a, 'a-1', 'a', d), duzen); assert.deepEqual(gidecekDuzen(a, 'b-1', 'b', d), duzen); assert.equal(gidecekDuzen(a, 'c-1', 'c', d), null)
+  assert.equal(duzenBekletme(a, 'a-1', 8), a); a = duzenBekletme(a, 'a-1', 9); assert.equal(gidecekDuzen(a, 'a-1', 'a', d), null)
+  const x = (tahta, betik, paket) => ({ tahta, betik, paket })
+  const p = kilitsizPlani(tumu, 'b', [x('b-2', '2.29.0', 4), x('t-7', '2.12.0', 4), x('b-1', '2.29.0', 0)], { ...mod, 'b-1': 'kilit' }, 4)
+  assert.deepEqual([p.hedefler.map((y) => y.tahta), p.eski, p.ayri], [['b-2'], 1, false])
+  assert.equal(kilitsizPlani(tumu, 'b', [x('b-2', '2.29.0', 3)], mod, 4).ayri, true)
 })

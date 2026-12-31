@@ -4,13 +4,14 @@
 import { useRef, useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
 import { duzenTemiz, yerImleriTemiz, tahtaAdiTemiz, AZAMI_YER_IMI, DUZEN_BETIK } from '../../tahta/protokol.js'
-import { SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, SONUC_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
+import { duzenModYazi, SIFIR_KILIT, SIFIR_SECENEK, duzenAktifMi, duzenBetikDestekli, duzenKaydet, duzenEngel, duzenYazi, kayitliDuzen, simgeSayisi, sistemEngel, ADIMLAR, BETIK_KILIT_SURUM, ISLEM_AD, SONUC_AD, betikDestekli, betikManifestoYap, betikOzet, betikSurumOku, hataYazi, kuyrukYazi, yerImiSatirlari, zamanCoz, AZAMI_BETIK } from '../../tahta/betik.js'
 import { pardusYazi } from '../../tahta/saglik.js'
 import { surumYazi } from '../../tahta/surumler.js'
 import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
 import { surumKarsilastir } from '../../tahta/toplu.js'
 import { bagli, tarih, useDiyalog, Bolum } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
+import { useDuzenModu } from './DuzenGonder.jsx'
 
 function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
   return (
@@ -69,7 +70,7 @@ export function DurumTablo({ v, surum, yol }) {
 // uyg: uygulamaDurumu. guncelleme, dosya, kilit, kayit, paket: ayrıntı sayfasının kendi satırları (v2.56: betikli tahtayla aynı başlık ve sıra).
 export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, kayit, paket }) {
   const dlg = useDiyalog()
-  const kom = useBetikKomut(t, d, b, say)
+  const kom = useBetikKomut(t, d, b, say), duzenModu = useDuzenModu({ ayar, okul: t.okul, say })
   const [durum, setDurum] = useState(null), [yerAcik, setYerAcik] = useState(null)
   const oz = betikOzet(d.betik, d.surum)
   const uygula = async () => {
@@ -110,7 +111,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
     try { await tahtaAyarIslem((a) => duzenKaydet(a, t.okul, { duzen, tahta: t.ad, zaman: Date.now() })); say('✓ ' + t.ad + ' düzeni alındı. Şimdi öteki tahtalara gönderebilirsiniz.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   const duzenGonder = async () => {
-    if (!duzenAktifMi(ayar, t.okul)) return say('Masaüstü düzeni pasif. Ayarlar > Masaüstü düzeni\'nden Kilitli ya da Taşınabilir yapın.')
+    if (!duzenAktifMi(ayar, t.okul, t.id)) return say(t.ad + ': masaüstü düzeni pasif. Önce yukarıdaki Masaüstü düzeni satırından Kilitli ya da Taşınabilir yapın.')
     const engel = duzenEngel(d.surum, d.betik && d.betik.surum)
     if (engel) return say(t.ad + ': ' + engel)
     if (!(await dlg.onay({ baslik: 'Masaüstü düzeni ' + t.ad + ' tahtasına gönderilsin mi?', tamam: 'Gönder',
@@ -151,8 +152,9 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
       </div></Bolum>
       <Bolum sekme="ayarlar" baslik="Masaüstü ve dosya"><div className="kp-satirlar">
         {dosya}
+        <Satir ikon="duzen" renk="mor" ad="Masaüstü düzeni" alt={duzenModYazi(ayar, t.okul, t.id)} f={() => duzenModu([t.id], t.ad)} ok="sag" />
         <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt="Sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
-        {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul) ? duzenYazi(kd) : 'Ayarlarda pasif'} f={duzenGonder} ok="sag" />}
+        {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul, t.id) ? duzenYazi(kd) : 'Bu tahtada düzen pasif'} f={duzenGonder} ok="sag" />}
       </div></Bolum>
       {kilit}
       <Bolum sekme="durum" baslik="Kayıtlar" not={oz.yazi}><div className="kp-satirlar">

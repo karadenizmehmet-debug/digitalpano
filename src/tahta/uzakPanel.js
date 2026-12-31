@@ -5,6 +5,10 @@ import { kutuyaKoy } from './ogretmen.js'
 import { surumKarsilastir } from './toplu.js'
 import { UZAK_SURUM, b64url, biletMetni, cozB64, uzakOdaUret } from './uzak.js'
 
+// Beklemeden bağlan (v2.88): açık tahtadaki 60 saniyelik izin sorusu geçilir. Tahtada "Uzaktan yardım açık" bandı ve Bitir yine görünür.
+const GEC_SURUM = '1.0.80'
+export const gecDestekli = (surum) => /^\d+\.\d+\.\d+$/.test(surum || '') && surumKarsilastir(surum, GEC_SURUM) >= 0
+
 const YINELE_MS = 4000, HAZIRLIK_MS = 4 * 60000
 
 // Bağlanılamıyorsa nedeni, bağlanılabiliyorsa null.

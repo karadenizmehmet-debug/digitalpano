@@ -4,6 +4,7 @@
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { yerAl, yerBirak } from './hatSirasi.js'
 import { imzala } from './imza.js'
+import { duzenModuOku } from './betik.js'
 import { SIFIR_ADIMLARI, SIFIR_BETIK, AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
 export const BETIKLI_SURUM = '2.5.0'
@@ -84,7 +85,7 @@ export const gidecekAdlar = (ayar, okul, betikler, kilitAdlari = {}) => betikler
   .filter((x) => adDestekli(x.betik) && tahtaKimligi(x.tahta))
   .map((x) => {
     const giden = ((ayar && ayar.betikAdGiden) || {})[paketKimligi(okul, x.tahta)], bilir = surumKarsilastirBasit(x.betik, DUZEN_MOD_BETIK) >= 0
-    const secili = ayar && ayar.duzenModlari && ayar.duzenModlari[okul], mod = DUZEN_MODLARI.includes(secili) ? secili : 'kilitli', ozel = bilir && mod !== 'kilitli'   // kilitli: tahtanın varsayılanı
+    const mod = duzenModuOku(ayar, okul, kilitKimligi(okul, x.tahta)), ozel = bilir && mod !== 'kilitli'   // kilitli: tahtanın varsayılanı
     // Adı verilmemiş tahtaya da ayar gitmeli: o zaman tahtanın kendi adı kullanılır.
     const ad = betikAdi(ayar, okul, { ...x, ad: '' }, kilitAdlari) || (ozel || (bilir && String(giden || '').includes(MOD_IZ)) ? x.ad : '')
     const iz = ad + (ozel ? MOD_IZ + mod : '')
@@ -285,13 +286,17 @@ export async function betikDosyasiAyikla(u8) {
 }
 
 // Firestore REST'ten gelen betikDurum belgesi (tahta yazar) → düz nesne. Bozuksa null.
+// Kurulum penceresinde seçilen düzen modu özetin başında gelir (betik 2.29.0): "kurulumda düzen: pasif · …"
+const SECIM = /^kurulumda düzen: (kilitli|taşınabilir|pasif) · /
 export function durumCoz(d) {
   if (!d || typeof d !== 'object') return null
   const sonuc = ['tamam', 'uyari', 'hata'].includes(d.sonuc) ? d.sonuc : null
   if (!sonuc || typeof d.tahta !== 'string') return null
+  const ozet = String(d.ozet || '').slice(0, 300), sm = SECIM.exec(ozet)
   return {
+    ...(sm && Number.isFinite(d.zaman) ? { duzenSecim: { mod: sm[1] === 'taşınabilir' ? 'sabit' : sm[1], zaman: d.zaman } } : {}),
     tahta: String(d.tahta).slice(0, 60), ad: String(d.ad || d.tahta).slice(0, 60), betik: surumMu(d.betik) ? d.betik : '?',
-    paket: Number.isInteger(d.paket) ? d.paket : null, sonuc, ozet: String(d.ozet || '').slice(0, 300),
+    paket: Number.isInteger(d.paket) ? d.paket : null, sonuc, ozet: ozet.replace(SECIM, ''),
     paketSayisi: Number.isInteger(d.paketSayisi) && d.paketSayisi >= 0 ? d.paketSayisi : null,
     yenidenBaslat: d.yenidenBaslat === true, zaman: Number.isFinite(d.zaman) ? d.zaman : null, sureSn: Number.isInteger(d.sureSn) ? d.sureSn : null,
     tahtaPaket: Number.isInteger(d.tahtaPaket) && d.tahtaPaket >= 0 ? d.tahtaPaket : null

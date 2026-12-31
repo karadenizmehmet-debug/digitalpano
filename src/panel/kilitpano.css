@@ -580,6 +580,7 @@ html.p-dark .kp-app .kp-serit button[aria-pressed=true]{background:rgba(255,255,
 .kp-uzak main{flex:1;min-height:0;position:relative;overflow:hidden;background:#000;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .kp-uzak canvas{position:absolute;left:0;top:0;transform-origin:0 0;visibility:hidden}
 .kp-uzak-durum{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:rgba(0,0,0,.72)}.kp-uzak-durum p{max-width:340px;margin:0;font-size:17px}.kp-uzak-durum .kp-don{display:block;margin:0 auto 14px}
+.kp-uzak-durum{align-content:center;gap:18px}.kp-uzak .kp-uzak-gec{min-height:48px;padding:0 24px;font-weight:600;touch-action:manipulation}
 .kp-uzak-sira{display:flex;gap:6px;padding:6px 8px 0}.kp-uzak-sira:last-child{padding-bottom:6px}.kp-uzak-sira>button{flex:1;min-width:0}
 .kp-uzak-sira.kay{overflow-x:auto}.kp-uzak-sira.kay>button{flex:none;min-width:44px}
 .kp-uzak input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #33425f;border-radius:10px;background:#18233a;color:#f2f5fa;font:inherit}.kp-uzak form>button{flex:none}

@@ -36,13 +36,18 @@ export function kayitliDuzen(ayar, okul) {
 // panel düzeni bir kez gönderir ve işareti kaldırır.
 // Okulun ayarı (v2.52): ayar.duzenModlari[okul] kilitli (varsayılan) | sabit | pasif. Pasifken hiçbir tahtaya düzen gitmez, tahtalar da geri yüklemez. Kayıt silinmez.
 export const DUZEN_MOD_AD = { kilitli: 'Kilitli', sabit: 'Taşınabilir', pasif: 'Pasif' }
-export const duzenModuOku = (ayar, okul) => { const m = ayar && ayar.duzenModlari && ayar.duzenModlari[okul]; return DUZEN_MODLARI.includes(m) ? m : 'kilitli' }
-export const duzenAktifMi = (ayar, okul) => duzenModuOku(ayar, okul) !== 'pasif'
-export const gonderilirDuzen = (ayar, okul) => (duzenAktifMi(ayar, okul) ? kayitliDuzen(ayar, okul) : null)
+// Tahtaya özel mod (v2.88): ayar.tahtaDuzenModlari[kimlik] okulunkinin önüne geçer. kimlik verilmezse okulun ayarı.
+export const duzenOzelMod = (ayar, kimlik) => { const m = kimlik && ayar && ayar.tahtaDuzenModlari && ayar.tahtaDuzenModlari[kimlik]; return DUZEN_MODLARI.includes(m) ? m : null }
+export const duzenModuOku = (ayar, okul, kimlik = null) => { const m = duzenOzelMod(ayar, kimlik) || (ayar && ayar.duzenModlari && ayar.duzenModlari[okul]); return DUZEN_MODLARI.includes(m) ? m : 'kilitli' }
+export const duzenAktifMi = (ayar, okul, kimlik = null) => duzenModuOku(ayar, okul, kimlik) !== 'pasif'
+export const gonderilirDuzen = (ayar, okul, kimlik = null) => (duzenAktifMi(ayar, okul, kimlik) ? kayitliDuzen(ayar, okul) : null)
+export const duzenModYazi = (ayar, okul, kimlik) => DUZEN_MOD_AD[duzenModuOku(ayar, okul, kimlik)] + (duzenOzelMod(ayar, kimlik) ? ' · bu tahtaya özel' : ' · okul ayarı')
 export const duzenBekletici = (a, id) => ({ ...a, duzenBekler: { ...(a.duzenBekler || {}), [id]: true } })
-export const duzenBekletme = (a, id) => { const y = { ...(a.duzenBekler || {}) }; delete y[id]; return { ...a, duzenBekler: y } }
+// deger verilirse yalnız işaret hâlâ oysa kalkar: gönderim sürerken yeni düzen dağıtılmış olabilir.
+export const duzenBekletme = (a, id, deger) => { if (deger !== undefined && (a.duzenBekler || {})[id] !== deger) return a; const y = { ...(a.duzenBekler || {}) }; delete y[id]; return { ...a, duzenBekler: y } }
 export function gidecekDuzen(a, id, okul, durum) {
-  const k = a && a.duzenBekler && a.duzenBekler[id] === true ? gonderilirDuzen(a, okul) : null
+  // true: yeni tahta, düzeni yoksa alır. Sayı (v2.88): panelden dağıtıldı, her durumda alır; pasif tahta saklar ama uygulamaz.
+  const i = a && a.duzenBekler && a.duzenBekler[id], k = i === true ? gonderilirDuzen(a, okul, id) : Number.isFinite(i) ? kayitliDuzen(a, okul) : null
   return k && !duzenEngel(durum.surum, durum.betik && durum.betik.surum) ? k.duzen : null
 }
 // Alınan düzen okulun olur. Ortak kayıt (kendi düzeni olmayan okullar için) yoksa ya da bu okuldan gelmişse o da yenilenir.
