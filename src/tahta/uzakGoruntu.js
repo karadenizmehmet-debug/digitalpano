@@ -2,6 +2,8 @@
 // Panelin React'inden bağımsızdır (kp/Uzak.jsx kurar). Mehmet Karadeniz, 2026-2027
 import { alindiPaketi, jsonMu, sayi, uzakBaglan, uzakPeerAdi } from './uzak.js'
 
+// Saf: iki dokunma çift sayılır mı (en çok 500 ms ara, 30 ekran pikseli kayma).
+export const ciftDokunma = (a, b) => !!a && b.t - a.t <= 500 && Math.hypot(b.x - a.x, b.y - a.y) <= 30
 export const goruntuDestekli = () => typeof window !== 'undefined' && 'VideoDecoder' in window
 
 // alan: dokunulan kutu, tuval: içindeki canvas. olay({ tur: 'hat', durum, yol } | 'izin-bekliyor' | 'basladi' | 'goruntu' | 'olcum' | 'son' | 'sag')
@@ -56,6 +58,13 @@ export async function uzakGoruntu({ alan, tuval, oturum, Peer, olay, adres, sunu
   const yer = (e) => { const r = alan.getBoundingClientRect(); return { x: (e.clientX - r.left - kx) / (tuval.width * olcek), y: (e.clientY - r.top - ky) / (tuval.height * olcek) } }
   const icinde = (p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
   const ikili = () => { const [a, b] = [...parmak.values()], r = alan.getBoundingClientRect(); return { x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, u: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) } }
+  // Çift dokunmada parmak kayar ve ağ aralığı uzatır; tahta 5 pikselden çok kayanı çift saymaz. İkincisi ilkinin yerine, çift tık olarak gider.
+  let onceki = null
+  function dokunuldu(p, e) {
+    const cift = !sagKip && ciftDokunma(onceki, { t: e.timeStamp, x: e.clientX, y: e.clientY })
+    girdi({ i: sagKip ? 'sag' : cift ? 'cift' : 'tik', ...(cift ? onceki.p : p) })
+    onceki = cift || sagKip ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY, p }
+  }
   const sagBirak = () => { sagKip = false; olay({ tur: 'sag', acik: false }) }
   let sonGit = 0
   const fareMi = (e) => e.pointerType === 'mouse'
@@ -87,7 +96,7 @@ export async function uzakGoruntu({ alan, tuval, oturum, Peer, olay, adres, sunu
       h.d = d; return
     }
     const p = yer(e)
-    if (hareket.tur === 'dokun' && Math.hypot(e.clientX - hareket.cx, e.clientY - hareket.cy) > 9) { clearTimeout(hareket.zaman); hareket.tur = 'surukle'; girdi({ i: 'bas', ...hareket.p }) }
+    if (hareket.tur === 'dokun' && Math.hypot(e.clientX - hareket.cx, e.clientY - hareket.cy) > 12) { clearTimeout(hareket.zaman); hareket.tur = 'surukle'; girdi({ i: 'bas', ...hareket.p }) }
     if (hareket.tur === 'surukle') { hareket.son = p; const t = performance.now(); if (t - sonGit > 33) { sonGit = t; girdi({ i: 'git', ...p }) } }
   })
   function kalkti(e) {
@@ -96,7 +105,7 @@ export async function uzakGoruntu({ alan, tuval, oturum, Peer, olay, adres, sunu
     if (hareket.tur === 'iki') { if (!parmak.size) hareket = null; return }
     clearTimeout(hareket.zaman)
     if (hareket.tur === 'surukle') { girdi({ i: 'git', ...hareket.son }); girdi({ i: 'birak', ...hareket.son }) }
-    else if (hareket.tur === 'dokun' && e.type === 'pointerup') { girdi({ i: sagKip ? 'sag' : 'tik', ...hareket.p }); sagBirak() }
+    else if (hareket.tur === 'dokun' && e.type === 'pointerup') { dokunuldu(hareket.p, e); sagBirak() }
     hareket = null
   }
   dinle('pointerup', kalkti); dinle('pointercancel', kalkti)

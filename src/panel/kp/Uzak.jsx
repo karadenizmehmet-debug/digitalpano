@@ -1,4 +1,4 @@
-// Kilit-Pano: uzaktan ekran (v2.82, kilit 1.0.73+). Açık tahtada "Yardım et" (öğretmen izin verir), kilitli tahtada
+// Kilit-Pano: uzaktan ekran (v2.82, kilit 1.0.73+). Açık tahtada "Yardım et" (öğretmen izin verir ya da 60 sn reddetmez), kilitli tahtada
 // "Arkada bağlan" (tahtada kilit ekranı durur). Tam ekran açılır; geri tuşu kapatır. Mehmet Karadeniz, 2026-2027
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -21,7 +21,7 @@ export function UzakSatir({ t, d, b, kasa, say }) {
   }
   return (<>
     <button type="button" className="kp-satir" onClick={ac}><span className="kp-kutu-ik civit"><Ikon ad="tahta" boy={19} /></span>
-      <span className="kp-satir-ad"><b>{kilitli ? 'Arkada bağlan' : 'Yardım et'}</b><small>{sebep || (kilitli ? 'Kilit ekranı durur, arkadaki masaüstünü kullanırsınız' : 'Tahtada izin verilince ekranı görür ve kullanırsınız')}</small></span>
+      <span className="kp-satir-ad"><b>{kilitli ? 'Arkada bağlan' : 'Yardım et'}</b><small>{sebep || (kilitli ? 'Kilit ekranı durur, arkadaki masaüstünü kullanırsınız' : 'Tahtada sorulur, 60 saniyede reddedilmezse bağlanır')}</small></span>
       <span className="kp-ok-ikon"><Ikon ad="sag" boy={18} /></span></button>
     {kip && <UzakEkran t={t} b={b} gizli={kasa.gizli} kip={kip} kapat={() => setKip(null)} />}
   </>)
@@ -44,7 +44,7 @@ function UzakEkran({ t, b, gizli, kip, kapat }) {
     const olay = (o) => {
       if (iptal) return
       if (o.tur === 'hat' && !(o.durum === 'bagli' && izinBekler)) setYazi(HAT[o.durum] || '')
-      if (o.tur === 'izin-bekliyor') { izinBekler = true; setYazi('Tahtada izin bekleniyor. Öğretmen "İzin ver"e dokunmalı.') }
+      if (o.tur === 'izin-bekliyor') { izinBekler = true; setYazi('Tahtada izin bekleniyor. 60 saniye içinde reddedilmezse kendiliğinden bağlanır.') }
       if (o.tur === 'basladi') { izinBekler = false; setYazi('Görüntü bekleniyor…') }
       if (o.tur === 'goruntu') setYazi('')
       if (o.tur === 'olcum') setOlcum(o)

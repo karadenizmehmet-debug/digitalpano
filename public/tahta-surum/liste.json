@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.74",
+      "betik": "2.27.0",
+      "boyut": 1502140,
+      "sha256": "57a0ea365f16580775e475fe9b6d1bc4232b2cb9a40e04657e68570dae45ed13",
+      "tarih": "31 Aralık 2026",
+      "not": "Uzaktan ekran: dokunma düzeldi, yardım 60 saniyede reddedilmezse bağlanır"
+    },
+    {
       "surum": "1.0.73",
       "betik": "2.27.0",
       "boyut": 1501921,
@@ -15,14 +23,6 @@
       "sha256": "cd83c386a91e15d11b3bda4cbecca90707dbbe48fc558d745c805e28b434439b",
       "tarih": "30 Aralık 2026",
       "not": "Donup kapatılan tahtada son durum ve neden kaydı; sık düzgün kapanmayan tahta uyarısı"
-    },
-    {
-      "surum": "1.0.71",
-      "betik": "2.26.0",
-      "boyut": 1477881,
-      "sha256": "dd3af968662693deab73cce49fd2824452c96c5ee1aba9a4c10aaf21de2d74ea",
-      "tarih": "30 Aralık 2026",
-      "not": "Tahta takıldı bildirimi panelin en üstünde uyarı olarak çıkar"
     }
   ]
 }
