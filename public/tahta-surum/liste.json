@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.81",
+      "betik": "2.30.0",
+      "boyut": 1512837,
+      "sha256": "ef4275d27de12caeabea74d529ada4ab5d1959f71691974b966b144fa33b7c56",
+      "tarih": "31 Aralık 2026",
+      "not": "Betikli tahtalarda da uzaktan kontrol: Yardım et ve Arkada bağlan"
+    },
+    {
       "surum": "1.0.80",
       "betik": "2.29.0",
       "boyut": 1508904,
@@ -15,14 +23,6 @@
       "sha256": "c8ba2af03e6afc274f82822a8ddc7d461df09f7c53fcc70cd48ad93f9f9e2290",
       "tarih": "31 Aralık 2026",
       "not": "Tahta Ayar: Kur'dan sonra pencerenin yarıda kalması düzeldi"
-    },
-    {
-      "surum": "1.0.78",
-      "betik": "2.28.0",
-      "boyut": 1506033,
-      "sha256": "b979388868d82e5ba81d5924f5ba2175af23664a299a2289c5eb04c763fef2dc",
-      "tarih": "31 Aralık 2026",
-      "not": "etapadmin oturumunda da güncellenir; reddedilirse nedeni yazılır"
     }
   ]
 }

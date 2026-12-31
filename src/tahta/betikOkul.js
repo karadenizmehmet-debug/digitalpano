@@ -196,7 +196,7 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
 // israrMs (v2.70.2): tahta o sırada başka bir isteği yürütüyorsa zil alınmaz; bu süre boyunca yeniden denenir. Aynı istek iki kez ulaşsa da
 // tahta bir kez uygular (tek kullanımlık yanıt numarası).
-async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000, israrMs = 0, araMs = 2000, sinyal = null, zil = {} }) {
+export async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000, israrMs = 0, araMs = 2000, sinyal = null, zil = {} }) {
   const bas = Date.now(), ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs + israrMs)
   if (sinyal) sinyal.addEventListener('abort', () => ac.abort())
   const bekle = (async () => {

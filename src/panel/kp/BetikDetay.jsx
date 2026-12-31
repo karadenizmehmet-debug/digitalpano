@@ -12,6 +12,7 @@ import { useSurumSec } from './SurumSec.jsx'
 import { pardusYazi, saglikDestekli, sogutmaDestekli } from '../../tahta/saglik.js'
 import { SaglikBolum, useSaglikNokta } from './Saglik.jsx'
 import { DurumTablo } from './TahtaAyar.jsx'
+import { BetikUzak } from './BetikUzak.jsx'
 
 function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
   return (
@@ -22,7 +23,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, duzenGonder, duzenMod, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ okul, kasa, ayar, uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, duzenGonder, duzenMod, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const saglikNokta = useSaglikNokta('b:' + x.tahta), eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -70,6 +71,8 @@ export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer,
         </div>
         {acik === true && karanlik && <p className="kp-ipucu" role="status" style={{ margin: '-6px 0 14px' }}>Ekran karartılmış. Uyandır deyince ya da tahtaya dokununca açılır.</p>}
         {acik === true && istekSebep && <p className="kp-ipucu" style={{ margin: '-6px 0 14px' }}>{istekSebep}</p>}
+
+        <BetikUzak x={x} ad={ad} okul={okul} acik={acik} depo={depo} surumler={surumler} kasa={kasa} ayar={ayar} say={say} />
 
         {/* Kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı sekmeler, aynı sıra */}
         <DetaySekmeler nokta={{ durum: saglikNokta, guncelle: (uyg && uyg.tur === 'uyari') || pardus > 0 ? 'uyari' : null }}>

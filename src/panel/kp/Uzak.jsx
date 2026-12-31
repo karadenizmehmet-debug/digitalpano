@@ -27,7 +27,7 @@ export function UzakSatir({ t, d, b, kasa, say }) {
   </>)
 }
 
-function UzakEkran({ gecilir, t, b, gizli, kip, kapat }) {
+export function UzakEkran({ iste, gecilir, t, b, gizli, kip, kapat }) {
   const alan = useRef(null), tuval = useRef(null), g = useRef(null), girdi = useRef(null), kapatRef = useRef(kapat)
   const [yazi, setYazi] = useState('Tahtaya istek gönderiliyor…'), [bekler, setBekler] = useState(false), [son, setSon] = useState(false), [olcum, setOlcum] = useState(null), [klavye, setKlavye] = useState(false), [sag, setSag] = useState(false), [metin, setMetin] = useState('')
   const kutu = useRef(null), [gizle, setGizle] = useState(false), [yan, setYan] = useState(false), parmakli = useRef(window.matchMedia('(pointer: coarse)').matches).current
@@ -54,7 +54,7 @@ function UzakEkran({ gecilir, t, b, gizli, kip, kapat }) {
     }
     ;(async () => {
       try {
-        const oturum = await uzakIste({ b, t, gizli, kip, iptal: () => iptal, hazirlaniyor: () => setYazi('İlk kullanım: gerekli programlar tahtaya indiriliyor. Bir dakika kadar sürebilir.') })
+        const oturum = await (iste || uzakIste)({ b, t, gizli, kip, iptal: () => iptal, hazirlaniyor: () => setYazi('İlk kullanım: gerekli programlar tahtaya indiriliyor. Bir dakika kadar sürebilir.') })
         if (!oturum || iptal) return
         setYazi(HAT.baglaniyor)
         let Peer = null

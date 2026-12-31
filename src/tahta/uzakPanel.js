@@ -18,7 +18,7 @@ export function uzakSebep(d, t) {
   if (typeof d.kilitli !== 'boolean') return 'Tahtanın durumu bekleniyor'
   return t.yardimciAcik ? null : 'Kurulum bilgisinde kutu anahtarı eksik'
 }
-const HATA = { kilitli: 'tahta kilitlendi, yeniden deneyin', acik: 'tahta açıldı, yeniden deneyin', 'arka-internet': 'gerekli programlar indirilemedi, tahtanın internetine bakın', 'arka-paket': 'gerekli programlar açılamadı', 'arka-yer': 'tahtada yer az', 'arka-hata': 'gerekli programlar hazırlanamadı', uzun: 'hazırlık uzun sürdü, birazdan yeniden deneyin' }
+export const HATA = { kilitli: 'tahta kilitlendi, yeniden deneyin', acik: 'tahta açıldı, yeniden deneyin', 'arka-internet': 'gerekli programlar indirilemedi, tahtanın internetine bakın', 'arka-paket': 'gerekli programlar açılamadı', 'arka-yer': 'tahtada yer az', 'arka-hata': 'gerekli programlar hazırlanamadı', uzun: 'hazırlık uzun sürdü, birazdan yeniden deneyin' }
 export const uzakHataYazi = (kod) => HATA[kod] || 'tahta kabul etmedi'
 // Tahtanın oturumu bitirme nedeni → ekranda görünen yazı
 export const BITIS = { 'izin-yok': 'Tahtada izin verilmedi.', tahtadan: 'Tahtadan bitirildi.', kilitlendi: 'Tahta kilitlendi, bağlantı bitti.', acildi: 'Tahta açıldı, arka masaüstü kapandı.', hareketsiz: '10 dakika dokunulmadı, bağlantı kapandı.', sure: 'Bir saatlik süre doldu.', yeni: 'Tahtaya başka bir yerden bağlanıldı.', ekran: 'Tahtanın ekranı alınamadı.', baskasi: 'Tahtaya başka bir yerden bağlanıldı.' }
