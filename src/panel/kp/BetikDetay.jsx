@@ -22,7 +22,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, duzenMod, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, duzenGonder, duzenMod, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const saglikNokta = useSaglikNokta('b:' + x.tahta), eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -87,7 +87,7 @@ export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer,
         <Bolum sekme="ayarlar" baslik="Masaüstü"><div className="kp-satirlar">
           <Satir ikon="duzen" renk="mor" ad="Masaüstü düzeni" alt={modEski ? 'Önce uygulamayı güncelleyin' : duzenMod.yazi} kapali={modEski} f={() => duzenMod.f(ad)} />
           <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Sabitlenen simge yerlerini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
-          {duzen && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Önce uygulamayı güncelleyin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => gonder(hedef, { ekler: ['duzen'] })} />}
+          {duzen && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Önce uygulamayı güncelleyin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => duzenGonder(hedef)} />}
         </div></Bolum>
         <Bolum sekme="ayarlar" baslik="Giriş"><div className="kp-satirlar">
           <Satir ikon="kilit" ad="Otomatik giriş" alt={otoGirisDestekli(x.betik) ? 'Aç ya da kapat · yeniden başlayınca geçerli olur' : 'Önce uygulamayı güncelleyin'} kapali={surer || !otoGirisDestekli(x.betik)} f={() => otoGiris(hedef)} />

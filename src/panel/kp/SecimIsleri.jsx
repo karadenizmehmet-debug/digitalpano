@@ -6,6 +6,7 @@ import { gucGonder, istekGonder, kilitKimligi, mesajGonder } from '../../tahta/b
 import { secimPlani, secimSayi, secimSonucYazi } from '../../tahta/secim.js'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { useDiyalog } from './ortak.jsx'
+import { useDuzenSec } from './DuzenGonder.jsx'
 
 const ZIL_NEDEN = { ulasilamadi: 'ulaşılamadı', 'oturum-yok': 'giriş ekranında', saat: 'saati yanlış', mesgul: 'güncelleme sürüyor', suruyor: 'geri sayım sürüyor', 'yanit-yok': 'yanıt vermedi' }
 
@@ -16,8 +17,8 @@ async function sirayla(l, f, n = 4) {
 }
 
 // kilitli: [{ t, d }], betikli: [{ x, ad, acik }] (seçili olanlar). topluGonder: useBetikGonder'den. kapandi: kapatılan betikli tahta kimlikleri.
-export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kapandi, ekranIsle }) {
-  const dlg = useDiyalog(), [yer, setYer] = useState(null), [surer, setSurer] = useState(false)
+export function useSecimIsleri({ schools = [], okul, kasa, ayar, say, baglar, topluGonder, kapandi, ekranIsle }) {
+  const dlg = useDiyalog(), duzenSec = useDuzenSec({ ayar, schools, say }), [yer, setYer] = useState(null), [surer, setSurer] = useState(false)
   const yap = async (is, kilitli, betikli) => {
     const n = kilitli.length + betikli.length, kac = n + ' tahta' + (kilitli.length && betikli.length ? ' (' + kilitli.length + ' kilitli, ' + betikli.length + ' kilitsiz)' : ''), v = {}, pasif = []
     const bekler = [kilitli.length && 'Kilitli türde açık olan tahta, kilitlenince uygular.', betikli.length && 'Kilitsiz tahta açıksa hemen, kapalıysa açılınca uygular.'].filter(Boolean).join(' ')
@@ -42,8 +43,9 @@ export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kap
       const aktif = ({ t, x, ad }) => { const e = duzenAktifMi(ayar, okul, t ? t.id : kilitKimligi(okul, x.tahta)); if (!e) pasif.push({ ad: t ? t.ad : ad, neden: 'düzeni pasif' }); return e }
       kilitli = kilitli.filter(aktif); betikli = betikli.filter(aktif)
       if (!kilitli.length && !betikli.length) return say('Seçilen tahtalarda masaüstü düzeni pasif.')
-      if (!(await dlg.onay({ baslik: 'Düzen ' + kac + ' için gönderilsin mi?', tamam: 'Gönder', metin: duzenYazi(kd) + '. ' + bekler + ' Simgeler tahta yeniden başlayınca yerine geçer.' }))) return
-      v.duzen = kd.duzen
+      const kayit = await duzenSec('Düzen ' + kac + ' için gönderilsin mi?', bekler + ' Simgeler tahta yeniden başlayınca yerine geçer.')
+      if (!kayit) return
+      v.duzen = kayit.duzen
     } else if (is === 'sistem') {
       if (betikli.length) {
         v.sistemZaman = await dlg.sec({ baslik: kac + ': Pardus güncellensin mi?', tamam: 'Güncelle', deger: 'acilista', etiket: 'Kilitsiz tahtalarda ne zaman yapılsın?', metin: kilitli.length ? 'Kilitli türdeki tahtalar kilitliyken günceller.' : '',

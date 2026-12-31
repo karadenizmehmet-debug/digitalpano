@@ -62,7 +62,7 @@ export function useBetikGonder({ okul, okulAdi, kasa, ayar, say, tahtalar, yukle
       }
       const ekler = [{ deger: 'sistem', ad: 'Sistemi güncelle (Pardus/ETAP)' }]
       ekler.unshift({ deger: 'imler', ad: 'Yer imleri (sık kullanılanlar)', alt: (imler ? imler.length + ' site' + (hedef ? (kendi ? ', bu tahtanın listesi' : ', okulun listesi') : '') : 'Liste boş') + '. Gönder\'e basınca liste açılır: site ekleyip çıkarabilirsiniz.' })
-      const kd = gonderilirDuzen(ayar, okul)
+      const kd = on.duzenKayit || gonderilirDuzen(ayar, okul)   // duzenKayit (v2.89.1): seçilen düzen, başka okulunki de olabilir
       if (kd) ekler.push({ deger: 'duzen', ad: 'Masaüstü düzeni', alt: duzenYazi(kd) + '. Tahta yeniden başlayınca yerleşir.' })
       const eskiBetik = hedef && !tahtaPaketDestekli(hedef.betik) && !(dosyaSurum && tahtaPaketDestekli(dosyaSurum))
       const metin = hedef

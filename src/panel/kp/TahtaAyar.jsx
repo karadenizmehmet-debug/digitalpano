@@ -11,7 +11,7 @@ import { seciliSifirDestekli } from '../../tahta/betikOkul.js'
 import { surumKarsilastir } from '../../tahta/toplu.js'
 import { bagli, tarih, useDiyalog, Bolum } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
-import { useDuzenModu } from './DuzenGonder.jsx'
+import { duzenSatirYazi, useDuzenModu, useDuzenSec } from './DuzenGonder.jsx'
 
 function Satir({ ikon, renk, ad, alt, f, ok, acik, sinif }) {
   return (
@@ -68,9 +68,9 @@ export function DurumTablo({ v, surum, yol }) {
 
 // Tahta ayrıntısındaki "Tahta ayarları" bölümü.
 // uyg: uygulamaDurumu. guncelleme, dosya, kilit, kayit, paket: ayrıntı sayfasının kendi satırları (v2.56: betikli tahtayla aynı başlık ve sıra).
-export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, kayit, paket }) {
+export function TahtaAyarBolum({ schools = [], t, d, b, ayar, say, uyg, surum, guncelleme, dosya, kilit, kayit, paket }) {
   const dlg = useDiyalog()
-  const kom = useBetikKomut(t, d, b, say), duzenModu = useDuzenModu({ ayar, okul: t.okul, say })
+  const kom = useBetikKomut(t, d, b, say), duzenModu = useDuzenModu({ ayar, okul: t.okul, say }), duzenSec = useDuzenSec({ ayar, schools, say })
   const [durum, setDurum] = useState(null), [yerAcik, setYerAcik] = useState(null)
   const oz = betikOzet(d.betik, d.surum)
   const uygula = async () => {
@@ -114,9 +114,9 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
     if (!duzenAktifMi(ayar, t.okul, t.id)) return say(t.ad + ': masaüstü düzeni pasif. Önce yukarıdaki Masaüstü düzeni satırından Kilitli ya da Taşınabilir yapın.')
     const engel = duzenEngel(d.surum, d.betik && d.betik.surum)
     if (engel) return say(t.ad + ': ' + engel)
-    if (!(await dlg.onay({ baslik: 'Masaüstü düzeni ' + t.ad + ' tahtasına gönderilsin mi?', tamam: 'Gönder',
-      metin: duzenYazi(kd) + '. ' + (d.kilitli ? 'Tahta kilitli, hemen alır.' : 'Tahta açık, kilitlenince alır.') + ' Simgeler tahta yeniden başlayınca yerine geçer. Tahtada kurulu olmayan kısayollar atlanır; öğretmen dosyaları silinmez.' }))) return
-    if (await kom('ayar-masaustu', { duzen: kd.duzen })) say(t.ad + ': masaüstü düzeni ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
+    const kayit = await duzenSec('Masaüstü düzeni ' + t.ad + ' tahtasına gönderilsin mi?', (d.kilitli ? 'Tahta kilitli, hemen alır.' : 'Tahta açık, kilitlenince alır.') + ' Simgeler tahta yeniden başlayınca yerine geçer. Tahtada kurulu olmayan kısayollar atlanır; öğretmen dosyaları silinmez.')
+    if (!kayit) return
+    if (await kom('ayar-masaustu', { duzen: kayit.duzen })) say(t.ad + ': masaüstü düzeni ' + kuyrukYazi(d.kilitli).toLocaleLowerCase('tr'))
   }
   // Pardus/ETAP sistem güncellemesi (v2.18): tahta kilitliyken çalışır; yeniden başlatma gerekirse kilitliyse kendisi başlar.
   const sistem = async () => {
@@ -154,7 +154,7 @@ export function TahtaAyarBolum({ t, d, b, ayar, say, uyg, surum, guncelleme, dos
         {dosya}
         <Satir ikon="duzen" renk="mor" ad="Masaüstü düzeni" alt={duzenModYazi(ayar, t.okul, t.id)} f={() => duzenModu([t.id], t.ad)} ok="sag" />
         <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt="Sabitlenen simge yerlerini panele kaydeder" f={duzenAl} ok="sag" />
-        {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul, t.id) ? duzenYazi(kd) : 'Bu tahtada düzen pasif'} f={duzenGonder} ok="sag" />}
+        {kd && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenAktifMi(ayar, t.okul, t.id) ? duzenSatirYazi(ayar, schools) : 'Bu tahtada düzen pasif'} f={duzenGonder} ok="sag" />}
       </div></Bolum>
       {kilit}
       <Bolum sekme="durum" baslik="Kayıtlar" not={oz.yazi}><div className="kp-satirlar">

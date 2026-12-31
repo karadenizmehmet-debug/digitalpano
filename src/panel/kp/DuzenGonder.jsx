@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { betikDurumlari, betikPaketOku, betikPaketYaz, tahtaAyarIslem } from '../../lib/firebase.js'
 import { DUZEN_MOD_AD, duzenModuOku, duzenOzelMod, duzenYazi, kayitliDuzen } from '../../tahta/betik.js'
 import { betikPaketYap, durumCoz, paketKimligi, zilCal } from '../../tahta/betikOkul.js'
-import { duzenDagit, kilitliHedefler, kilitsizPlani, tahtaModuYaz } from '../../tahta/duzenDagit.js'
-import { useDiyalog } from './ortak.jsx'
+import { duzenDagit, duzenKaynaklari, kilitliHedefler, kilitsizPlani, tahtaModuYaz } from '../../tahta/duzenDagit.js'
+import { tarih, useDiyalog } from './ortak.jsx'
 
 export const DUZEN_MOD_ACIKLAMA = {
   kilitli: 'Simgeler sürüklenemez. Silinen kısayol tahta açılınca geri gelir.',
@@ -22,6 +22,19 @@ export function useDuzenModu({ ayar, okul, say }) {
     try { await tahtaAyarIslem((a) => tahtaModuYaz(a, idler, mod)); say('✓ ' + ad + ', masaüstü düzeni: ' + (mod === 'okul' ? 'okul ayarı' : DUZEN_MOD_AD[mod]) + '. Yeniden başlayınca geçerli olur.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
 }
+
+// Hangi düzen gitsin (v2.89.1): tek kayıt varsa yalnız onay, birden çoksa seçim. Dönen: kayıt ya da null.
+export function useDuzenSec({ ayar, schools, say }) {
+  const dlg = useDiyalog()
+  return async (baslik, metin) => {
+    const l = duzenKaynaklari(ayar, schools)
+    if (!l.length) { say('Henüz düzen alınmadı. Bir tahtanın ayrıntısından "Düzeni bu tahtadan al" deyin.'); return null }
+    if (l.length === 1) return (await dlg.onay({ baslik, tamam: 'Gönder', metin: duzenYazi(l[0].kayit) + '. ' + metin })) ? l[0].kayit : null
+    const i = await dlg.sec({ baslik, tamam: 'Gönder', metin, etiket: 'Hangi düzen?', deger: '0', secenekler: l.map((x, n) => ({ deger: String(n), ad: duzenYazi(x.kayit), alt: [x.okullar.join(', '), x.kayit.zaman && tarih(x.kayit.zaman) + (n ? '' : ' · en son alınan')].filter(Boolean).join(' · ') })) })
+    return i === null ? null : l[Number(i)].kayit
+  }
+}
+export const duzenSatirYazi = (ayar, schools) => { const l = duzenKaynaklari(ayar, schools); return l.length > 1 ? 'Hangi düzen olduğu sorulur (' + l.length + ' kayıtlı düzen)' : l.length ? duzenYazi(l[0].kayit) : '' }
 
 const zarfSurum = (p) => { try { return JSON.parse(p.zarf).govde.surum || 0 } catch (e) { return 0 } }
 // tumu: bütün okulların kilitli tahtaları. Kilitsizler okul okul Firestore'dan bir kez okunur (tahta başına 1 okuma).

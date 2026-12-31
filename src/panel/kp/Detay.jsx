@@ -175,7 +175,7 @@ export function TahtaDetay({ uyarilar, t, d, b, kasa, ayar, adlar, schools, say,
 
         <DetaySekmeler nokta={{ durum: saglikNokta, guncelle: (uyg && uyg.tur === 'uyari') || (d.betik && d.betik.pardus > 0) ? 'uyari' : null }}>
         <SaglikBolum uyarilar={uyarilar} kimlik={t.id} ad={t.ad} sogut={() => saglikGetir('sogutma')} sogutSebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !sogutmaDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Tahta kilitliyken yapılır' : null} getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
-        <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
+        <TahtaAyarBolum schools={schools} t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
           guncelleme={<>
             {satir('yukle', 'yesil', uyg && uyg.tur === 'tamam' ? 'Uygulama güncel ✓' : 'Uygulamayı güncelle', sec.iniyor ? 'Paket indiriliyor…' : uyg && uyg.tur === 'tamam' ? uyg.alt + ' · göndermek gerekmez' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle, d.surum) }, 'sag')}
             {sec.el}

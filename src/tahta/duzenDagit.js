@@ -2,7 +2,7 @@
 // Kilitli tahta: ayar.duzenBekler[kimlik] = zaman işaretlenir, tahta panele bağlanınca düzeni alır (tahtada düzen olsa da).
 // Kilitsiz tahta: okul paketiyle gider. Okulda uygulanmamış paket varsa o ezilmesin diye her tahtaya ayrı paket yazılır.
 import { DUZEN_MODLARI } from './protokol.js'
-import { duzenBetikDestekli } from './betik.js'
+import { duzenBetikDestekli, kayitliDuzen } from './betik.js'
 import { kilitKimligi, modAyir } from './betikOkul.js'
 
 // Tahtaya özel mod: ayar.tahtaDuzenModlari[kimlik]. mod 'okul': özel ayar silinir. Kilitsiz tahtada kimlik = kilitKimligi (kat gibi).
@@ -20,6 +20,14 @@ export function secimAl(ayar, id, secim) {
 export const secimleriAl = (ayar, okul, betikler) => betikler.reduce((a, x) => secimAl(a, kilitKimligi(okul, x.tahta), x.duzenSecim), ayar)
 export const ozelModlar = (ayar, idler) => idler.filter((id) => DUZEN_MODLARI.includes((ayar.tahtaDuzenModlari || {})[id]))
 
+// Panelde kayıtlı farklı düzenler, en son alınan başta (v2.89.1): [{ kayit, okullar: [ad] }]. Tek tahtaya gönderirken buradan seçilir;
+// yoksa tahtanın kendi okulunun eski düzeni giderdi. Aynı düzen birkaç okulda kayıtlıysa bir kez görünür.
+export function duzenKaynaklari(ayar, schools) {
+  const l = new Map(), ekle = (kayit, ad) => { if (!kayit) return; const k = JSON.stringify(kayit.duzen), v = l.get(k) || { kayit, okullar: [] }; if ((kayit.zaman || 0) > (v.kayit.zaman || 0)) v.kayit = kayit; if (ad) v.okullar.push(ad); l.set(k, v) }
+  for (const s of schools) if (((ayar && ayar.masaustuDuzenleri) || {})[s.id]) ekle(kayitliDuzen({ masaustuDuzenleri: ayar.masaustuDuzenleri }, s.id), s.ad)
+  ekle(kayitliDuzen({ masaustuDuzeni: ayar && ayar.masaustuDuzeni }), null)
+  return [...l.values()].sort((a, b) => (b.kayit.zaman || 0) - (a.kayit.zaman || 0))
+}
 // Seçilen okulların kaydı bu düzen olur; kilitli tahtalar işaretlenir.
 export function duzenDagit(ayar, { kayit, okullar, kilitliler, zaman }) {
   const k = { duzen: kayit.duzen, tahta: kayit.tahta, zaman }

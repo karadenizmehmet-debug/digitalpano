@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { duzenTemiz } from '../src/tahta/protokol.js'
 import { duzenBekletici, duzenBekletme, duzenEngel, duzenKaydet, duzenModuOku, duzenYazi, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../src/tahta/betik.js'
-import { duzenDagit, kilitliHedefler, kilitsizPlani, ozelModlar, secimAl, secimleriAl, tahtaModuYaz } from '../src/tahta/duzenDagit.js'
+import { duzenDagit, duzenKaynaklari, kilitliHedefler, kilitsizPlani, ozelModlar, secimAl, secimleriAl, tahtaModuYaz } from '../src/tahta/duzenDagit.js'
 import { durumCoz, betikAdPaketi, betikDuzenPaketi, gidecekAdlar, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
 import { esitlemeler, tahtaAyarTasi } from '../src/tahta/onay.js'
 import { denemeAdayi, yayilimHal, yeniYayilim } from '../src/tahta/yayilim.js'
@@ -121,4 +121,11 @@ test('okullara dağıtma: kayıt, işaret, kilitsiz plan', () => {
   const p = kilitsizPlani(tumu, 'b', [x('b-2', '2.29.0', 4), x('t-7', '2.12.0', 4), x('b-1', '2.29.0', 0)], { ...mod, 'b-1': 'kilit' }, 4)
   assert.deepEqual([p.hedefler.map((y) => y.tahta), p.eski, p.ayri], [['b-2'], 1, false])
   assert.equal(kilitsizPlani(tumu, 'b', [x('b-2', '2.29.0', 3)], mod, 4).ayri, true)
+})
+test('tek tahtaya gönderirken kaynak (v2.89.1): başka okuldan yeni alınan düzen listenin başında', () => {
+  const k = (n, zaman) => ({ duzen: { ...duzen, simgeler: [{ ad: n + '.desktop', yer: '1,1' }] }, tahta: n, zaman }), s = [{ id: 'a', ad: 'A' }, { id: 'b', ad: 'B' }, { id: 'c', ad: 'C' }]
+  let a = { masaustuDuzeni: { ...k('eski', 1), okul: 'b' }, masaustuDuzenleri: { b: k('eski', 1), c: k('eski', 2) } }
+  a = duzenKaydet(a, 'a', k('yeni', 9)); assert.equal(kayitliDuzen(a, 'b').tahta, 'eski')
+  assert.deepEqual(duzenKaynaklari(a, s).map((x) => [x.kayit.tahta, x.kayit.zaman, x.okullar]), [['yeni', 9, ['A']], ['eski', 2, ['B', 'C']]])
+  assert.deepEqual(duzenKaynaklari({}, s), []); assert.equal(duzenKaynaklari({ masaustuDuzeni: k('ortak', 1) }, s).length, 1)
 })

@@ -12,7 +12,7 @@ import { baglanmaGecikmesi, sonAcikMi, sonAcikYaz } from '../tahta/sonAcik.js'
 import { duzenTemiz, tahtaAdiTemiz } from '../tahta/protokol.js'
 import { duzenKaydet, simgeSayisi, kilitIsDurumu, okulImleri, duzenBekletici, duzenBekletme, duzenYazi, duzenModYazi, duzenModuOku, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../tahta/betik.js'
 import { ozelModlar, secimAl, secimleriAl } from '../tahta/duzenDagit.js'
-import { useDuzenDagit, useDuzenModu } from './kp/DuzenGonder.jsx'
+import { duzenSatirYazi, useDuzenDagit, useDuzenModu, useDuzenSec } from './kp/DuzenGonder.jsx'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agAciklama, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
@@ -642,7 +642,12 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
   }, [kasa, okul])
   useEffect(() => { if (kasa && betikDetay && betikAcik[betikDetay] === true) ekranSor(betikDetay) }, [betikDetay, betikAcik[betikDetay]])
   const duzenModu = useDuzenModu({ ayar: ayar || {}, okul, say }), dagit = useDuzenDagit({ ayar: ayar || {}, kasa, schools, okul, tumu: liste || [], say, yukle: betikYukle })
-  const secimIs = useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder: bg.topluGonder, kapandi: (t) => { kapatilan.current[t] = Date.now() }, ekranIsle: (x, is) => ekranIsleRef.current && ekranIsleRef.current(x, is) })
+  const duzenSec = useDuzenSec({ ayar: ayar || {}, schools, say })
+  const betikDuzenGonder = async (hedef) => {
+    const kayit = await duzenSec('Masaüstü düzeni ' + hedef.ad + ' tahtasına gönderilsin mi?', 'Tahta açıksa hemen, kapalıysa açılınca alır. Simgeler tahta yeniden başlayınca yerine geçer. Tahtada kurulu olmayan kısayollar atlanır; öğretmen dosyaları silinmez.')
+    if (kayit) await bg.gonder(hedef, { sormadan: true, ekler: ['duzen'], duzenKayit: kayit })
+  }
+  const secimIs = useSecimIsleri({ schools, okul, kasa, ayar, say, baglar, topluGonder: bg.topluGonder, kapandi: (t) => { kapatilan.current[t] = Date.now() }, ekranIsle: (x, is) => ekranIsleRef.current && ekranIsleRef.current(x, is) })
   const yay = useYayilim({ baglar, durumlar, setDurumlar, kasa, ayar, okul, say, topluRef })
   const yaySurer = !!(yay.is && yay.is.okul === okul)
   const topluYaz = (f) => {
@@ -1042,7 +1047,7 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
   const secimGruplar = [
     ['Ekran', [{ ad: 'Mesaj gönder', alt: '15 saniye görünür', ikon: 'mesaj', f: secimIsi('mesaj') }, { ad: 'Ekranı karart', ikon: 'karart', f: secimIsi('karart') }, { ad: 'Ekranı uyandır', ikon: 'gunes', f: secimIsi('uyandir') }]],
     ['Ayarlar', [{ ad: 'Ayarları uygula…', alt: 'Chrome, Firefox, klasör, saat: seçtiklerin', ikon: 'ayar', renk: 'camgobegi', f: secimIsi('uygula') }, { ad: 'Yer imleri…', alt: okulImleri(ayar, okul).length + ' site, düzenleyip gönder', ikon: 'liste', renk: 'mor', f: secimIsi('imler') },
-      { ad: 'Masaüstü düzenini gönder', alt: duzenYazi(kayitliDuzen(ayar, okul)), ikon: 'duzen', renk: 'mor', f: secimIsi('duzen') },
+      { ad: 'Masaüstü düzenini gönder', alt: duzenSatirYazi(ayar, schools) || 'Henüz düzen alınmadı', ikon: 'duzen', renk: 'mor', f: secimIsi('duzen') },
       { ad: 'Düzen ayarı…', alt: 'Kilitli, taşınabilir ya da pasif', ikon: 'kilit', renk: 'mor', f: () => duzenModu([...secililer.map((t) => t.id), ...betikSecililer.map((b) => kilitKimligi(okul, b.x.tahta))], seciliSayi + ' tahta') }, { ad: 'Ayarları geri al…', alt: 'Yalnız seçtiklerin geri alınır', ikon: 'geri', f: secimIsi('geri') }]],
     ['Güncelleme', [{ ad: 'Uygulamayı güncelle', alt: 'Sürüm listeden seçilir', ikon: 'yukle', renk: 'yesil', kapali: !!toplu || yaySurer || surumSec.iniyor, f: () => topluSec(secililer, betikSecililer) }, { ad: "Pardus'u güncelle", ikon: 'yenile', f: secimIsi('sistem') }]],
     ['Güç', [secimKapali.length && { ad: 'Kapalı olanları başlat', alt: secimKapali.length + ' tahta uzaktan açılabilir', ikon: 'guc', f: () => baslat(secimKapali) }, { ad: 'Yeniden başlat', ikon: 'yenile', f: secimIsi('yeniden-baslat') }, { ad: 'Kapat', ikon: 'guc', renk: 'kirmizi', f: secimIsi('kapat') }]]
@@ -1207,7 +1212,7 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay uyarilar={uyariOf(paketKimligi(okul, betikSecili.tahta))} pardus={pardusSayi[betikSecili.tahta]} karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzenMod={{ yazi: duzenModYazi(ayar, okul, kilitKimligi(okul, betikSecili.tahta)), f: (ad) => duzenModu([kilitKimligi(okul, betikSecili.tahta)], ad) }} duzen={gonderilirDuzen(ayar, okul, kilitKimligi(okul, betikSecili.tahta)) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay uyarilar={uyariOf(paketKimligi(okul, betikSecili.tahta))} pardus={pardusSayi[betikSecili.tahta]} karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzenMod={{ yazi: duzenModYazi(ayar, okul, kilitKimligi(okul, betikSecili.tahta)), f: (ad) => duzenModu([kilitKimligi(okul, betikSecili.tahta)], ad) }} duzen={gonderilirDuzen(ayar, okul, kilitKimligi(okul, betikSecili.tahta)) && duzenSatirYazi(ayar, schools)} duzenGonder={betikDuzenGonder} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || okulImleri(ayar, okul)).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
             {detay && <TahtaDetay uyarilar={uyariOf(detay.id)} kat={katYazi(ayar, detay.id)} kurulum={kurulumDurum(detay.id)} kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} durumYazBir={(f) => durumYaz(detay.id, f)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} agNotu={agNotu(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
