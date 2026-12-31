@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Ikon } from '../Ikon.jsx'
-import { bitisYazi, uzakIste, uzakSebep } from '../../tahta/uzakPanel.js'
+import { bitisYazi, gecDestekli, uzakIste, uzakSebep } from '../../tahta/uzakPanel.js'
 import { goruntuDestekli, uzakGoruntu } from '../../tahta/uzakGoruntu.js'
 
 const PROGRAMLAR = [['dosyalar', 'Dosyalar'], ['terminal', 'Terminal'], ['ayarlar', 'Ayarlar']]
@@ -21,15 +21,15 @@ export function UzakSatir({ t, d, b, kasa, say }) {
   }
   return (<>
     <button type="button" className="kp-satir" onClick={ac}><span className="kp-kutu-ik civit"><Ikon ad="tahta" boy={19} /></span>
-      <span className="kp-satir-ad"><b>{kilitli ? 'Arkada bağlan' : 'Yardım et'}</b><small>{sebep || (kilitli ? 'Kilit ekranı durur, arkadaki masaüstünü kullanırsınız' : 'Tahtada sorulur, 60 saniyede reddedilmezse bağlanır')}</small></span>
+      <span className="kp-satir-ad"><b>{kilitli ? 'Arkada bağlan' : 'Yardım et'}</b><small>{sebep || (kilitli ? 'Kilit ekranı durur, arkadaki masaüstünü kullanırsınız' : 'Tahtada sorulur, 60 saniyede reddedilmezse bağlanır' + (gecDestekli(d.surum) ? ', isterseniz beklemezsiniz' : ''))}</small></span>
       <span className="kp-ok-ikon"><Ikon ad="sag" boy={18} /></span></button>
-    {kip && <UzakEkran t={t} b={b} gizli={kasa.gizli} kip={kip} kapat={() => setKip(null)} />}
+    {kip && <UzakEkran gecilir={gecDestekli(d.surum)} t={t} b={b} gizli={kasa.gizli} kip={kip} kapat={() => setKip(null)} />}
   </>)
 }
 
-function UzakEkran({ t, b, gizli, kip, kapat }) {
+function UzakEkran({ gecilir, t, b, gizli, kip, kapat }) {
   const alan = useRef(null), tuval = useRef(null), g = useRef(null), girdi = useRef(null), kapatRef = useRef(kapat)
-  const [yazi, setYazi] = useState('Tahtaya istek gönderiliyor…'), [son, setSon] = useState(false), [olcum, setOlcum] = useState(null), [klavye, setKlavye] = useState(false), [sag, setSag] = useState(false), [metin, setMetin] = useState('')
+  const [yazi, setYazi] = useState('Tahtaya istek gönderiliyor…'), [bekler, setBekler] = useState(false), [son, setSon] = useState(false), [olcum, setOlcum] = useState(null), [klavye, setKlavye] = useState(false), [sag, setSag] = useState(false), [metin, setMetin] = useState('')
   const kutu = useRef(null), [gizle, setGizle] = useState(false), [yan, setYan] = useState(false), parmakli = useRef(window.matchMedia('(pointer: coarse)').matches).current
   kapatRef.current = kapat
   const gir = (m) => g.current && g.current.girdi(m)
@@ -41,12 +41,12 @@ function UzakEkran({ t, b, gizli, kip, kapat }) {
     const geri = () => { iptal = true; kapatRef.current() }
     history.pushState({ ...history.state, uzak: 1 }, ''); window.addEventListener('popstate', geri)
     document.addEventListener('visibilitychange', uyanikTut); uyanikTut()
-    const bitti = (y) => { if (iptal) return; setYazi(y); setSon(true); if (g.current) { g.current.kapat(); g.current = null } }
+    const bitti = (y) => { if (iptal) return; setYazi(y); setBekler(false); setSon(true); if (g.current) { g.current.kapat(); g.current = null } }
     const olay = (o) => {
       if (iptal) return
       if (o.tur === 'hat' && !(o.durum === 'bagli' && izinBekler)) setYazi(HAT[o.durum] || '')
-      if (o.tur === 'izin-bekliyor') { izinBekler = true; setYazi('Tahtada izin bekleniyor. 60 saniye içinde reddedilmezse kendiliğinden bağlanır.') }
-      if (o.tur === 'basladi') { izinBekler = false; setYazi('Görüntü bekleniyor…') }
+      if (o.tur === 'izin-bekliyor') { izinBekler = true; setBekler(true); setYazi('Tahtada izin bekleniyor. 60 saniye içinde reddedilmezse kendiliğinden bağlanır.') }
+      if (o.tur === 'basladi') { izinBekler = false; setBekler(false); setYazi('Görüntü bekleniyor…') }
       if (o.tur === 'goruntu') setYazi('')
       if (o.tur === 'olcum') setOlcum(o)
       if (o.tur === 'sag') setSag(o.acik)
@@ -94,7 +94,7 @@ function UzakEkran({ t, b, gizli, kip, kapat }) {
         {!son && <><button type="button" aria-pressed={yan} onClick={yanCevir}>{parmakli ? (yan ? 'Dik çevir' : 'Yan çevir') : yan ? 'Küçült' : 'Tam ekran'}</button><button type="button" onClick={() => { setGizle(true); setKlavye(false) }}>Gizle</button></>}
         <button type="button" className="kp-uzak-bitir" onClick={bitir}>{son ? 'Kapat' : 'Bitir'}</button>
       </header>}
-      <main ref={alan} tabIndex={0} onKeyDown={tusBasildi} aria-label="Tahtanın ekranı"><canvas ref={tuval} />{yazi && <div className="kp-uzak-durum" role="status"><p>{!son && <i className="kp-don" aria-hidden="true" />}{yazi}</p></div>}</main>
+      <main ref={alan} tabIndex={0} onKeyDown={tusBasildi} aria-label="Tahtanın ekranı"><canvas ref={tuval} />{yazi && <div className="kp-uzak-durum" role="status"><p>{!son && <i className="kp-don" aria-hidden="true" />}{yazi}</p>{bekler && gecilir && <button type="button" className="kp-uzak-gec" onClick={() => { gir({ i: 'gec' }); setBekler(false); setYazi('Bağlanıyor…') }}>Beklemeden bağlan</button>}</div>}</main>
       {sakli && <button type="button" className="kp-uzak-goster" aria-label="Düğmeleri göster" title="Düğmeleri göster" onClick={() => setGizle(false)}><Ikon ad="ayarlar" boy={20} /></button>}
       {!yazi && !sakli && <section>
         {kip === 'arka' && <div className="kp-uzak-sira">{PROGRAMLAR.map(([k, ad]) => <button type="button" key={k} onClick={() => gir({ i: 'ac', p: k })}>{ad}</button>)}</div>}

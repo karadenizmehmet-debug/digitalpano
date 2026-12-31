@@ -1,9 +1,10 @@
 // Kilit-Pano: kilitsiz (yalnız betik) tahtanın ayrıntısı, v2.28. Kilitli tahtanın ayrıntısıyla (Detay.jsx) aynı düzen;
 // yalnız betiğin yapabildikleri var. Ayarlar tahtaya özel paketle gider: tahta açıksa hemen, kapalıysa açılışta. Mehmet Karadeniz, 2026-2027
 import { useState } from 'react'
-import { istekDestekli, mesajDestekli, betikTur, gucDestekli, kilitKurDestekli, otoGirisDestekli, zilDestekli } from '../../tahta/betikOkul.js'
+import { DUZEN_MOD_BETIK, istekDestekli, mesajDestekli, betikTur, gucDestekli, kilitKurDestekli, otoGirisDestekli, zilDestekli } from '../../tahta/betikOkul.js'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
 import { duzenBetikDestekli } from '../../tahta/betik.js'
+import { surumKarsilastir } from '../../tahta/toplu.js'
 import { Bolum, DetaySekmeler, IsDurumu, onceYazi } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 import { surumYazi, yeniBetikBekler, uygulamaDurumu } from '../../tahta/surumler.js'
@@ -21,7 +22,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, duzenMod, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const saglikNokta = useSaglikNokta('b:' + x.tahta), eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -32,6 +33,7 @@ export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer,
   const sebep = (destekli) => (!destekli ? 'Önce uygulamayı güncelleyin' : acik !== true ? 'Tahta açık ve bağlı olmalı' : null)
   const mesajSebep = sebep(mesajDestekli(x.betik)), istekSebep = sebep(istekDestekli(x.betik))
   const sifirSebep = istekDestekli(x.betik) ? null : 'Önce uygulamayı güncelleyin'
+  const modEski = !/^\d+\.\d+\.\d+$/.test(x.betik || '') || surumKarsilastir(x.betik, DUZEN_MOD_BETIK) < 0
   const yap = async (is, f) => { setMesgul(is); try { return await f() } finally { setMesgul('') } }
   const durumGetir = async () => { if (tablo) return setTablo(null); const v = await yap('durum', () => istek(x, ad, 'durum')); if (v) setTablo(v) }
   const uyg = uygulamaDurumu(surumler, { betik: x.betik, gonderildi: yeniBetikBekler(is) })
@@ -83,6 +85,7 @@ export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer,
           <Satir ikon="geri" ad="Ayarları geri al…" alt={sifirSebep || 'Seçtiğiniz ayar geri alınır'} kapali={surer || !!sifirSebep} f={() => sifirla(hedef, 'betik')} />
         </div></Bolum>
         <Bolum sekme="ayarlar" baslik="Masaüstü"><div className="kp-satirlar">
+          <Satir ikon="duzen" renk="mor" ad="Masaüstü düzeni" alt={modEski ? 'Önce uygulamayı güncelleyin' : duzenMod.yazi} kapali={modEski} f={() => duzenMod.f(ad)} />
           <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Sabitlenen simge yerlerini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
           {duzen && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Önce uygulamayı güncelleyin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => gonder(hedef, { ekler: ['duzen'] })} />}
         </div></Bolum>

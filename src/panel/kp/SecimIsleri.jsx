@@ -1,8 +1,8 @@
 // Kilit-Pano: seçilen kilitli ve betikli tahtalara ortak işler (v2.57). Mehmet Karadeniz, 2026-2027
 import { useState } from 'react'
 import { tahtaAyarIslem } from '../../lib/firebase.js'
-import { ADIMLAR, SIFIR_SECENEK, duzenYazi, gonderilirDuzen, kayitliDuzen, okulImleri } from '../../tahta/betik.js'
-import { gucGonder, istekGonder, mesajGonder } from '../../tahta/betikOkul.js'
+import { ADIMLAR, SIFIR_SECENEK, duzenAktifMi, duzenYazi, kayitliDuzen, okulImleri } from '../../tahta/betik.js'
+import { gucGonder, istekGonder, kilitKimligi, mesajGonder } from '../../tahta/betikOkul.js'
 import { secimPlani, secimSayi, secimSonucYazi } from '../../tahta/secim.js'
 import { YerImleriDuzen } from './TahtaAyar.jsx'
 import { useDiyalog } from './ortak.jsx'
@@ -19,7 +19,7 @@ async function sirayla(l, f, n = 4) {
 export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kapandi, ekranIsle }) {
   const dlg = useDiyalog(), [yer, setYer] = useState(null), [surer, setSurer] = useState(false)
   const yap = async (is, kilitli, betikli) => {
-    const n = kilitli.length + betikli.length, kac = n + ' tahta' + (kilitli.length && betikli.length ? ' (' + kilitli.length + ' kilitli, ' + betikli.length + ' kilitsiz)' : ''), v = {}
+    const n = kilitli.length + betikli.length, kac = n + ' tahta' + (kilitli.length && betikli.length ? ' (' + kilitli.length + ' kilitli, ' + betikli.length + ' kilitsiz)' : ''), v = {}, pasif = []
     const bekler = [kilitli.length && 'Kilitli türde açık olan tahta, kilitlenince uygular.', betikli.length && 'Kilitsiz tahta açıksa hemen, kapalıysa açılınca uygular.'].filter(Boolean).join(' ')
     if (is === 'mesaj') {
       v.metin = await dlg.sor({ baslik: kac + ' için mesaj', etiket: 'Mesaj', coksatir: true, max: 500, tamam: 'Gönder', ipucu: 'Tahtada 15 saniye görünür.' })
@@ -37,7 +37,11 @@ export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kap
       tahtaAyarIslem((a) => ({ ...a, yerImleri: { ...(a.yerImleri || {}), [okul]: v.liste } })).catch(() => {})
     } else if (is === 'duzen') {
       const kd = kayitliDuzen(ayar, okul)
-      if (!gonderilirDuzen(ayar, okul)) return say(kd ? 'Masaüstü düzeni Ayarlar\'da pasif.' : 'Henüz düzen alınmadı. Bir tahtanın ayrıntısından "Düzeni bu tahtadan al" deyin.')
+      if (!kd) return say('Henüz düzen alınmadı. Bir tahtanın ayrıntısından "Düzeni bu tahtadan al" deyin.')
+      // Düzeni pasif olan tahta atlanır (okulun ya da tahtanın ayarı)
+      const aktif = ({ t, x, ad }) => { const e = duzenAktifMi(ayar, okul, t ? t.id : kilitKimligi(okul, x.tahta)); if (!e) pasif.push({ ad: t ? t.ad : ad, neden: 'düzeni pasif' }); return e }
+      kilitli = kilitli.filter(aktif); betikli = betikli.filter(aktif)
+      if (!kilitli.length && !betikli.length) return say('Seçilen tahtalarda masaüstü düzeni pasif.')
       if (!(await dlg.onay({ baslik: 'Düzen ' + kac + ' için gönderilsin mi?', tamam: 'Gönder', metin: duzenYazi(kd) + '. ' + bekler + ' Simgeler tahta yeniden başlayınca yerine geçer.' }))) return
       v.duzen = kd.duzen
     } else if (is === 'sistem') {
@@ -51,7 +55,7 @@ export function useSecimIsleri({ okul, kasa, ayar, say, baglar, topluGonder, kap
       if (!(await dlg.onay({ baslik: kac + (k ? ' kapatılsın mı?' : ' yeniden başlatılsın mı?'), tamam: k ? 'Kapat' : 'Yeniden başlat', tehlike: true,
         metin: 'Kaydedilmemiş çalışma kaybolur.' + (betikli.length ? ' Kilitsiz tahtada 1 dakika geri sayım çıkar; ders olup olmadığı buradan görünmez.' : '') + (k ? ' Uzaktan başlatma ayarlı olmayan tahtayı biri gidip açmalı.' : '') }))) return
     }
-    const p = secimPlani(is, v, kilitli, betikli), olmayan = p.atlanan.slice()
+    const p = secimPlani(is, v, kilitli, betikli), olmayan = [...pasif, ...p.atlanan]
     if (!secimSayi(p)) return say(secimSonucYazi(0, olmayan))
     let tamam = 0, bekleyen = 0
     setSurer(true); say(secimSayi(p) + ' tahtaya gönderiliyor…')
