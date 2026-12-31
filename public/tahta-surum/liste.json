@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.79",
+      "betik": "2.28.1",
+      "boyut": 1506570,
+      "sha256": "c8ba2af03e6afc274f82822a8ddc7d461df09f7c53fcc70cd48ad93f9f9e2290",
+      "tarih": "31 Aralık 2026",
+      "not": "Tahta Ayar: Kur'dan sonra pencerenin yarıda kalması düzeldi"
+    },
+    {
       "surum": "1.0.78",
       "betik": "2.28.0",
       "boyut": 1506033,
@@ -15,14 +23,6 @@
       "sha256": "0c368c0c2286e1c009978fd006f589f7229d4a755d5310e46c3d7cb986cd47fa",
       "tarih": "31 Aralık 2026",
       "not": "Sağ alttaki Dosya, Yansıt, Kilitle yenilendi; Tahta Ayar'da yer imleri iki kutuda"
-    },
-    {
-      "surum": "1.0.76",
-      "betik": "2.27.0",
-      "boyut": 1503645,
-      "sha256": "0f876aeba8f0c80ae632299374c399e618c204d4fc7b4afd3b4428ae9f464a07",
-      "tarih": "31 Aralık 2026",
-      "not": "Kilitlenme ve açılma panelde hemen görünür"
     }
   ]
 }
