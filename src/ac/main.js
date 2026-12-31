@@ -9,7 +9,7 @@ import { dosyaAdresCoz } from '../tahta/dosya.js'
 import { dosyaBaslat, dosyaSuruyor, dosyaBekliyor, yarimAdlar, ROLE_KOK } from './dosya.js'
 import { davetKoduCoz, davetKimligi, davetAc } from '../tahta/davet.js'
 
-const SURUM = 'v2.16.1'
+const SURUM = 'v2.16.2'
 const ROLE = ROLE_KOK + 'tahta-kilit/'
 const KAYIT = 'ac-kimlik'
 const $ = (s) => document.getElementById(s)

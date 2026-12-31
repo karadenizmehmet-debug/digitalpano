@@ -8,6 +8,17 @@
 <meta name="author" content="Mehmet Karadeniz, 2026-2027">
 <title>Kilit-Pano</title>
 <script>
+/* v2.16.2: telefonda "Masaüstü sitesi" açıksa Chrome width=device-width'i yok sayar, sayfa 980 px'lik ve küçücük çizilir.
+   Ekran dar, dokunmatik ve sayfa ekrandan çok genişse aradaki oran kadar büyütülür. */
+(function () {
+  function olc() {
+    var g = screen.width, oran = navigator.maxTouchPoints > 0 && g > 0 && g < 600 ? innerWidth / g : 1, z = oran > 1.5 ? oran : 1
+    document.documentElement.style.zoom = z === 1 ? '' : z; document.documentElement.style.setProperty('--buyut', z)
+  }
+  olc(); addEventListener('resize', olc)
+})()
+</script>
+<script>
 /* v2.11: iPhone/iPad Safari'de davetli açılışta manifest hiç eklenmez; iOS ana ekran simgesine sabit start_url
    yerine o anki (davet kodlu) adresi yazar. Diğer durumlarda manifest burada eklenir. Mehmet Karadeniz, 2026-2027 */
 (function () {
@@ -28,7 +39,7 @@
 :root { --bg: #f3f5f9; --kart: #fff; --kart2: #f7f9fc; --yazi: #0f172a; --yazi2: #334155; --soluk: #556275; --bant: #1e3a5f; --vurgu: #1e3a5f; --mavi: #2563eb; --mavi2: #1d4ed8; --cizgi: #e2e7ee; --girdi: #c9d3df; --yesil: #15803d; --yesil-z: #e8f5ee; --kirmizi: #b91c1c; --kirmizi-z: #fdecea; --odak: #2563eb; --uzerinde: #fff; --civit-z: #eef0fe; --civit: #4f46e5 }
 [data-tema="koyu"] { --bg: #0e131b; --kart: #161e2a; --kart2: #1b2433; --yazi: #e7ecf3; --yazi2: #c3cdda; --soluk: #9aa7b8; --bant: #132338; --vurgu: #e7ecf3; --mavi: #3b82f6; --mavi2: #60a5fa; --cizgi: #263243; --girdi: #3a4a60; --yesil: #4ade80; --yesil-z: #132a1e; --kirmizi: #fca5a5; --kirmizi-z: #2a1618; --odak: #6ea0ff; --uzerinde: #0e131b; --civit-z: #23264a; --civit: #a5b4fc }
 * { box-sizing: border-box }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--yazi); font: 16px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
+body { margin: 0; min-height: calc(100vh / var(--buyut, 1)); background: var(--bg); color: var(--yazi); font: 16px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 6px 0 16px; background: var(--bant); color: #fff }
 header b { flex: 1; font-size: 17px; font-weight: 600; color: #fff }
@@ -91,7 +102,7 @@ input:focus { outline: 2px solid var(--odak); outline-offset: -1px; border-color
 .ayrac::before, .ayrac::after { content: ""; flex: 1; height: 1px; background: var(--cizgi) }
 #iz { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em }
 #tarayici { position: fixed; inset: 0; z-index: 9; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px }
-#tarayici video { width: 100%; max-width: 480px; max-height: 70vh; object-fit: cover }
+#tarayici video { width: 100%; max-width: 480px; max-height: calc(70vh / var(--buyut, 1)); object-fit: cover }
 #tarayici p { color: #fff; margin: 0 }
 #tarayici button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #fff; color: #000; font: inherit; font-size: 16px; font-weight: 500 }
 .sure-sec { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 2px }

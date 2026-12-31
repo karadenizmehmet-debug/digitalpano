@@ -8,7 +8,7 @@ import { uygulamaDurumu } from '../../tahta/surumler.js'
 import { kilitIsDurumu } from '../../tahta/betik.js'
 import { Ikon } from '../Ikon.jsx'
 import { useSurumSec } from './SurumSec.jsx'
-import { acikkenAlir, guncellemeDosyasi, surumKarsilastir } from '../../tahta/toplu.js'
+import { acikkenAlir, guncellemeDosyasi, redNedeni, surumKarsilastir } from '../../tahta/toplu.js'
 
 const KILIT_KALDIR = '1.0.52'
 import { SEBEP_YAZI } from '../../tahta/uyandir.js'
@@ -71,7 +71,7 @@ export function TahtaDetay({ uyarilar, t, d, b, kasa, ayar, adlar, schools, say,
     try {
       const buf = await tar.arrayBuffer()
       const r = await b.guncellemeGonder(buf, await manifestoYap(buf, surum, kasa.gizli), (o) => durumYaz(t.id, (x) => ({ ...x, ilerleme: Math.round(o * 100) })))
-      say(t.ad + ': güncelleme ' + (r.ok && r.veri && r.veri.bekliyor ? 'tahtada, kilitlenince kurulacak ✓' : r.ok ? 'kuruldu, kilit ekranı yeni sürümle yeniden açılıyor ✓' : 'reddedildi'))
+      say(t.ad + ': güncelleme ' + (r.ok && r.veri && r.veri.bekliyor ? 'tahtada, kilitlenince kurulacak ✓' : r.ok ? 'kuruldu, kilit ekranı yeni sürümle yeniden açılıyor ✓' : 'reddedildi: ' + redNedeni(r.veri)))
     } catch (e) { say(t.ad + ': güncelleme gitmedi (' + e.message + ')') }
     durumYaz(t.id, (x) => ({ ...x, ilerleme: null }))
   }

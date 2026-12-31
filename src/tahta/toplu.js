@@ -90,3 +90,9 @@ export function sonSurumEkle(liste, durumlar, kayitli = {}) {
   for (const { id } of liste) if (!(y[id] && y[id].surum) && kayitli[id]) y[id] = { ...(y[id] || {}), surum: kayitli[id] }
   return y
 }
+
+// Tahta güncellemeyi neden almadı (v2.87.2). Nedeni 1.0.78 ve sonrası bildirir; eskiler yalnız "olmadı" der.
+const RED = {
+  'eski-surum': 'tahtada bu sürüm ya da daha yenisi zaten kurulu', 'zaten-deneniyor': 'bu sürüm tahtada şu an deneniyor, 2 dakika bekleyin',
+  yazilamadi: 'tahta paketi diske yazamadı', imza: 'panel anahtarı tahtanınkiyle tutmuyor', boyut: 'paket bozuk geldi, yeniden gönderin', sha256: 'paket bozuk geldi, yeniden gönderin' }
+export const redNedeni = (veri) => { const h = veri && veri.hata; return h ? RED[h] || h : 'tahta nedenini bildirmedi. etapadmin oturumu açıksa tahtayı yeniden başlatıp yeniden gönderin' }

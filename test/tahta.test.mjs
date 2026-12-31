@@ -410,3 +410,7 @@ test('toplu güncelleme sayısı: kilit sürümünde betikli tahta sayılmaz (v2
   assert.equal(topluSayi({ kuruldu: 0, guncel: 1 }, 3, 2, 2), '1 / 3')
   assert.equal(topluSayi({ kuruldu: 0, guncel: 0 }, 0, 1, 2), '1 / 2')
 })
+test('redNedeni: tahtanın bildirdiği neden düz yazı, eski tahtada öneri', async () => {
+  const { redNedeni } = await import('../src/tahta/toplu.js')
+  assert.match(redNedeni({ hata: 'eski-surum' }), /zaten kurulu/); assert.equal(redNedeni({ hata: 'ENOSPC' }), 'ENOSPC'); assert.match(redNedeni(null), /yeniden başlatıp/)
+})
