@@ -9,8 +9,8 @@ import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
 import { baglanmaGecikmesi, sonAcikMi, sonAcikYaz } from '../tahta/sonAcik.js'
-import { duzenTemiz, tahtaAdiTemiz } from '../tahta/protokol.js'
-import { duzenKaydet, simgeSayisi, kilitIsDurumu, okulImleri, duzenBekletici, duzenBekletme, duzenYazi, duzenModYazi, duzenModuOku, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../tahta/betik.js'
+import { tahtaAdiTemiz } from '../tahta/protokol.js'
+import { duzenKaydet, alinacakDuzen, alinacakYazi, kilitIsDurumu, okulImleri, duzenBekletici, duzenBekletme, duzenYazi, duzenModYazi, duzenModuOku, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../tahta/betik.js'
 import { ozelModlar, secimAl, secimleriAl } from '../tahta/duzenDagit.js'
 import { duzenSatirYazi, useDuzenDagit, useDuzenModu, useDuzenSec } from './kp/DuzenGonder.jsx'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
@@ -1008,9 +1008,9 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
   const betikDuzenAl = async (x, ad) => {
     const v = await betikIstek(x, ad, 'durum')
     if (!v) return
-    const duzen = duzenTemiz(v.masaustu), kd = kayitliDuzen(ayar, okul)
-    if (!duzen) return say(ad + ': kayıtlı düzen yok. Tahtada Tahta Ayar > Masaüstü > Bu düzeni kaydet\'e basın.')
-    if (!(await dlg.onay({ baslik: ad + ' tahtasının düzeni alınsın mı?', tamam: 'Al', metin: simgeSayisi(duzen) + ' simgenin adı ve yeri panele kaydedilir' + (kd ? ', şimdiki kayıt (' + duzenYazi(kd) + ') değişir' : '') + '. Dosya alınmaz.' }))) return
+    const alinan = alinacakDuzen(v), duzen = alinan && alinan.duzen, kd = kayitliDuzen(ayar, okul)
+    if (!duzen) return say(ad + ': masaüstü okunamadı. Tahtayı güncelleyip yeniden deneyin.')
+    if (!(await dlg.onay({ baslik: ad + ' tahtasının düzeni alınsın mı?', tamam: 'Al', metin: alinacakYazi(alinan) + ' panele kaydedilir' + (kd ? ', şimdiki kayıt (' + duzenYazi(kd) + ') değişir' : '') + '. Dosya alınmaz.' }))) return
     try { await tahtaAyarIslem((a) => duzenKaydet(a, okul, { duzen, tahta: ad, zaman: Date.now() })); say('✓ ' + ad + ' düzeni alındı. Şimdi öteki tahtalara gönderebilirsiniz.') } catch (e) { say('Kaydedilemedi: ' + (e.code || e.message)) }
   }
   // Listeden sil (v2.24): yalnız paneldeki kayıt (sonuç, tahtaya özel paket, ad). Tahtadaki betiğe dokunmaz.

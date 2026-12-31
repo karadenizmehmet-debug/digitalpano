@@ -55,6 +55,13 @@ export function duzenKaydet(a, okul, kayit) {
   const s = a.masaustuDuzeni, ortak = !s || !duzenTemiz(s.duzen) || s.okul === okul || (!s.okul && s.tahta === kayit.tahta)
   return { ...a, masaustuDuzenleri: { ...(a.masaustuDuzenleri || {}), [okul]: kayit }, ...(ortak ? { masaustuDuzeni: { ...kayit, okul } } : {}) }
 }
+// Tahtanın 'ayar-durum' yanıtından alınacak düzen (v2.91): betik 2.31.0+ masaüstünün o anki hâlini bildirir; eski sürümde ya da
+// okunamazsa tahtada "Bu düzeni kaydet" ile saklanan. Sonuç { duzen, canli } ya da null.
+export function alinacakDuzen(v) {
+  const simdi = duzenTemiz(v && v.masaustu_simdi), kayitli = duzenTemiz(v && v.masaustu)
+  return simdi ? { duzen: simdi, canli: true } : kayitli ? { duzen: kayitli, canli: false } : null
+}
+export const alinacakYazi = (x) => simgeSayisi(x.duzen) + ' simgenin ' + (x.canli ? 'şu anki yeri' : 'tahtada en son kaydedilen yeri')
 export const simgeSayisi = (d) => d.simgeler.length + Object.keys(d.sabit).length
 export const duzenYazi = (k) => (k ? k.tahta + ' tahtasından, ' + simgeSayisi(k.duzen) + ' simge' : 'Henüz düzen alınmadı')
 

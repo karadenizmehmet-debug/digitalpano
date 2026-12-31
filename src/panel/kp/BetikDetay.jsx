@@ -89,7 +89,7 @@ export function BetikDetay({ okul, kasa, ayar, uyarilar, kat, kurulum, x, ad, ac
         </div></Bolum>
         <Bolum sekme="ayarlar" baslik="Masaüstü"><div className="kp-satirlar">
           <Satir ikon="duzen" renk="mor" ad="Masaüstü düzeni" alt={modEski ? 'Önce uygulamayı güncelleyin' : duzenMod.yazi} kapali={modEski} f={() => duzenMod.f(ad)} />
-          <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Sabitlenen simge yerlerini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
+          <Satir ikon="indir" ad="Düzeni bu tahtadan al" alt={mesgul === 'duzen' ? 'Tahtaya soruluyor…' : istekSebep || 'Masaüstünün şu anki hâlini panele kaydeder'} kapali={!!istekSebep || !!mesgul} f={() => yap('duzen', () => duzenAl(x, ad))} />
           {duzen && <Satir ikon="yukle" renk="mor" ad="Düzeni bu tahtaya gönder" alt={duzenBetikDestekli(x.betik) ? duzen : 'Önce uygulamayı güncelleyin'} kapali={surer || !duzenBetikDestekli(x.betik)} f={() => duzenGonder(hedef)} />}
         </div></Bolum>
         <Bolum sekme="ayarlar" baslik="Giriş"><div className="kp-satirlar">

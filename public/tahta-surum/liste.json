@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.83",
+      "betik": "2.31.0",
+      "boyut": 1513441,
+      "sha256": "5fb2eab8a54bbd37425565681a8455eb0e7e8d1ea5ea1b4978d067d077a1fcea",
+      "tarih": "31 Aralık 2026",
+      "not": "Masaüstü düzeni tahtanın şu anki hâlinden alınır; Gelen klasörü yoksa düzenle birlikte oluşur"
+    },
+    {
       "surum": "1.0.82",
       "betik": "2.30.1",
       "boyut": 1513047,
@@ -15,14 +23,6 @@
       "sha256": "ef4275d27de12caeabea74d529ada4ab5d1959f71691974b966b144fa33b7c56",
       "tarih": "31 Aralık 2026",
       "not": "Betikli tahtalarda da uzaktan kontrol: Yardım et ve Arkada bağlan"
-    },
-    {
-      "surum": "1.0.80",
-      "betik": "2.29.0",
-      "boyut": 1508904,
-      "sha256": "4bc41950f6dee4c978138abc95a944f96d74d9de9efac8e41c91dc24cafdc66d",
-      "tarih": "31 Aralık 2026",
-      "not": "Uzaktan yardımda 60 saniyeyi beklemeden bağlanma, Gelen ve Öğretmen Dosyaları klasörlerine simge, kurulumda masaüstü düzeni seçimi"
     }
   ]
 }

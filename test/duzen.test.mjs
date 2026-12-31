@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { anahtarUret, dogrula } from '../src/tahta/imza.js'
 import { duzenTemiz } from '../src/tahta/protokol.js'
-import { duzenBekletici, duzenBekletme, duzenEngel, duzenKaydet, duzenModuOku, duzenYazi, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../src/tahta/betik.js'
+import { alinacakDuzen, alinacakYazi, duzenBekletici, duzenBekletme, duzenEngel, duzenKaydet, duzenModuOku, duzenYazi, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../src/tahta/betik.js'
 import { duzenDagit, duzenKaynaklari, kilitliHedefler, kilitsizPlani, ozelModlar, secimAl, secimleriAl, tahtaModuYaz } from '../src/tahta/duzenDagit.js'
 import { durumCoz, betikAdPaketi, betikDuzenPaketi, gidecekAdlar, betikPaketYap, duzenKimligi } from '../src/tahta/betikOkul.js'
 import { esitlemeler, tahtaAyarTasi } from '../src/tahta/onay.js'
@@ -128,4 +128,14 @@ test('tek tahtaya gönderirken kaynak (v2.89.1): başka okuldan yeni alınan dü
   a = duzenKaydet(a, 'a', k('yeni', 9)); assert.equal(kayitliDuzen(a, 'b').tahta, 'eski')
   assert.deepEqual(duzenKaynaklari(a, s).map((x) => [x.kayit.tahta, x.kayit.zaman, x.okullar]), [['yeni', 9, ['A']], ['eski', 2, ['B', 'C']]])
   assert.deepEqual(duzenKaynaklari({}, s), []); assert.equal(duzenKaynaklari({ masaustuDuzeni: k('ortak', 1) }, s).length, 1)
+})
+
+test('alinacakDuzen (v2.91): önce masaüstünün şu anki hâli, yoksa tahtada kaydedilen', () => {
+  const simdi = { ...duzen, simgeler: [...duzen.simgeler, { ad: 'tahta-takildi.desktop', yer: '1781,17' }, { ad: 'Gelen', yer: '1781,117' }] }
+  assert.deepEqual(alinacakDuzen({ masaustu: duzen, masaustu_simdi: simdi }), { duzen: simdi, canli: true })
+  assert.deepEqual(alinacakDuzen({ masaustu: null, masaustu_simdi: simdi }).canli, true)
+  assert.deepEqual(alinacakDuzen({ masaustu: duzen }), { duzen, canli: false })
+  assert.deepEqual(alinacakDuzen({ masaustu: duzen, masaustu_simdi: { ...simdi, simgeler: [] } }), { duzen, canli: false })
+  for (const v of [null, {}, { masaustu: null, masaustu_simdi: null }]) assert.equal(alinacakDuzen(v), null)
+  assert.match(alinacakYazi({ duzen: simdi, canli: true }), /5 simgenin şu anki yeri/)
 })
