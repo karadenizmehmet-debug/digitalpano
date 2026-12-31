@@ -14,7 +14,7 @@ import { LayoutEditor } from './panel/LayoutEditor.jsx'
 import { UsersEditor } from './panel/Users.jsx'
 import { SchoolsEditor } from './panel/Schools.jsx'
 import { ayarKopyala, userSchools } from './lib/okul.js'
-import { izinliBirlestir, seviye, yazilirAlanlar } from './lib/yetki.js'
+import { izinliBirlestir, panoKapali, seviye, yazilirAlanlar } from './lib/yetki.js'
 import Stage from './Stage.jsx'
 import { sonOkulOku, sonOkulYaz } from './panel/kp/yardim.js'
 import { CFG_ID, fetchServerConfig, isAdmin, kopyaAyar, listenMe, listenSchools, listenUsers, schoolUrl, loginGoogle, logout, onUser, removeImage, requestAccess, saveConfig, saveImage, setDisplayName } from './lib/firebase.js'
@@ -29,13 +29,14 @@ import { Bildirim, DiyalogSaglayici, Katman, UstBant, basHarf, okulSor, useDiyal
 
 // Tahta Kilit ekranı yalnızca açılınca indirilir (PeerJS ve kripto kodu panel yüklemesini büyütmesin)
 const TahtalarEditor = lazy(() => import('./panel/Tahtalar.jsx').then((m) => ({ default: m.TahtalarEditor })))
+const YetkiliTahtalar = lazy(() => import('./panel/YetkiliTahtalar.jsx').then((m) => ({ default: m.YetkiliTahtalar })))
 
 // Diyaloglar (prompt/confirm yerine) Pano panelinde de kullanılır; pencere .pnl dışında çizilir.
 export default function Panel(p) {
   return <DiyalogSaglayici><PanelIc {...p} /></DiyalogSaglayici>
 }
 
-const SURUM = 'v2.85.1'
+const SURUM = 'v2.86'
 
 // Yalnız görme yetkisi olan menü: içindeki bütün girişler ve düğmeler kapalı çizilir.
 const Sar = ({ salt, children }) => (salt ? <fieldset className="p-salt" disabled><p className="p-salt-not"><Ikon ad="goz" boy={18} />Bu menüyü yalnız görebilirsiniz.</p>{children}</fieldset> : children)
@@ -109,6 +110,8 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   const ok = !!user && (admin || (!!me && me.durum === 'onayli' && userSchools(me).indexOf(CFG_ID) >= 0))
   // Menü yetkileri (v2.39): yönetici ve sınırsız kullanıcıda null
   const yetki = admin ? null : (me && me.yetki) || null, sev = (k) => seviye(yetki, k), alanlar = yazilirAlanlar(yetki), yazar = !alanlar || alanlar.length > 0
+  // Tahta yetkisi (v2.86): idareci yalnız izin verilenleri yapar. Pano menüleri kapalıysa doğruca Tahtalar açılır.
+  const tahtaci = !admin && ok && !!me.tahtaYetki && !!me.tahtaYetki.belge, panosuz = !admin && panoKapali(yetki)
   const pend = (users || []).filter((u) => u.durum === 'bekliyor').length
   useEffect(() => { if (ok && fresh && !draft) { const d0 = JSON.parse(JSON.stringify(cfg || { name: '', mods: [], sd: [], al: { on: false } }))  /* belge yoksa boş başla */; (d0.mods || []).forEach((m) => { if (m.type === 'slides' && m.title === 'Hoş Geldiniz') m.title = 'Manşet Haber' }); const off = new Set(d0.offered || []);  // yeni hazır modüller bir kez, KAPALI olarak listeye eklenir
       if (sev('mods') === 'yaz') ['word', 'task', 'history'].forEach((t) => { if (off.has(t)) return; off.add(t); const R = registry[t]; if (R && !(d0.mods || []).some((m) => m.type === t)) d0.mods.push({ id: 'm' + t, type: t, title: R.label, active: false, x: 380, y: 124, w: 440, h: R.minH || 150, color: '#0f9b8e', fs: 100, data: JSON.parse(JSON.stringify(R.def || {})) }) })
@@ -227,12 +230,13 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       {imza}
     </div>
   )
-  if (!ok) return (
+  if (!ok || (panosuz && !tahtaci)) return (
     <div className="pnl p-lg">
       <div className="p-lgc">
         {marka(me && me.durum === 'red' ? 'yasak' : 'saat')}
         {me === undefined ? <p className="p-lgs">Yetki kontrol ediliyor…</p>
           : me && me.durum === 'red' ? <><p className="p-lgs">Başvurunuz onaylanmadı</p><p>Panel erişimi için yöneticiyle görüşün.</p></>
+          : ok ? <><p className="p-lgs">Size açık bölüm yok</p><p>Yetki için yöneticiyle görüşün.</p></>
           : me && me.durum === 'onayli' ? <><p className="p-lgs">Bu okul için yetkiniz yok</p><p>Düzenleyebildiğiniz okullar:</p>{mine.map((x) => <p key={x.id}><a href={schoolUrl(x.yol) + '#/panel'}>{x.ad} paneline geç</a></p>)}</>
           : me && me.durum === 'hata' ? <p className="p-err">Yetki okunamadı ({me.msg}). İnternet bağlantınızı kontrol edin.</p>
           : <><p className="p-lgs">Onay bekleniyor</p><p>Başvurunuz yöneticiye iletildi. Onaylandığında bu sayfa kendiliğinden açılır.</p></>}
@@ -244,14 +248,14 @@ function PanelIc({ cfg, loaded, fresh, err }) {
       {imza}
     </div>
   )
-  if (admin && bolum === 'secim') return (
+  if ((admin || (tahtaci && !panosuz)) && bolum === 'secim') return (
     <div className="pnl p-lg">
       <div className="p-lgc">
         {marka()}
         <p className="p-lgs">Hoş geldiniz{uname ? ', ' + uname.split(' ')[0] : ''}. Ne yapmak istiyorsunuz?</p>
         <div className="p-secim">
           <button onClick={() => setBolum('pano')}><span className="p-sc-ik"><Ikon ad="tv" boy={26} /></span><span className="p-sc-yz"><b>Pano</b><small>Manşet, duyuru, tasarım</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
-          <button className="p-sc-tahta" onClick={() => setBolum('tahtalar')}><span className="p-sc-ik"><Ikon ad="tahta" boy={26} /></span><span className="p-sc-yz"><b>Tahtalar</b><small>Kilit-Pano: kilitle, aç, öğretmenler</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
+          <button className="p-sc-tahta" onClick={() => setBolum('tahtalar')}><span className="p-sc-ik"><Ikon ad="tahta" boy={26} /></span><span className="p-sc-yz"><b>Tahtalar</b><small>{admin ? 'Kilit-Pano: kilitle, aç, öğretmenler' : 'Okulunuzdaki tahtalar'}</small></span><span className="p-sc-ok"><Ikon ad="sag" boy={20} /></span></button>
         </div>
         <a className="p-lgb" href="#/panel" onClick={logout}><Ikon ad="cikis" boy={16} />Çıkış yap</a>
       </div>
@@ -262,8 +266,14 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   // Kilit-Pano kendi kabuğuyla çizilir (.kp-app); Pano panelinin stillerine dokunmaz.
   if (admin && bolum === 'tahtalar') return (
     <Suspense fallback={<div className="kp-app kp-ui"><div className="kp-bekle">Kilit-Pano yükleniyor…</div></div>}>
-      <TahtalarEditor schools={schools} say={setMsg} msg={msg} surum={SURUM} dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
+      <TahtalarEditor users={users} schools={schools} say={setMsg} msg={msg} surum={SURUM} dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
         panoyaGec={() => { setMsg(''); setBolum('pano'); window.scrollTo(0, 0) }} cikis={() => { logout(); location.hash = '#/panel' }} />
+    </Suspense>
+  )
+  if (tahtaci && (panosuz || bolum === 'tahtalar')) return (
+    <Suspense fallback={<div className="kp-app kp-ui"><div className="kp-bekle">Tahtalar yükleniyor…</div></div>}>
+      <YetkiliTahtalar me={me} schools={schools} say={setMsg} msg={msg} surum={SURUM} dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
+        panoyaGec={panosuz ? null : () => { setMsg(''); setBolum('pano'); window.scrollTo(0, 0) }} cikis={() => { logout(); location.hash = '#/panel' }} />
     </Suspense>
   )
   if (!draft) return <div className="pnl p-lg"><p className="p-lgs">Ayarlar sunucudan alınıyor…</p>{slow && <p className="p-err">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin. Kayıtlı ayarlarınız bozulmaması için bağlantı gelene kadar düzenleme açılmaz.{err ? ' (Hata: ' + err + ')' : ''}</p>}</div>
@@ -310,7 +320,7 @@ function PanelIc({ cfg, loaded, fresh, err }) {
   const altSayfa = SETT.includes(tab) && !(tab === 'set' && !sub), altAd = altSayfa && (AYAR.flatMap((x) => x[1]).find((x) => x[0] === view) || [])[2]
   return (
     <div className="kp-ui p-kok">
-      <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
+      <UstBant marka="Pano" surum={SURUM} bolum="pano" bolumSec={admin || tahtaci ? (b) => { if (b === 'tahtalar') { setMsg(''); setBolum('tahtalar'); window.scrollTo(0, 0) } } : null}
         okul={mine.length > 1 ? { ad: (here && here.ad) || '', sec: okulDegistir } : null}
         dark={dark} temaDegistir={toggleDark} paylas={sharePanel} kullanici={kullanici}
         menu={[{ ad: 'Panoyu önizle', ikon: 'goz', f: () => setShowPv(true) }, { ad: 'Adımı değiştir', ikon: 'kalem', f: adDegistir }, { ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: () => { logout(); location.hash = '#/panel' } }]}

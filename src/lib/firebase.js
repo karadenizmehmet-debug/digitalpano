@@ -74,6 +74,9 @@ export const yetkiAlanlari = (yetki) => {
   const y = sadelestir(yetki), a = yazilirAlanlar(y)
   return { yetki: y || deleteField(), alanlar: a || deleteField() }
 }
+// Tahta yetkisi (v2.86): kişinin kendi anahtarı, imzalı izin belgesi ve göreceği tahtalar; null ise ikisi de silinir.
+export const setUserTahta = (uid, tahtaYetki, tahtaListe, alanlar) => updateDoc(uref(uid), { ...alanlar, tahtaYetki: tahtaYetki || deleteField(), tahtaListe: tahtaListe || deleteField() })
+export const setUserTahtaListe = (uid, tahtaListe) => updateDoc(uref(uid), { tahtaListe })
 export const setUserYetki = (uid, yetki) => updateDoc(uref(uid), yetkiAlanlari(yetki))
 
 // Okul listesi (okullar/{ayar belgesi kimliği}): { ad, yol, zaman }. Herkes okur, yalnızca yönetici yazar.
@@ -164,6 +167,7 @@ const tahtaRef = () => doc(db, 'yonetim', 'tahtalar')
 export const listenTahtalar = (cb, onErr) => onSnapshot(tahtaRef(),
   (s) => cb(s.exists() && Array.isArray(s.data().tahtalar) ? s.data().tahtalar : []),
   (e) => onErr && onErr(e.code || e.message))
+export const tahtalariOku = async () => { const s = await getDocFromServer(tahtaRef()); return s.exists() && Array.isArray(s.data().tahtalar) ? s.data().tahtalar : [] }
 export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.parse(JSON.stringify(tahtalar)) })
 
 // Sağlık ölçümleri (v2.85.1): okul başına tek belge, yalnız yönetici. Panel açılışında ve sekmeye dönünce bir okuma, ölçüm başına bir yazma; dinleyici yok.
@@ -173,6 +177,7 @@ export const saglikYaz = (okul, olcum) => setDoc(saglikRef(okul), { olcum }, { m
 
 // Tahta Kilit: yönetim ayarları (iptal listeleri, son öğretmen numaraları, yönetici şifre özeti) — yalnızca yönetici
 const ayarRef = () => doc(db, 'yonetim', 'ayarlar')
+export const tahtaAyarOku = async () => { const s = await getDocFromServer(ayarRef()); return s.exists() ? s.data() : {} }
 const ayarYanki = yankiKutusu()
 export const listenTahtaAyar = (cb, onErr) => ayarYanki.dinle(cb, (al) => onSnapshot(ayarRef(), (s) => al(s.exists() ? s.data() : {}), (e) => onErr && onErr(e.code || e.message)))
 // Ayarlar tek belgede: iki cihaz aynı anda yazarsa (ör. onay + iptal) biri ötekini ezmesin diye işlem (transaction) içinde güncellenir.
@@ -191,6 +196,7 @@ export const tahtaAyarIslem = async (fn) => {
 // Yalnızca bekleyen ve onaylı başvurular, en çok 300 (sahte başvuru seli okuma kotasını tüketmesin)
 export const listenBasvurular = (cb, onErr) => onSnapshot(query(collection(db, 'basvurular'), where('durum', 'in', ['bekliyor', 'onayli']), limit(300)),
   (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => onErr && onErr(e.code || e.message))
+export const basvurulariOku = async () => (await getDocsFromServer(query(collection(db, 'basvurular'), where('durum', '==', 'onayli'), limit(300)))).docs.map((d) => d.data())
 export const basvuruGuncelle = (id, alanlar) => updateDoc(doc(db, 'basvurular', id), alanlar)
 // Davetle eklenen öğretmen (yönetici yazar): kayıt basvurular'a, şifreli paket davetler'e. Telefon paketi okuyunca siler.
 export const basvuruOlustur = (id, alanlar) => setDoc(doc(db, 'basvurular', id), alanlar)

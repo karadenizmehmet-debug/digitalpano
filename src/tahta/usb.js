@@ -41,7 +41,7 @@ export function kalanYazi(sn) {
 const YOL_ADI = { 'qr-internet': 'QR', 'qr-kod': 'kod', usb: 'USB' }
 export function acanYazi(acan, okul, adlar, usbler) {
   if (!acan) return ''
-  if (acan.yol === 'panel') return 'Panel'
+  if (acan.yol === 'panel') return acan.kim ? acan.kim + ' (panel)' : 'Panel'
   if (acan.yol === 'yonetici') return 'Yönetici şifresi'
   let kim = acan.kim || ''
   if (kim.indexOf('no:') === 0) kim = adlar[okul + ':' + kim.slice(3)] || 'Öğretmen ' + kim.slice(3)

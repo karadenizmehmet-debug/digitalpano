@@ -34,7 +34,7 @@ export async function onayPaketi({ basvuru, okul, no, gizli, ana }) {
 // Gizliler (ana anahtar, şifre özeti) tahtanın root yardımcısının kutu anahtarına şifrelenir; tahtadaki uygulama
 // (öğrencinin oturumu) içeriği göremez. Kutu anahtarı kurulum bilgisinden gelir (tahta listesinde), tahtanın
 // kendi bildirdiğine güvenilmez. Kutu anahtarı yoksa gizliler gönderilmez.
-export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders, duzenModu }, tahta) {
+export function esitlemeler(durum, { ana, yonetici, iptal, yetkili, sure, ekran, ders, duzenModu }, tahta) {
   const l = [], k = tahta && tahta.yardimciAcik
   if (k && ana && !durum.anaVar) l.push(['ana-anahtar', { kutu: kutuyaKoy({ anahtar: ana }, k) }])
   if (k && yonetici && (durum.yoneticiSurum || 0) < yonetici.surum) l.push(['yonetici-sifre', { surum: yonetici.surum, kutu: kutuyaKoy({ tuz: yonetici.tuz, ozet: yonetici.ozet }, k) }])
@@ -44,6 +44,8 @@ export function esitlemeler(durum, { ana, yonetici, iptal, sure, ekran, ders, du
     if (iptal.usbSeriler && Object.keys(iptal.usbSeriler).length) v.usbSeriler = iptal.usbSeriler   // 1.0.19; eski tahta yok sayar
     l.push(['iptal-listesi', v])
   }
+  // Yetkisi kaldırılan sınırlı panel kullanıcıları (v2.86): bildirmeyen eski tahta (1.0.75 öncesi) komutu tanımaz.
+  if (yetkili && typeof durum.yetkiliSurum === 'number' && durum.yetkiliSurum < yetkili.surum) l.push(['yetkili-iptal', yetkili])
   // Ad panelden değişmişse tahta bağlanınca öğrenir. Adını bildirmeyen eski tahta (1.0.13 öncesi) komutu tanımaz.
   const ad = tahta && tahtaAdiTemiz(tahta.ad)
   if (ad && typeof durum.ad === 'string' && durum.ad !== ad) l.push(['ad-ayar', { ad }])

@@ -4,6 +4,7 @@
 // bu oturumun meydan okumasına / panelin nonce'una bağlıdır. İmzasız ya da eski mesajlar yok sayılır.
 import { dogrula } from './imza.js'
 import { komutYap } from './protokol.js'
+import { yetkiliKomutZarfi } from './yetkili.js'
 import { kimlikIsteYap, kimlikKartiDogrula, kimlikKutusu } from './kimlik.js'
 import { ROLE_KOK, ROLE_ONEK, yeniKutu, zarfYap, zarfCoz } from './role.js'
 
@@ -162,7 +163,8 @@ export const BAGLANTI_SURELERI = {
 // Bir tahtaya kalıcı bağlantı. Bağlanamazsa ya da koparsa kendiliğinden yeniden dener (önce doğrudan, olmazsa yedek hat);
 // sayfa kapanana ya da kapat() çağrılana kadar sürer. olay: baglandi | durum | koptu | hata(ulasilamadi|imza) |
 // kimlik (tahta yeniden kurulmuş: kart yeni anahtarı ve bağlantı adını taşır, yönetici onaylamadan kullanılmaz).
-export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p2p = true, peerIste = peerAl, gecikmeMs = 0, sureler = {}, olay = () => {} }) {
+export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu = ROLE_KOK, p2p = true, peerIste = peerAl, gecikmeMs = 0, sureler = {}, olay = () => {} }) {
+  // belge (v2.86): sınırlı kullanıcının izin belgesi; gizli o zaman kişinin kendi anahtarıdır ve her komuta belge eklenir.
   const S = Object.assign({}, BAGLANTI_SURELERI, sureler)
   const sayac = new KomutSayaci(tahta.id)
   let kanal = null, bagli = false, kapali = false, nonce = null, sonSinyal = 0, sonKomut = 0, sonElSikis = -Infinity
@@ -254,6 +256,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
   // Tahta kapalıysa ya da eski sürümse yanıt gelmez; kart kayıtla aynıysa kimlik değişmemiştir.
   let kimlikSoruluyor = false, sonKimlik = -Infinity
   async function kimlikSor() {
+    if (belge) return   // kimlik kartını yalnız panel anahtarı isteyebilir
     if (kimlikSoruluyor || Date.now() - sonKimlik < S.kimlikAraMs) return
     kimlikSoruluyor = true; sonKimlik = Date.now()
     const kimden = kimlikKutusu(tahta.id), kutu = roleBaslat(roleSunucu, S.kutuMs)
@@ -344,7 +347,7 @@ export function tahtaBaglan(tahta, { gizli, peerSunucu, roleSunucu = ROLE_KOK, p
     const govde = sayac.govde(adi, veri)
     sonKomut = Date.now()
     const y = yanitBekle((g) => g.t === 'yanit' && g.sira === govde.sira)
-    try { await k.gonder(komutYap(govde, gizli)) } catch (e) { y.iptal(); if (kanal === k) koptu(); throw e }
+    try { const z = komutYap(govde, gizli); await k.gonder(belge ? yetkiliKomutZarfi(z, belge) : z) } catch (e) { y.iptal(); if (kanal === k) koptu(); throw e }
     try { return await y.soz } catch (e) {
       // Yanıt gelmediyse komut yolda kalmış ya da tahta oturumu düşmüş olabilir: bağlantı baştan kurulur.
       if (kanal === k && bagli) koptu()

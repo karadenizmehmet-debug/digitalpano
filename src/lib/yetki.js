@@ -41,3 +41,21 @@ export function yetkiOzeti(yetki) {
   const say = (s) => MENULER.filter(([k]) => seviye(yetki, k) === s).length, y = say('yaz'), g = say('gor')
   return [y && y + ' menüyü değiştirir', g && g + ' menüyü görür'].filter(Boolean).join(', ') || 'Hiçbir menü açık değil'
 }
+
+// Tahta yetkileri (v2.86): [izin, ad, açıklama]. Hangi komutu açtığı tahta/yetkili.js IZIN_KOMUT'ta; tahta da denetler.
+export const TAHTA_IZINLERI = [
+  ['gor', 'Tahtaları ve durumlarını görsün'],
+  ['kilitle', 'Kilitlesin'],
+  ['ac', 'Açsın', 'Süreyi kendisi seçer'],
+  ['mesaj', 'Mesaj göndersin'],
+  ['ekran', 'Ekranı karartsın, uyandırsın'],
+  ['guc', 'Yeniden başlatsın, kapatsın'],
+  ['baslat', 'Kapalı tahtayı başlatsın'],
+  ['kayit', 'Açılış kaydını görsün', 'Kim, ne zaman, nasıl açtı'],
+]
+// Sırası sabit, bilinmeyen izin atılır. Herhangi bir izin "görsün"ü de açar.
+export const tahtaIzinTemiz = (l) => { const s = TAHTA_IZINLERI.map((x) => x[0]).filter((k) => (l || []).includes(k)); return s.length && s[0] !== 'gor' ? ['gor'].concat(s) : s }
+// "Görsün" kapanınca hepsi kapanır.
+export const tahtaIzinDegis = (l, k, acik) => (acik ? tahtaIzinTemiz(l.concat(k)) : k === 'gor' ? [] : l.filter((x) => x !== k))
+export const tahtaIzinOzeti = (l) => (!l.length ? 'Tahtaları göremez' : l.length === 1 ? 'Yalnız görür' : l.length === TAHTA_IZINLERI.length ? 'Listedeki her şeyi yapar' : 'Görür, ' + (l.length - 1) + ' işlem yapar')
+export const panoKapali = (yetki) => !!yetki && MENULER.every(([k]) => seviye(yetki, k) === 'yok')

@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.75",
+      "betik": "2.27.0",
+      "boyut": 1503374,
+      "sha256": "4470368d2bf2b0921c53e23887ba574422ecca32a6a9637230e25fb4250df363",
+      "tarih": "31 Aralık 2026",
+      "not": "Sınırlı panel kullanıcısı: idareciye seçilen tahta yetkileri"
+    },
+    {
       "surum": "1.0.74",
       "betik": "2.27.0",
       "boyut": 1502140,
@@ -15,14 +23,6 @@
       "sha256": "caaa4a139be66bdb0c60359da3016fc6e8f6a3fce90464b10f7aa5922c0a0077",
       "tarih": "31 Aralık 2026",
       "not": "Uzaktan yardım: açık tahtada izinle ekran, kilitli tahtada arka masaüstü"
-    },
-    {
-      "surum": "1.0.72",
-      "betik": "2.27.0",
-      "boyut": 1479249,
-      "sha256": "cd83c386a91e15d11b3bda4cbecca90707dbbe48fc558d745c805e28b434439b",
-      "tarih": "30 Aralık 2026",
-      "not": "Donup kapatılan tahtada son durum ve neden kaydı; sık düzgün kapanmayan tahta uyarısı"
     }
   ]
 }

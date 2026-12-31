@@ -502,3 +502,5 @@ html.p-dark .pnl option{background:#241a20;color:#fff}
 .pnl .p-salt :is(button:disabled,.p-sw,.p-fbtn){opacity:.45}
 .pnl .p-salt-not{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;color:var(--soluk)}
 @media (min-width:900px){.pnl .p-icerik:has(>.p-tv)>.p-salt{grid-column:1;grid-row:2}}
+/* Tahta yetkileri (v2.86) */
+.pnl .p-yetki .p-izin-alt{margin-top:2px;color:var(--yazi2);font-size:13px}

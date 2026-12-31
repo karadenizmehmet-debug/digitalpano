@@ -2,7 +2,7 @@
 // Kumanda PeerJS / yedek hat üzerinden gider; Firestore'da yalnızca tahta listesi, ayarlar ve öğretmen başvuruları durur.
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
-import { listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
+import { setUserTahtaListe, listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
 import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
@@ -14,6 +14,8 @@ import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from
 import { guncellemeDosyasi, sonSurumEkle, surumFarki, surumKarsilastir, topluGonderen, topluHal, topluOzet, topluSonraki, topluSonucYaz, topluYenilenir, topluSayi } from '../tahta/toplu.js'
 import { BASLATMA_MS, SEBEP_YAZI, agAciklama, agFarki, baslatilabilir, baslatmaPlani, betikEkle } from '../tahta/uyandir.js'
 import { topluKaydet, topluOku } from '../tahta/topluKayit.js'
+import { yetkiliIptali, yetkiliListesi } from '../tahta/panelYetki.js'
+import { kanonik } from '../tahta/kanonik.js'
 import { KATLAR, binaKatlari, katGrupla, katYaz, katYazi } from '../tahta/kat.js'
 import { kareUyari } from '../tahta/kareUyari.js'
 import { aniUyarilari, saglikDestekli, takildiUyari } from '../tahta/saglik.js'
@@ -59,7 +61,17 @@ import './kilitpano.css'
 // Tahta bağlantısı (görünmez): her tahta için bağlantıyı tutar, durumu üst bileşene yazar,
 // bağlanınca eksik ayarları (ana anahtar, yönetici şifresi, iptaller, süreler, ekran) kendisi eşitler.
 // Bağlantının nereden geçtiği: önce yerel ağ (aynı okul ağı), olmazsa internet; ikisi de olmazsa yedek hat.
-const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
+export const yolYazi = (o) => o.yol === 'role' ? (o.neden === 'sunucu' ? 'Yedek hat (bağlantı sunucusuna ulaşılamadı)' : o.neden === 'dogrudan' ? 'Yedek hat (doğrudan bağlantı kurulamadı)' : 'Yedek hat') : o.ag === 'yerel' ? 'Yerel ağ' : o.ag === 'aktarici' ? 'İnternet (aktarıcı)' : 'İnternet'
+
+// Bağlantı olayı → karttaki durum (yönetici ve sınırlı kullanıcı aynı)
+export function olayDurumu(x, o) {
+  if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
+  if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, baslatildi: null, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
+  if (o.tur === 'durum') return { ...x, durum: 'bağlı', karanlik: o.durum.ekran === false, kilitli: o.durum.kilitli, surum: o.durum.surum, bekleyenSurum: o.durum.bekleyenSurum || null, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now(), betik: o.durum.betik || null, ag: o.durum.ag || null, yansit: (o.durum.saglik && o.durum.saglik.yansit) || null, yetkiliSurum: o.durum.yetkiliSurum, bosMb: Number.isInteger(o.durum.bosMb) ? o.durum.bosMb : null }
+  if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
+  if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
+  return x
+}
 
 function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
   const esitleniyor = useRef(false), son = useRef({}), b = useRef(null), sonDurum = useRef(null), bekleyen = useRef(false)
@@ -68,7 +80,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     if (esitleniyor.current || !b.current) return
     const { ayar: a, kasa: k, t } = son.current   // bağlantı kurulduktan sonra ad değişmiş olabilir
     const okulAdi = (schools.find((x) => x.id === t.okul) || { ad: '' }).ad
-    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi), ders: (a.ders || {})[t.okul], duzenModu: duzenModuOku(a, t.okul) }, t)
+    const l = esitlemeler(durum, { ana: k.ana[t.okul], yonetici: a.yonetici, iptal: iptalBirlesik(a, t.okul), yetkili: yetkiliIptali(a), sure: a.sure, ekran: ekranAyari(a, t.id, okulAdi), ders: (a.ders || {})[t.okul], duzenModu: duzenModuOku(a, t.okul) }, t)
     if (!l.length) return
     esitleniyor.current = true
     for (const [komut, veri] of l) { try { await b.current.komut(komut, veri) } catch (e) {} }
@@ -100,14 +112,7 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
       if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum); usbIsle(o.durum.usb); duzenIsle(o.durum) }
       if (o.tur === 'baglandi' || o.tur === 'hata') denendi(son.current.t, o.tur === 'baglandi')
-      durumYaz(t.id, (x) => {
-        if (o.tur === 'kimlik') return { ...x, kimlik: o.kart }
-        if (o.tur === 'baglandi') return { ...x, kimlik: null, deneniyor: false, baslatildi: null, durum: 'bağlı', yol: yolYazi(o), surum: o.surum }
-        if (o.tur === 'durum') return { ...x, durum: 'bağlı', karanlik: o.durum.ekran === false, kilitli: o.durum.kilitli, surum: o.durum.surum, bekleyenSurum: o.durum.bekleyenSurum || null, anaVar: o.durum.anaVar, adBilir: typeof o.durum.ad === 'string', ekranSurum: o.durum.ekranSurum || 0, dersSurum: typeof o.durum.dersSurum === 'number' ? o.durum.dersSurum : null, kalan: o.durum.kalan ?? null, acan: o.durum.acan || null, alindi: Date.now(), betik: o.durum.betik || null, ag: o.durum.ag || null, yansit: (o.durum.saglik && o.durum.saglik.yansit) || null, bosMb: Number.isInteger(o.durum.bosMb) ? o.durum.bosMb : null }
-        if (o.tur === 'koptu') return { ...x, durum: 'yeniden bağlanıyor' }
-        if (o.tur === 'hata') return { ...x, deneniyor: false, sonDeneme: Date.now(), durum: o.neden === 'imza' ? 'imza tutmuyor!' : 'ulaşılamıyor' }
-        return x
-      })
+      durumYaz(t.id, (x) => olayDurumu(x, o))
     } })
     b.current = k; kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
@@ -142,7 +147,8 @@ function Halka({ sn }) {
 // Sol üst köşedeki uyarı yuvarlakları (v2.81): üçgen sağlık, ok güncelleme. Dokunma karenindir.
 const uyariYazi = (l) => l.map((u) => ', ' + u.ad).join('')
 const Uyarilar = ({ l }) => !!l.length && <span className="kp-kare-uyari" aria-hidden="true">{l.map((u) => <i key={u.is} className={u.tur}><Ikon ad={u.is === 'saglik' ? 'acil' : 'yukle'} boy={13} /></i>)}</span>
-function TahtaKart({ soluk, baslatOlmaz, sorun, kat, t, d, uyg, adlar, usbler, secim, secili, sec, basili, detay, hizli, baslat, kimlikOnay, aktif }) {
+// izin (v2.86): sınırlı kullanıcıda { kilitle, ac, baslat }; yöneticide null, her şey açık.
+export function TahtaKart({ izin = null, soluk, baslatOlmaz, sorun, kat, t, d, uyg, adlar, usbler, secim, secili, sec, basili, detay, hizli, baslat, kimlikOnay, aktif }) {
   const tut = useBasili(() => basili(t.id))
   const db = durumBilgi(d), acik = db.tur === 'acik', uyari = kareUyari({ sorun, saglik: useSonOlcum(t.id), uyg, pardus: d.betik && d.betik.pardus })
   const isD = kilitIsDurumu(d.betik, d.kilitli)
@@ -163,8 +169,8 @@ function TahtaKart({ soluk, baslatOlmaz, sorun, kat, t, d, uyg, adlar, usbler, s
       {!secim && <div className="kp-tahta-eylem">
         {db.tur === 'baglaniyor' ? <span className="kp-yuvarlak" role="status" aria-label={db.ad}><i className="kp-don" aria-hidden="true" /></span>
           : d.kimlik && !bagli(d) ? <button type="button" className="kp-yuvarlak vurgu" aria-label={t.ad + ': yeni kimliği onayla'} title="Onayla" onClick={() => kimlikOnay(t)}><Ikon ad="onay" boy={18} /></button>
-          : db.tur === 'yok' ? <BaslatDugmesi ad={t.ad} baslat={baslat && (() => baslat([t]))} olmaz={baslatOlmaz} />
-          : <Anahtar acik={acik} ad={t.ad} degistir={(ac) => (ac ? hizli(t, 'ac', 40) : hizli(t, 'kilitle'))} />}
+          : db.tur === 'yok' ? (!izin || izin.baslat) && <BaslatDugmesi ad={t.ad} baslat={baslat && (() => baslat([t]))} olmaz={baslatOlmaz} />
+          : (!izin || (acik ? izin.kilitle : izin.ac)) && <Anahtar acik={acik} ad={t.ad} degistir={(ac) => (ac ? hizli(t, 'ac', 40) : hizli(t, 'kilitle'))} />}
       </div>}
     </li>)
 }
@@ -382,7 +388,7 @@ const GUC_YAZI = {
   'depo-yok': 'tahtada kilit paketi yok. Bir kez USB ile kurulum gerekir.' }
 const BAGLANMADI = ' başlatıldı ama bağlanmadı. Tahta açılmadıysa fişine, ağ kablosuna ve BIOS\'taki "PME ile uyan" ayarına bakın.'
 
-function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis, kullanici }) {
+function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas, panoyaGec, cikis, kullanici }) {
   const dlg = useDiyalog(), genis = useEkran('(min-width:900px)'), ikili = useEkran('(min-width:1200px)')
   const [saglikAcik, setSaglikAcik] = useState(false)
   const [kasa, setKasaDurum] = useState(null), parola = useRef('')
@@ -628,7 +634,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   useEffect(() => listenTahtaAyar((a) => { ayarGeldi.current = true; setAyar(a) }, (e) => say('Ayarlar okunamadı: ' + e)), [])
   // Tahtanın bildirdiği son kilit sürümü ayarda saklanır (v2.29.4): tahta kapalıyken de güncel mi bilinir, telefonda da bilgisayarda da.
   // MAC adresi ve ağı da (v2.40): kapalı tahtayı uzaktan başlatmak için. Yalnız değişince, ikisi tek yazmada.
-  const ayarGeldi = useRef(false), sonYazilan = useRef('')
+  const basvuruGeldi = useRef(false), ayarGeldi = useRef(false), sonYazilan = useRef('')
   useEffect(() => {
     if (!ayarGeldi.current || !liste) return
     const f = surumFarki(liste, durumlar, ayar.surumler), g = agFarki(liste, durumlar, ayar.aglar), iz = JSON.stringify([f, g])
@@ -636,7 +642,20 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
     sonYazilan.current = iz
     tahtaAyarIslem((a) => ({ ...a, surumler: { ...(a.surumler || {}), ...f }, aglar: { ...(a.aglar || {}), ...g } })).catch(() => {})
   }, [durumlar, ayar, liste])
-  useEffect(() => listenBasvurular(setBasvurular, (e) => say('Başvurular okunamadı: ' + e)), [])
+  useEffect(() => listenBasvurular((l) => { basvuruGeldi.current = true; setBasvurular(l) }, (e) => say('Başvurular okunamadı: ' + e)), [])
+  // Sınırlı kullanıcıların tahta listesi (v2.86): tahta, ad, kat ya da kimlik değişince kişinin kaydına bir kez yazılır.
+  const yetkiliYazilan = useRef({})
+  useEffect(() => {
+    if (!ayarGeldi.current || !liste || !basvuruGeldi.current) return
+    for (const u of users || []) {
+      const y = u.durum === 'onayli' && u.tahtaYetki
+      if (!y || !y.belge) continue
+      const l = yetkiliListesi(liste, ayar, basvurular.filter((b) => b.durum === 'onayli'), y.belge.govde.okullar, y.izinler), iz = kanonik(l)
+      if (iz === kanonik(u.tahtaListe || {}) || iz === yetkiliYazilan.current[u.uid]) continue
+      yetkiliYazilan.current[u.uid] = iz
+      setUserTahtaListe(u.uid, JSON.parse(JSON.stringify(l))).catch((e) => say((u.ad || u.eposta) + ': tahta listesi yazılamadı: ' + (e.code || e.message)))
+    }
+  }, [users, liste, ayar, basvurular])
   useEffect(() => { const z = setInterval(() => setTik((x) => x + 1), 10000); return () => clearInterval(z) }, [])
   // Sekmeye dönünce ya da internet gelince bağlı olmayan tahtalar beklemeden yeniden denenir.
   useEffect(() => {
