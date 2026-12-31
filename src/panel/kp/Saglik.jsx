@@ -2,6 +2,8 @@
 // Mehmet Karadeniz, 2026-2027
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { acilisYazi, boyYazi, isiKarsilastir, kesintiler, okulOzeti, olayYazi, saglikYorum, sogutmaYorum } from '../../tahta/saglik.js'
+import { saglikCoz, saglikFarki, saglikPaketle } from '../../tahta/saglikEsit.js'
+import { saglikOku, saglikYaz } from '../../lib/firebase.js'
 import { Bolum, onceYazi, tarih, useDiyalog } from './ortak.jsx'
 import { Ikon } from '../Ikon.jsx'
 
@@ -27,13 +29,38 @@ export function SaglikSonuc({ v }) {
 }
 
 // Son ölçüm ve soğutma testi bu cihazda saklanır (v2.70.1): ayrıntıdan çıkılsa da iş sürer, dönünce sonuç durur.
+// v2.85.1: öteki cihazlarla da paylaşılır (useSaglikEsit).
 const KAYIT = {}, dinleyen = new Set()
 const kayitOku = (k) => { if (!KAYIT[k]) { let x = null; try { x = JSON.parse(localStorage.getItem('kp-saglik:' + k)) } catch (e) {} KAYIT[k] = x && x.v && Number.isFinite(x.zaman) ? { v: x.v, zaman: x.zaman } : {} } return KAYIT[k] }
 const kayitYaz = (k, ek) => { KAYIT[k] = { ...kayitOku(k), ...ek }; if (ek.v) try { localStorage.setItem('kp-saglik:' + k, JSON.stringify({ v: ek.v, zaman: ek.zaman })) } catch (e) {} dinleyen.forEach((f) => f()) }
+const OKULU = {}   // kimlik -> okul: ölçüm bitince hangi okulun belgesine yazılacağı
+const paylas = (okul, l) => { const p = saglikPaketle(l); return Object.keys(p).length ? saglikYaz(okul, p).catch(() => {}) : null }
+// Olcum yazar ve öteki cihazlara gönderir
+const olcumYaz = (k, ek) => { kayitYaz(k, ek); if (ek.v && OKULU[k]) paylas(OKULU[k], { [k]: { v: ek.v, zaman: ek.zaman } }) }
+async function esitle(okul, idler) {
+  const uzak = saglikCoz(await saglikOku(okul)), yerel = {}, benim = {}
+  idler.forEach((k) => { yerel[k] = kayitOku(k); if (uzak[k]) benim[k] = uzak[k] })
+  const { al, ver } = saglikFarki(yerel, benim)
+  Object.entries(al).forEach(([k, x]) => kayitYaz(k, x))
+  await paylas(okul, ver)
+}
+// Okul açılınca ve 2 dakikadan uzun aradan sonra pencereye dönünce bir kez okunur.
+export function useSaglikEsit(okul, kimlikler) {
+  const idler = kimlikler.flatMap((k) => [k, k + ':sogutma']), anahtar = idler.join('|')
+  useEffect(() => {
+    if (!okul || !idler.length) return
+    idler.forEach((k) => { OKULU[k] = okul })
+    let son = 0
+    const f = () => { if (document.hidden || Date.now() - son < 120000) return; son = Date.now(); esitle(okul, idler).catch(() => { son = 0 }) }
+    const z = setTimeout(f, 1500)   // tahta listeleri art arda gelir; tek okuma olsun
+    window.addEventListener('focus', f); document.addEventListener('visibilitychange', f)
+    return () => { clearTimeout(z); window.removeEventListener('focus', f); document.removeEventListener('visibilitychange', f) }
+  }, [okul, anahtar])
+}
 async function kayitliIs(k, f) {
   if (kayitOku(k).surer) return
   kayitYaz(k, { surer: true }); let v = null
-  try { v = await f() } finally { kayitYaz(k, v ? { v, zaman: Date.now(), surer: false } : { surer: false }) }
+  try { v = await f() } finally { olcumYaz(k, v ? { v, zaman: Date.now(), surer: false } : { surer: false }) }
 }
 function useKayit(k) {
   const [, ciz] = useState(0)
@@ -49,7 +76,8 @@ export function useSaglikNokta(kimlik) { const { v } = useKayit(kimlik), t = v &
 export function useSonOlcum(kimlik) { const { v, zaman } = useKayit(kimlik); return useMemo(() => (v ? { tur: saglikYorum(v).tur, zaman } : null), [v, zaman]) }
 
 // getir: ölçümü ister, veri ya da null döner (hatayı kendisi bildirir). sebep: neden istenemez.
-export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
+// uyarilar: üstteki kırmızı uyarının bu tahtaya ait satırları; ölçüm yokken karedeki üçgenin nedeni burada yazar.
+export function SaglikBolum({ uyarilar = [], kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const dlg = useDiyalog(), { v: sg, surer: sgSurer, zaman: sgZaman } = useKayit(kimlik + ':sogutma')
   const sogutBas = async () => {
     if (!(await dlg.onay({ baslik: ad + ': soğutma testi yapılsın mı?', tamam: 'Testi başlat', metin: 'İşlemci 14 saniye tam yükte çalışır, tahta o sırada ağırlaşır. Ders yokken yapın. Sıcaklık 90° olursa test kendini durdurur.' }))) return
@@ -62,6 +90,7 @@ export function SaglikBolum({ kimlik, getir, sebep, ad, sogut, sogutSebep }) {
   const sorunlar = y ? y.satirlar.filter((s) => s.tur !== 'iyi' && s.ad !== y.baslik && !/^Öğretmen/.test(s.ad)).map((s) => s.ad) : []
   return (
     <Bolum sekme="durum" baslik="Sağlık"><div className="kp-yuzey kp-saglik-kutu">
+      {!v && uyarilar.map((o) => <div key={o.gor} className="kp-saglik"><div className="kp-saglik-bildirim"><Ikon ad="acil" boy={18} /><span><b>{o.gor === o.id ? 'Tahta takıldı bildirimi' : 'Sık sık düzgün kapanmıyor'}</b><small>{o.u.alt}. Son: {o.u.zaman}</small></span></div></div>)}
       {/* Son ölçümün renkli özeti (v2.80): ayrıntı dokununca açılır */}
       {y && <details className={'kp-saglik-uyari ' + y.tur}>
         <summary><Ikon ad={y.tur === 'iyi' ? 'onay' : 'acil'} boy={22} /><span><b>{y.baslik}</b><small>{[bildirildi && 'Öğretmen takılma bildirdi', ...sorunlar.slice(0, bildirildi ? 1 : 2), sorunlar.length > (bildirildi ? 1 : 2) && sorunlar.length - (bildirildi ? 1 : 2) + ' konu daha'].filter(Boolean).join(' · ') || 'Ayrıntı için dokunun'}</small><small>{zamanYazi(zaman)} ölçüldü</small></span><Ikon ad="asagi" boy={18} /></summary>
@@ -85,7 +114,7 @@ export function TopluSaglik({ tahtalar, kapat }) {
   const [s, setS] = useState({}), kutu = useRef(null), sorulan = tahtalar.filter((t) => !t.sebep)
   useEffect(() => {
     let bitti = false
-    const k = sorulan.slice(), isci = async () => { while (k.length && !bitti) { const t = k.shift(), v = await t.getir().catch(() => null); if (v) kayitYaz(t.id, { v, zaman: Date.now() }); if (!bitti) setS((x) => ({ ...x, [t.id]: v || 'yok' })) } }
+    const k = sorulan.slice(), isci = async () => { while (k.length && !bitti) { const t = k.shift(), v = await t.getir().catch(() => null); if (v) olcumYaz(t.id, { v, zaman: Date.now() }); if (!bitti) setS((x) => ({ ...x, [t.id]: v || 'yok' })) } }
     for (let i = 0; i < 4; i++) isci()
     const once = document.activeElement; if (kutu.current) kutu.current.querySelector('button').focus()
     return () => { bitti = true; if (once && once.isConnected) once.focus() }

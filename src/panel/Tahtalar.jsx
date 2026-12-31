@@ -22,7 +22,7 @@ import { KASA, kurulumOku, kurulumYaz, hatirlaYaz, sonOkulOku, sonOkulYaz } from
 import { AcDugmesi, Bildirim, Bos, DiyalogSaglayici, SURELER, UstBant, DURUM_IKON, acmaVerisi, bagli, durumBilgi, kalanSn, okulSor, onceYazi, sureAdi, useDiyalog } from './kp/ortak.jsx'
 import { Kasa } from './kp/Kasa.jsx'
 import { TahtaDetay } from './kp/Detay.jsx'
-import { TopluSaglik, useSonOlcum } from './kp/Saglik.jsx'
+import { TopluSaglik, useSaglikEsit, useSonOlcum } from './kp/Saglik.jsx'
 import { BetikDetay } from './kp/BetikDetay.jsx'
 import { Ogretmenler } from './kp/Ogretmenler.jsx'
 import { UsbBellekler } from './kp/Usb.jsx'
@@ -656,6 +656,8 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const ust = <UstBant marka="Kilit-Pano" surum={'panel ' + surum} bolum="tahtalar" bolumSec={(b) => b === 'pano' && panoyaGec()} dark={dark} temaDegistir={temaDegistir} paylas={paylas}
     okul={!kasa && schools.length > 1 ? { ad: okulAdi0, sec: okulDegistir } : null} kullanici={kullanici} menu={[{ ad: 'Panoyu yeni sekmede aç', ikon: 'tv', href: '#/', yeni: true }, { ad: 'Çıkış yap', ikon: 'cikis', f: cikis }]} />
   const bildirim = <Bildirim msg={msg} kapat={() => say('')} />
+  // Sağlık ölçümleri öteki cihazlarla ortak (v2.85.1)
+  useSaglikEsit(kasa && okul, [...(liste || []).filter((t) => t.okul === okul).map((t) => t.id), ...(betikler || []).map((x) => 'b:' + x.tahta)])
   if (!kasa) return <>{ust}<main className="kp-govde"><Kasa onAc={(k, p) => { parola.current = p; setKasaDurum(k) }} say={say} ayar={ayar} /></main>{bildirim}</>
 
   const kasaKaydet = async (k) => { localStorage.setItem(KASA, await kasaKilitle(JSON.stringify(k), parola.current)); setKasaDurum(k) }
@@ -997,7 +999,7 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
   const sik = aniUyarilari(hepsi.map((o) => ({ id: o.id, ani: o.ani, gorulen: takildiGor['ani:' + o.id] })))
   const tk = hepsi.map((o) => ({ ...o, gor: o.id, u: takildiUyari(o.takildi, takildiGor[o.id]) })).filter((o) => o.u), an = hepsi.filter((o) => sik[o.id]).map((o) => ({ ...o, gor: 'ani:' + o.id, u: sik[o.id] }))
   const uyarilar = [...tk, ...an].sort((a, b) => b.u.z - a.u.z)
-  const sorunlu = new Set(uyarilar.map((o) => o.id))
+  const sorunlu = new Set(uyarilar.map((o) => o.id)), uyariOf = (id) => uyarilar.filter((o) => o.id === id)
   const digerGruplar = [
     ['Tahtalar', [
       { ad: 'Tahta ekle', alt: "Kurulumun sonunda çıkan QR'ı okut", ikon: 'arti', renk: 'yesil', f: () => setEkle(true) },
@@ -1139,9 +1141,9 @@ function Uygulama({ schools, say, msg, surum, dark, temaDegistir, paylas, panoya
                   </div>)}
               </>}
             </div>
-            {betikSecili && <BetikDetay pardus={pardusSayi[betikSecili.tahta]} karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzen={gonderilirDuzen(ayar, okul) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
+            {betikSecili && <BetikDetay uyarilar={uyariOf(paketKimligi(okul, betikSecili.tahta))} pardus={pardusSayi[betikSecili.tahta]} karanlik={karanlik[betikSecili.tahta] === true} agNotu={agNotu(betikHedef(betikSecili.tahta))} kat={katYazi(ayar, kilitKimligi(okul, betikSecili.tahta))} kurulum={kurulumDurum(kilitKimligi(okul, betikSecili.tahta), betikAcik[betikSecili.tahta])} is={betikIs(betikSecili)} duzen={gonderilirDuzen(ayar, okul) && duzenYazi(kayitliDuzen(ayar, okul))} guc={betikGuc} mesaj={betikMesaj} istek={betikIstek} duzenAl={betikDuzenAl} sifirla={bg.sifirla} kilitKur={kilitKur} depo={betikDepo[betikSecili.tahta]} key={'b:' + betikSecili.tahta} surumler={surumler} say={say} x={betikSecili} ad={betikAdi(ayar, okul, betikSecili, kilitAdlari)} acik={betikAcik[betikSecili.tahta]} surer={bg.surer} otoGiris={bg.otoGiris} gonder={bg.gonder} dosyaGonder={betikDosya} yokla={betikYokla} basliyor={!!betikBaslat[betikSecili.tahta]} baslat={() => baslat([betikHedef(betikSecili.tahta)])} baslatSebep={baslatBilgi(betikHedef(betikSecili.tahta)).sebep}
               imSayi={(((ayar.yerImleri || {})[paketKimligi(okul, betikSecili.tahta)]) || okulImleri(ayar, okul)).length} adDegistir={betikAdDegistir} sil={betikSil} geri={() => setBetikDetay(null)} />}
-            {detay && <TahtaDetay kat={katYazi(ayar, detay.id)} kurulum={kurulumDurum(detay.id)} kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} durumYazBir={(f) => durumYaz(detay.id, f)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} agNotu={agNotu(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
+            {detay && <TahtaDetay uyarilar={uyariOf(detay.id)} kat={katYazi(ayar, detay.id)} kurulum={kurulumDurum(detay.id)} kilitKalkti={kilitKalkti} key={detay.id} surumler={surumler} t={detay} d={dur(detay.id)} durumYazBir={(f) => durumYaz(detay.id, f)} b={baglar.current[detay.id]} kimlikOnay={() => kimlikOnay(detay)} adDuzenle={() => adDuzenle([detay])} yenidenKur={() => setEkle(detay)} dene={() => dene(detay)} baslat={() => baslat([detay])} baslatSebep={baslatBilgi(detay).sebep} agNotu={agNotu(detay)} kasa={kasa} ayar={ayar} adlar={adlar} schools={schools} say={say}
               geri={() => setDetayId(null)} sil={(id) => kaydet(tumu.filter((x) => x.id !== id))} durumYaz={durumYaz} />}
           </div>}
           {sekme === 'ogretmen' && <Ogretmenler okul={okul} kasa={kasa} kasaKaydet={kasaKaydet} basvurular={basvurular} say={say} />}

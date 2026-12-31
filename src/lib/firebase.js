@@ -166,6 +166,11 @@ export const listenTahtalar = (cb, onErr) => onSnapshot(tahtaRef(),
   (e) => onErr && onErr(e.code || e.message))
 export const saveTahtalar = (tahtalar) => setDoc(tahtaRef(), { tahtalar: JSON.parse(JSON.stringify(tahtalar)) })
 
+// Sağlık ölçümleri (v2.85.1): okul başına tek belge, yalnız yönetici. Panel açılışında ve sekmeye dönünce bir okuma, ölçüm başına bir yazma; dinleyici yok.
+const saglikRef = (okul) => doc(db, 'yonetim', 'saglik-' + okul)
+export const saglikOku = async (okul) => { const s = await getDocFromServer(saglikRef(okul)); return (s.exists() && s.data().olcum) || {} }
+export const saglikYaz = (okul, olcum) => setDoc(saglikRef(okul), { olcum }, { merge: true })
+
 // Tahta Kilit: yönetim ayarları (iptal listeleri, son öğretmen numaraları, yönetici şifre özeti) — yalnızca yönetici
 const ayarRef = () => doc(db, 'yonetim', 'ayarlar')
 const ayarYanki = yankiKutusu()

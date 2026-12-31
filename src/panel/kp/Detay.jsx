@@ -23,7 +23,7 @@ import { TahtaAyarBolum, BetikPaket, useFabrika } from './TahtaAyar.jsx'
 
 const ILETIM = { tamam: 'Tahtada uygulandı ✓', gidiyor: 'Tahtaya gönderiliyor… Bitene kadar paneli açık tutun.', bekliyor: 'Kaydedildi. Panel açıkken tahta bağlanınca gider.' }
 
-export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, agNotu, durumYazBir, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
+export function TahtaDetay({ uyarilar, t, d, b, kasa, ayar, adlar, schools, say, geri, sil, durumYaz, kimlikOnay, adDuzenle, yenidenKur, dene, baslat, agNotu, durumYazBir, baslatSebep, surumler, kilitKalkti, kurulum, kat }) {
   const dlg = useDiyalog(), saglikNokta = useSaglikNokta(t.id)
   const fabrika = useFabrika(t, d, b, say)
   const [kayitlar, setKayitlar] = useState(null), sec = useSurumSec({ surumler, say })
@@ -174,7 +174,7 @@ export function TahtaDetay({ t, d, b, kasa, ayar, adlar, schools, say, geri, sil
         {!kalkiyor && <div className="kp-satirlar" style={{ marginBottom: 14 }}><UzakSatir t={t} d={d} b={b} kasa={kasa} say={say} /></div>}
 
         <DetaySekmeler nokta={{ durum: saglikNokta, guncelle: (uyg && uyg.tur === 'uyari') || (d.betik && d.betik.pardus > 0) ? 'uyari' : null }}>
-        <SaglikBolum kimlik={t.id} ad={t.ad} sogut={() => saglikGetir('sogutma')} sogutSebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !sogutmaDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Tahta kilitliyken yapılır' : null} getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
+        <SaglikBolum uyarilar={uyarilar} kimlik={t.id} ad={t.ad} sogut={() => saglikGetir('sogutma')} sogutSebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !sogutmaDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : d.kilitli === false ? 'Tahta kilitliyken yapılır' : null} getir={saglikGetir} sebep={!bagli(d) ? 'Tahta açık ve bağlı olmalı' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce uygulamayı güncelleyin' : null} />
         <TahtaAyarBolum t={t} d={d} b={b} ayar={ayar} say={say} uyg={uyg} surum={d.surum || (ayar.surumler || {})[t.id]}
           guncelleme={<>
             {satir('yukle', 'yesil', uyg && uyg.tur === 'tamam' ? 'Uygulama güncel ✓' : 'Uygulamayı güncelle', sec.iniyor ? 'Paket indiriliyor…' : uyg && uyg.tur === 'tamam' ? uyg.alt + ' · göndermek gerekmez' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir', () => { if (!b) return say(t.ad + ': bağlı değil'); if (!sec.iniyor) sec.ac('Yalnız ' + t.ad + ' tahtasına gidecek.', guncelle, d.surum) }, 'sag')}

@@ -21,7 +21,7 @@ function Satir({ ikon, renk = '', ad, alt, f, ok = 'sag', kapali }) {
     </button>)
 }
 
-export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
+export function BetikDetay({ uyarilar, kat, kurulum, x, ad, acik, imSayi, surer, gonder, otoGiris, dosyaGonder, yokla, adDegistir, sil, geri, surumler, say, duzen, baslat, agNotu, karanlik, pardus, baslatSebep, basliyor, guc, kilitKur, depo, is, mesaj, istek, duzenAl, sifirla }) {
   const sec = useSurumSec({ surumler, say, accept: '.gz,.sh' }), [deneniyor, setDeneniyor] = useState(false), [tablo, setTablo] = useState(null), [mesgul, setMesgul] = useState('')
   const saglikNokta = useSaglikNokta('b:' + x.tahta), eski = !zilDestekli(x.betik), hedef = { ...x, ad }
   const kuruluyor = !!kurulum && kurulum.tur === 'suruyor' && acik !== true   // kurulumda betik susar, tahta kapalı değildir (v2.59)
@@ -71,7 +71,7 @@ export function BetikDetay({ kat, kurulum, x, ad, acik, imSayi, surer, gonder, o
 
         {/* Kilitli tahtanın ayrıntısıyla (Detay.jsx + TahtaAyar.jsx) aynı sekmeler, aynı sıra */}
         <DetaySekmeler nokta={{ durum: saglikNokta, guncelle: (uyg && uyg.tur === 'uyari') || pardus > 0 ? 'uyari' : null }}>
-        <SaglikBolum kimlik={'b:' + x.tahta} ad={ad} sogut={() => istek(x, ad, 'sogutma')} sogutSebep={sebep(sogutmaDestekli({ betik: x.betik }))} getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
+        <SaglikBolum uyarilar={uyarilar} kimlik={'b:' + x.tahta} ad={ad} sogut={() => istek(x, ad, 'sogutma')} sogutSebep={sebep(sogutmaDestekli({ betik: x.betik }))} getir={() => istek(x, ad, 'saglik')} sebep={sebep(saglikDestekli({ betik: x.betik }))} />
         <Bolum sekme="guncelle"><div className="kp-satirlar">
           <Satir ikon="yukle" renk="yesil" ad={uyg && uyg.tur === 'tamam' ? 'Uygulama güncel ✓' : 'Uygulamayı güncelle'} alt={sec.iniyor ? 'Paket indiriliyor…' : uyg && uyg.tur === 'tamam' ? uyg.alt + ' · göndermek gerekmez' : (uyg ? uyg.alt + ' · ' : '') + 'sürüm listeden seçilir'} kapali={surer || sec.iniyor} f={() => sec.ac('Yalnız ' + ad + ' tahtasına gidecek.', (f) => dosyaGonder(f, hedef), (surumler.find((s) => s.betik === x.betik) || {}).surum)} />
           {sec.el}
