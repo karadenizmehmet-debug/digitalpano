@@ -62,6 +62,7 @@ function sahteTahta({ kok, ad, panelAcik, sinirMs = 1500, durumMs = 800 }) {
       t.sinir.set(kimden, simdi)
       const mo = Math.random().toString(36).slice(2)
       t.oturumlar.set(kimden, { mo, sira: 0 })
+      if (t.kayipMerhaba > 0) { t.kayipMerhaba--; return }   // yanıt yolda kayboldu
       await gonder(kimden, merhabaYap({ tahta: tahtaId, surum: '9', meydanOkuma: mo, panelNonce: m.nonce }, k.gizli))
       await gonder(kimden, durum(mo))
       return
@@ -295,4 +296,26 @@ test('panelin yedek hat kutusu sessizce ölürse yeniden dinlenir (bilgisayar uy
   await bekle(100)
   const { b, bekleOlay } = izle(tahta, panel, s.kok, { sureler: { ...SURELER, kutuMs: 1200 } })
   try { await bekleOlay('baglandi', 12000); assert.ok(olu > 1) } finally { b.kapat(); kapali.b.kapat(); tahta.durdur(); globalThis.fetch = asil }
+})
+
+test('v2.87: bağlantı doğruluğu', async (t) => {
+  const s = await pipingSunucu(), panel = anahtarUret()
+  t.after(() => s.kapat())
+  await t.test('ilk merhaba yolda kaybolursa tahta "ulaşılamıyor" yazılmaz, yeniden sorulur', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'kayipm', panelAcik: panel.acik })
+    tahta.kayipMerhaba = 1
+    tahta.baslat()
+    const { b, olaylar, bekleOlay } = izle(tahta, panel, s.kok)
+    try { await bekleOlay('baglandi', 9000); assert.ok(!olaylar.includes('hata:ulasilamadi')) } finally { b.kapat(); tahta.durdur() }
+  })
+  await t.test('sessiz kalan tahta yoklanır: kapalıysa kopar, açıksa bağlantı sürer', async () => {
+    const tahta = sahteTahta({ kok: s.kok, ad: 'sessiz', panelAcik: panel.acik, durumMs: 600000 }); tahta.baslat()
+    const { b, olaylar, bekleOlay } = izle(tahta, panel, s.kok, { sureler: { ...SURELER, sessizlikMs: 60000, yoklaSonraMs: { p2p: 800, role: 800 }, yoklaMs: { p2p: 700, role: 700 } } })
+    try {
+      await bekleOlay('baglandi'); await bekle(3500)
+      assert.ok(!olaylar.includes('koptu')); assert.ok(tahta.komutlar.includes('durum'))
+      const bas = Date.now(); tahta.durdur()
+      await bekleOlay('koptu', 5000); assert.ok(Date.now() - bas < 3000)
+    } finally { b.kapat(); tahta.durdur() }
+  })
 })

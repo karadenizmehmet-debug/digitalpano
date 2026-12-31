@@ -3,6 +3,7 @@
 // Ayar eşitlemez, Firestore'a yazmaz. Göreceği tahtaları ve izinlerini yönetici kendi kaydına yazar (tahta/panelYetki.js).
 import { useEffect, useRef, useState } from 'react'
 import { tahtaBaglan } from '../tahta/baglanti.js'
+import { baglanmaGecikmesi, sonAcikMi, sonAcikYaz } from '../tahta/sonAcik.js'
 import { yetkiliBilir } from '../tahta/panelYetki.js'
 import { BASLATMA_MS, SEBEP_YAZI, baslatilabilir, baslatmaPlani } from '../tahta/uyandir.js'
 import { acanYazi, kalanYazi } from '../tahta/usb.js'
@@ -16,7 +17,11 @@ const ESKI = { tur: 'uyari', baslik: 'Güncelleme gerekli', alt: 'Bu tahta yetki
 // Görünmez bağlantı: tahta başına bir tane
 function Bag({ t, sira, yetki, kayit, durumYaz }) {
   useEffect(() => {
-    const k = tahtaBaglan(t, { gizli: yetki.gizli, belge: yetki.belge, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => durumYaz(t.id, (x) => olayDurumu(x, o)) })
+    const oncelikli = sonAcikMi(t.id)
+    const k = tahtaBaglan(t, { gizli: yetki.gizli, belge: yetki.belge, oncelikli, gecikmeMs: baglanmaGecikmesi(sira, oncelikli), olay: (o) => {
+      if (o.tur === 'baglandi' || o.tur === 'hata') sonAcikYaz(t.id, o.tur === 'baglandi')
+      durumYaz(t.id, (x) => olayDurumu(x, o))
+    } })
     kayit(t.id, k)
     return () => { k.kapat(); kayit(t.id, null) }
   }, [t.peerId, t.acikAnahtar, yetki.no, yetki.gizli])

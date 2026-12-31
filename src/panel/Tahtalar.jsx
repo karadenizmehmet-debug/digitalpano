@@ -3,11 +3,12 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { setUserTahtaListe, listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
+import { selamTara, betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
 import { tahtaBaglan } from '../tahta/baglanti.js'
+import { baglanmaGecikmesi, sonAcikMi, sonAcikYaz } from '../tahta/sonAcik.js'
 import { duzenTemiz, tahtaAdiTemiz } from '../tahta/protokol.js'
 import { duzenKaydet, simgeSayisi, kilitIsDurumu, okulImleri, duzenBekletici, duzenBekletme, duzenYazi, duzenModuOku, gidecekDuzen, gonderilirDuzen, kayitliDuzen } from '../tahta/betik.js'
 import { iptalBirlesik, kalanYazi, acanYazi, usbGorulmeIsle, manifestoYap } from '../tahta/usb.js'
@@ -108,8 +109,10 @@ function TahtaBag({ t, sira, kasa, ayar, schools, kayit, durumYaz, denendi }) {
     try { await tahtaAyarIslem((g) => usbGorulmeIsle(g, t, liste)) } catch (e) {}
   }
   useEffect(() => {
-    // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar.
-    const k = tahtaBaglan(t, { gizli: kasa.gizli, gecikmeMs: Math.min(sira, 30) * 600, olay: (o) => {
+    // Tahtalar sırayla başlar: hepsi aynı anda yanıt verince yedek hattaki panel kutusunda çakışırlar. Son açık bilinenler önce.
+    const oncelikli = sonAcikMi(t.id)
+    const k = tahtaBaglan(t, { gizli: kasa.gizli, oncelikli, gecikmeMs: baglanmaGecikmesi(sira, oncelikli), olay: (o) => {
+      if (o.tur === 'baglandi' || o.tur === 'hata') sonAcikYaz(t.id, o.tur === 'baglandi')
       if (o.tur === 'durum') { sonDurum.current = o.durum; esitle(o.durum); usbIsle(o.durum.usb); duzenIsle(o.durum) }
       if (o.tur === 'baglandi' || o.tur === 'hata') denendi(son.current.t, o.tur === 'baglandi')
       durumYaz(t.id, (x) => olayDurumu(x, o))
@@ -428,26 +431,36 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
     const f = () => { if (document.visibilityState === 'visible' && Date.now() - son > 60000) { son = Date.now(); betikYukle() } }
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
   }, [betikBekler, okul])
-  const selamSirasi = useRef(0), kapatilan = useRef({}), sessiz = useRef({})
+  const kapatilan = useRef({}), sessiz = useRef({})
   useEffect(() => {
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
     if (!l.length || sekme !== 'tahta') return
-    let bitti = false, erken = null
-    // Tek yanıtsız yoklama tahtanın kapalı olduğunu göstermez (v2.41.2): dinleyici o an yeniden bağlanıyor olabilir.
-    // Yanıt vermeyenler tur başına 3 kez daha, 20 sn arayla sorulur.
-    const sor = async (hedef = l, kalan = 3) => {
-      if (document.visibilityState !== 'visible') return
-      const n = ++selamSirasi.current
-      const r = await zilCal(okul, hedef, { govde: 'selam', sureMs: 8000 })
-      if (bitti || n !== selamSirasi.current) return
-      sessiz.current = sessizSay(sessiz.current, r)
-      const sonuc = selamSonucu(r, betikler, Date.now(), kapatilan.current, sessiz.current, betikRef.current.acik)
-      setBetikAcik((x) => ({ ...x, ...sonuc }))
-      const yok = hedef.filter((t) => r[t] !== true)
-      if (yok.length && kalan) erken = setTimeout(() => sor(yok, kalan - 1), 20000)
+    // Yanıtlar geldikçe yazılır (v2.87). Tek yanıtsız yoklama tahtanın kapalı olduğunu göstermez: dinleyici o an meşgul olabilir;
+    // 10 sn sonra yeniden sorulur, art arda 2 yanıtsız yoklama kapalı sayılır. Sayfaya dönünce beklemeden sorulur.
+    let bitti = false, uyan = null
+    const uyu = (ms) => new Promise((r) => { const z = setTimeout(r, ms); uyan = () => { clearTimeout(z); r() } })
+    const gorunur = () => document.visibilityState === 'visible'
+    const biri = (t, ok) => {
+      if (bitti) return
+      sonAcikYaz(paketKimligi(okul, t), ok)
+      sessiz.current = sessizSay(sessiz.current, { [t]: ok })
+      setBetikAcik((x) => ({ ...x, ...selamSonucu({ [t]: ok }, betikler, Date.now(), kapatilan.current, sessiz.current, x) }))
     }
-    sor(); const z = setInterval(() => { clearTimeout(erken); sor() }, 90000)
-    return () => { bitti = true; clearInterval(z); clearTimeout(erken) }
+    const oncelik = (t) => (sonAcikMi(paketKimligi(okul, t)) ? 1.5 : 0.8), sirali = l.slice().sort((a, b) => oncelik(b) - oncelik(a))
+    const dongu = async () => {
+      while (!bitti) {
+        if (gorunur()) {
+          await selamTara(okul, sirali, { biri, oncelik })
+          const yok = l.filter((t) => sessiz.current[t] === 1)
+          if (yok.length && !bitti) { await uyu(10000); if (!bitti && gorunur()) await selamTara(okul, yok, { biri, oncelik }) }
+        }
+        if (!bitti) await uyu(30000)
+      }
+    }
+    dongu()
+    const don = () => { if (gorunur() && uyan) uyan() }
+    document.addEventListener('visibilitychange', don)
+    return () => { bitti = true; if (uyan) uyan(); document.removeEventListener('visibilitychange', don) }
   }, [betikler, sekme, okul])
   // Açık betikli tahtanın MAC adresi ve ağı (v2.41): panel açılışı başına tahta başına bir kez yedek hattan sorulur.
   // Firestore'a yalnız değişince yazılır.

@@ -2,6 +2,7 @@
 // Panel okulun ayar paketini imzalar ve Firestore'a (betikPaket/<okul>) yazar. Tahtadaki betik (2.5.0+) açılışta bir kez
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
+import { yerAl, yerBirak } from './hatSirasi.js'
 import { imzala } from './imza.js'
 import { SIFIR_ADIMLARI, SIFIR_BETIK, AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
@@ -134,9 +135,10 @@ async function siraIle(ad, f) {
   const once = ZIL_SIRA.get(ad) || Promise.resolve(), is = once.then(f, f)
   ZIL_SIRA.set(ad, is); try { return await is } finally { if (ZIL_SIRA.get(ad) === is) ZIL_SIRA.delete(ad) }
 }
-export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek', carpMs = 800 } = {}) {
+export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek', carpMs = 800, oncelik = 2, biri = null } = {}) {
   const sonuc = {}, kuyruk = tahtalar.filter(tahtaKimligi)
   const bir = (t) => siraIle(okul + '--' + t, async () => {
+    await yerAl(typeof oncelik === 'function' ? oncelik(t) : oncelik)
     const ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs)
     try {
       let r = null
@@ -148,11 +150,21 @@ export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs 
       }
       if (!r.ok) { sonuc[t] = false; return }
       await r.text(); sonuc[t] = true
-    } catch (e) { sonuc[t] = false } finally { clearTimeout(z) }
+    } catch (e) { sonuc[t] = false } finally { clearTimeout(z); yerBirak(); if (biri) biri(t, sonuc[t]) }
   })
   const isci = async () => { while (kuyruk.length) await bir(kuyruk.shift()) }
   await Promise.all(Array.from({ length: Math.min(ayni, kuyruk.length) }, isci))
   return sonuc
+}
+
+// Kilitsiz tahtalar açık mı (v2.87)? Her sonuç geldikçe biri(tahta, açık) ile bildirilir, kapalıların süresi beklenmez.
+// İkinci tur: fişi çekilen tahtanın eski dinlemesi yedek hatta kısa süre açık kalır ve ilk selamı yutar, tahta açık sanılır.
+// İkinci selamı yalnız gerçekten dinleyen tahta alır.
+export const SELAM_MS = 5000
+export async function selamTara(okul, tahtalar, { biri = () => {}, sureMs = SELAM_MS, ...ek } = {}) {
+  const sor = (l, f) => zilCal(okul, l, { govde: 'selam', sureMs, oncelik: 0.8, ...ek, biri: f })
+  const r = await sor(tahtalar, biri), acik = Object.keys(r).filter((t) => r[t])
+  return { ...r, ...(await sor(acik, (t, v) => { if (!v) biri(t, false) })) }
 }
 
 // Uzaktan başlatma (v2.41, betik 2.9.0+): "wol <imzalı istek>" zili. Tahta kendi MAC/ağ bilgisini tek kullanımlık yanıt
@@ -327,7 +339,9 @@ export const sessizSay = (sessiz, r) => ({ ...sessiz, ...Object.fromEntries(Obje
 export const selamSonucu = (r, betikler, simdi = Date.now(), kapatilan = {}, sessiz = {}, onceki = {}) => Object.fromEntries(Object.keys(r).map((t) => {
   const x = betikler.find((b) => b.tahta === t), yeni = !!x && !!x.zaman && Math.abs(simdi - x.zaman) < YENI_GORULEN_MS && !(kapatilan[t] >= x.zaman) && !(sessiz[t] >= SESSIZ_KAPALI)
   const kalsin = onceki[t] === true && !(sessiz[t] >= SESSIZ_KAPALI) && !(simdi - kapatilan[t] < YENI_GORULEN_MS)
-  return [t, r[t] === true || kalsin ? true : yeni ? undefined : false]
+  // Hiç bilinmeyen tahta ilk yanıtsız yoklamada "Kapalı" yazılmaz (v2.87): meşgul olabilir, ikinci yoklama beklenir.
+  const ilk = onceki[t] === undefined && sessiz[t] === 1 && !(simdi - kapatilan[t] < YENI_GORULEN_MS)
+  return [t, r[t] === true || kalsin ? true : yeni || ilk ? undefined : false]
 }))
 
 // Gönderilen işin durumu (v2.54). Panel son gönderdiği paketi ayar.betikGonderim[<okul> | <okul>--<tahta>] = { surum, zaman, yazi }'da saklar;
