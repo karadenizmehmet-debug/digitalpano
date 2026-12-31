@@ -201,7 +201,7 @@ function tarayiciSiniri(azami = 6) {
     acik++
     let bitti = false; const bir = () => { if (!bitti) { bitti = true; birak() } }
     if (s) s.addEventListener('abort', bir)
-    try { const r = await fetch(adres, o), t = r.text.bind(r); r.text = () => t().finally(bir); if (!r.ok) bir(); return r } catch (e) { bir(); throw e }
+    try { const r = await fetch(adres, o); return new Response(r.body.pipeThrough(new TransformStream({ flush: bir })), { status: r.status }) } catch (e) { bir(); throw e }
   }
   return () => { globalThis.fetch = fetch }
 }

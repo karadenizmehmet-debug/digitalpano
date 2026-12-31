@@ -3,7 +3,7 @@
 // v2.5 "Sade Kurumsal" arayüz: kabuk + Tahtalar burada; ayrıntı, öğretmenler, USB, ayarlar ve kasa kp/ altında.
 import { useEffect, useRef, useState } from 'react'
 import { setUserTahtaListe, listenTahtalar, saveTahtalar, listenTahtaAyar, listenBasvurular, tahtaAyarIslem, betikDurumlari, betikPaketYaz, betikTahtaSil } from '../lib/firebase.js'
-import { selamTara, betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
+import { selamTara, betikDosyaSurum, betikDosyasiAyikla, istekGonder, mesajGonder, bekleyenGonderim, yenidenZil, zilBitti, SELAM_BOS_MS, SELAM_SABIR_MS, SESSIZ_KAPALI, betikIsDurumu, adKimligi, betikAdPaketi, betikDuzenPaketi, duzenKimligi, betikAdi, betikTur, durumCoz, gidecekAdlar, gucGonder, paketKimligi, wolDestekli, wolGonder, zilCal, zilDestekli, modAyir, modFarki, selamSonucu, sessizSay, bekleyenKilit, kilitKimligi, kilitKurulumDurumu, kilitKaldirmaDurumu } from '../tahta/betikOkul.js'
 import { kasaKilitle } from '../tahta/kasa.js'
 import { kimlikIzi } from '../tahta/kimlik.js'
 import { YENI_TAHTA_ADI, adlariDegistir, esitlemeler, ekranAyari, kurulumBilgisiCoz, kurulumMetniMi, tahtaAyarTasi, yenidenKurulumTasi } from '../tahta/onay.js'
@@ -436,23 +436,32 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
     const l = betikler.filter((x) => zilDestekli(x.betik)).map((x) => x.tahta)
     if (!l.length || sekme !== 'tahta') return
     // Yanıtlar geldikçe yazılır (v2.87). Tek yanıtsız yoklama tahtanın kapalı olduğunu göstermez: dinleyici o an meşgul olabilir;
-    // 10 sn sonra yeniden sorulur, art arda 2 yanıtsız yoklama kapalı sayılır. Sayfaya dönünce beklemeden sorulur.
+    // yeniden sorulur (bu açılışta yanıt vermiş tahta 10 sn, ötekiler 1,5 sn sonra), art arda 2 yanıtsız yoklama kapalı sayılır. Sayfaya dönünce beklemeden sorulur.
     let bitti = false, uyan = null
+    // Bu cihazda en son açık görülmemiş tahta ilk yanıtsız yoklamada kapalı yazılır (v2.88), ardından bir kez daha sorulup doğrulanır.
+    const gorulen = new Set(), dogrula = new Set()
+    for (const t of l) if (!sonAcikMi(paketKimligi(okul, t)) && !sessiz.current[t]) dogrula.add(t)
     const uyu = (ms) => new Promise((r) => { const z = setTimeout(r, ms); uyan = () => { clearTimeout(z); r() } })
     const gorunur = () => document.visibilityState === 'visible'
     const biri = (t, ok) => {
       if (bitti) return
+      if (ok) gorulen.add(t)
       sonAcikYaz(paketKimligi(okul, t), ok)
       sessiz.current = sessizSay(sessiz.current, { [t]: ok })
+      if (ok) dogrula.delete(t)
+      else if (dogrula.has(t)) sessiz.current = { ...sessiz.current, [t]: Math.max(sessiz.current[t], SESSIZ_KAPALI) }
       setBetikAcik((x) => ({ ...x, ...selamSonucu({ [t]: ok }, betikler, Date.now(), kapatilan.current, sessiz.current, x) }))
     }
-    const oncelik = (t) => (sonAcikMi(paketKimligi(okul, t)) ? 1.5 : 0.8), sirali = l.slice().sort((a, b) => oncelik(b) - oncelik(a))
+    const oncelik = (t) => (sonAcikMi(paketKimligi(okul, t)) ? 1.5 : 0.8), bosMs = (t) => (oncelik(t) > 1 ? SELAM_SABIR_MS : SELAM_BOS_MS), sirali = l.slice().sort((a, b) => oncelik(b) - oncelik(a))
     const dongu = async () => {
       while (!bitti) {
         if (gorunur()) {
-          await selamTara(okul, sirali, { biri, oncelik })
-          const yok = l.filter((t) => sessiz.current[t] === 1)
-          if (yok.length && !bitti) { await uyu(10000); if (!bitti && gorunur()) await selamTara(okul, yok, { biri, oncelik }) }
+          await selamTara(okul, sirali, { biri, oncelik, bosMs })
+          for (const [ms, uyar] of [[1500, (t) => !gorulen.has(t)], [10000, (t) => gorulen.has(t)]]) {
+            const yok = l.filter((t) => (sessiz.current[t] === 1 || dogrula.has(t)) && uyar(t))
+            dogrula.clear()
+            if (yok.length && !bitti) { await uyu(ms); if (!bitti && gorunur()) await selamTara(okul, yok, { biri, oncelik, bosMs }) }
+          }
         }
         if (!bitti) await uyu(30000)
       }
@@ -472,15 +481,21 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
   const [betikDepo, setBetikDepo] = useState({})   // tahtada bekleyen kilit paketinin sürümü (v2.44)
   const agSorulan = useRef({}), [betikBaslat, setBetikBaslat] = useState({}), betikRef = useRef({})
   betikRef.current = { acik: betikAcik, baslat: betikBaslat }
+  // Arka plandaki bilgi soruları Yenile'de ve okul değişince kesilir (v2.88): durum yoklaması bağlantı beklemesin.
+  const arka = useRef(null)
+  if (!arka.current) arka.current = new AbortController()
+  const arkaKes = () => { arka.current.abort(); arka.current = new AbortController() }
+  useEffect(() => arkaKes, [okul])
   useEffect(() => {
     if (!kasa || !ayarGeldi.current) return
     const l = betikler.filter((x) => wolDestekli(x.betik) && betikAcik[x.tahta] === true && !(Date.now() - agSorulan.current[paketKimligi(okul, x.tahta)] < 600000))   // 10 dk'da bir (v2.72): yeni "Tahta takıldı" bildirimi için; yanıt hattı, Firestore değil
     if (!l.length) return
+    const sinyal = arka.current.signal
     l.forEach((x) => { agSorulan.current[paketKimligi(okul, x.tahta)] = Date.now() })
     ;(async () => {
       const d = {}
       for (const x of l) {
-        const k = paketKimligi(okul, x.tahta), { bilgi, is } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli })
+        const k = paketKimligi(okul, x.tahta), { bilgi, is } = await wolGonder({ okul, tahta: x.tahta, gizli: kasa.gizli, arka: sinyal })
         if (is && is.pardus !== undefined) setPardusSayi((y) => ({ ...y, [x.tahta]: is.pardus }))
         if (is && is.takildi) setTakildi((y) => ({ ...y, [x.tahta]: is.takildi }))
         if (is && is.ani) setAniKap((y) => ({ ...y, [x.tahta]: is.ani }))
@@ -507,7 +522,7 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
         if (!bas[t] || (b && b.zaman > bas[t].zaman)) { bas[t] = { zaman: b ? b.zaman : 0, ilk: Date.now() }; okundu[t] = 0 }
         const gecen = Date.now() - bas[t].ilk
         if (gecen > 3 * 3600000) continue
-        const r = await wolGonder({ okul, tahta: t, gizli: kasa.gizli })
+        const r = await wolGonder({ okul, tahta: t, gizli: kasa.gizli, arka: arka.current.signal })
         if (bitti) return
         if (r.is) {
           setCanli((y) => ({ ...y, [t]: { ...r.is, zilBitti: zilBitti(calinan[t], b) } })); setBetikAcik((y) => ({ ...y, [t]: true }))
@@ -1015,7 +1030,7 @@ function Uygulama({ users, schools, say, msg, surum, dark, temaDegistir, paylas,
     ['Güç', [secimKapali.length && { ad: 'Kapalı olanları başlat', alt: secimKapali.length + ' tahta uzaktan açılabilir', ikon: 'guc', f: () => baslat(secimKapali) }, { ad: 'Yeniden başlat', ikon: 'yenile', f: secimIsi('yeniden-baslat') }, { ad: 'Kapat', ikon: 'guc', renk: 'kirmizi', f: secimIsi('kapat') }]]
   ]
 
-  const yenile = () => { setDurumlar({}); setYenileTur((x) => x + 1) }
+  const yenile = () => { arkaKes(); setDurumlar({}); setYenileTur((x) => x + 1) }
   // Sağlık (v2.64): yalnız açık ve güncel tahtalara sorulur
   const saglikTahtalari = () => [
     ...buOkul.map((t) => { const d = dur(t.id); return { id: t.id, ad: t.ad, kat: katYazi(ayar, t.id), sebep: !bagli(d) ? 'Kapalı ya da bağlı değil' : !saglikDestekli({ kilit: d.surum || '', betik: d.betik && d.betik.surum }) ? 'Önce güncelleyin' : null,

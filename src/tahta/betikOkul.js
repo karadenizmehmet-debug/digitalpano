@@ -3,6 +3,7 @@
 // okur, imzayı openssl ile denetler, sürüm yeniyse bir kez uygular, sonucu betikDurum/<okul>--<tahta>'ya yazar.
 // Saf mantık: paket gövdesi, imza, kurulum dosyasına okul bilgisini gömme, durum satırları.
 import { yerAl, yerBirak } from './hatSirasi.js'
+import { teslimEdildi } from './teslim.js'
 import { imzala } from './imza.js'
 import { SIFIR_ADIMLARI, SIFIR_BETIK, AZAMI_UYANDIR, BETIK_ADIMLARI, macGecerli, DUZEN_MODLARI, duzenTemiz, yerImleriTemiz } from './protokol.js'
 
@@ -135,7 +136,7 @@ async function siraIle(ad, f) {
   const once = ZIL_SIRA.get(ad) || Promise.resolve(), is = once.then(f, f)
   ZIL_SIRA.set(ad, is); try { return await is } finally { if (ZIL_SIRA.get(ad) === is) ZIL_SIRA.delete(ad) }
 }
-export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek', carpMs = 800, oncelik = 2, biri = null } = {}) {
+export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs = 9000, ayni = 4, kok = ZIL_KOK, govde = 'cek', carpMs = 800, oncelik = 2, bosMs = 0, biri = null } = {}) {
   const sonuc = {}, kuyruk = tahtalar.filter(tahtaKimligi)
   const bir = (t) => siraIle(okul + '--' + t, async () => {
     await yerAl(typeof oncelik === 'function' ? oncelik(t) : oncelik)
@@ -149,7 +150,7 @@ export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs 
         if (ac.signal.aborted) break
       }
       if (!r.ok) { sonuc[t] = false; return }
-      await r.text(); sonuc[t] = true
+      sonuc[t] = await teslimEdildi(r, ac, typeof bosMs === 'function' ? bosMs(t) : bosMs)
     } catch (e) { sonuc[t] = false } finally { clearTimeout(z); yerBirak(); if (biri) biri(t, sonuc[t]) }
   })
   const isci = async () => { while (kuyruk.length) await bir(kuyruk.shift()) }
@@ -160,11 +161,12 @@ export async function zilCal(okul, tahtalar, { getir = globalThis.fetch, sureMs 
 // Kilitsiz tahtalar açık mı (v2.87)? Her sonuç geldikçe biri(tahta, açık) ile bildirilir, kapalıların süresi beklenmez.
 // İkinci tur: fişi çekilen tahtanın eski dinlemesi yedek hatta kısa süre açık kalır ve ilk selamı yutar, tahta açık sanılır.
 // İkinci selamı yalnız gerçekten dinleyen tahta alır.
-export const SELAM_MS = 5000
+// bosMs (v2.88): dinleyen yoksa bu kadar beklenir; ikinci tur açık diyenleri sorduğu için daha sabırlıdır.
+export const SELAM_MS = 5000, SELAM_BOS_MS = 500, SELAM_SABIR_MS = 1500
 export async function selamTara(okul, tahtalar, { biri = () => {}, sureMs = SELAM_MS, ...ek } = {}) {
-  const sor = (l, f) => zilCal(okul, l, { govde: 'selam', sureMs, oncelik: 0.8, ...ek, biri: f })
+  const sor = (l, f, bos) => zilCal(okul, l, { govde: 'selam', sureMs, oncelik: 0.8, bosMs: SELAM_BOS_MS, ...ek, ...bos, biri: f })
   const r = await sor(tahtalar, biri), acik = Object.keys(r).filter((t) => r[t])
-  return { ...r, ...(await sor(acik, (t, v) => { if (!v) biri(t, false) })) }
+  return { ...r, ...(await sor(acik, (t, v) => { if (!v) biri(t, false) }, { bosMs: SELAM_SABIR_MS })) }
 }
 
 // Uzaktan başlatma (v2.41, betik 2.9.0+): "wol <imzalı istek>" zili. Tahta kendi MAC/ağ bilgisini tek kullanımlık yanıt
@@ -178,8 +180,14 @@ export function wolIstegi({ okul, tahta, macler = [], zaman = Date.now() }, gizl
   return { yanit, govde: 'wol ' + JSON.stringify(imzala({ t: 'betik-wol', okul, tahta, macler, yanit, zaman }, gizli)) }
 }
 // Dönen: { teslim, bilgi: { mac, ip, wol, sayi } | null }. Yanıt imzasızdır (tahtanın anahtarı yok): yalnız MAC/ağ için kullanılır.
-export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, sureMs }) {
-  const { teslim, b } = await yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs })
+// arka (v2.88): AbortSignal. Kendiliğinden bilgi soruları birer birer ve en son sırada gider: her biri yanıtı beklerken bir bağlantı
+// tutar, birkaçı birikince tarayıcının 6 bağlantısı dolar ve Yenile saniyelerce bekler. Kesilince bağlantı hemen boşalır.
+let arkaSira = Promise.resolve()
+export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, sureMs, arka = null }) {
+  const sor = () => (arka && arka.aborted ? { teslim: false, b: null } : yanitliZil({ okul, tahta, ...wolIstegi({ okul, tahta, macler }, gizli), getir, kok, sureMs, sinyal: arka, ...(arka ? { zil: { oncelik: 0.4, bosMs: SELAM_SABIR_MS } } : {}) }))
+  const is_ = arka ? arkaSira.then(sor) : sor()
+  if (arka) arkaSira = is_.catch(() => {})
+  const { teslim, b } = await is_
   const bilgi = b && macGecerli(b.mac) ? { mac: b.mac, ip: typeof b.ip === 'string' ? b.ip : null, wol: ['acik', 'destek-yok', 'hata'].includes(b.wol) ? b.wol : null, sayi: Number.isInteger(b.sayi) ? b.sayi : 0, depo: surumMu(b.depo) ? b.depo : null } : null
   const i = b && b.is && typeof b.is === 'object' ? b.is : null, sayi = (v) => (Number.isInteger(v) ? v : null)
   return { teslim, bilgi, is: i ? { suruyor: i.suruyor === true, ...(typeof i.karanlik === 'boolean' ? { karanlik: i.karanlik } : {}), ...(Number.isInteger(i.pardus) && i.pardus >= 0 ? { pardus: i.pardus } : {}), ...(i.takildi && typeof i.takildi === 'object' ? { takildi: i.takildi } : {}), ...(Array.isArray(i.ani) ? { ani: i.ani.filter(Number.isInteger).slice(-10) } : {}), yuzde: i.yuzde >= 0 && i.yuzde <= 100 ? sayi(i.yuzde) : null, paket: sayi(i.paket), tahtaPaket: sayi(i.tahtaPaket) } : null }
@@ -187,13 +195,14 @@ export async function wolGonder({ okul, tahta, macler = [], gizli, getir, kok, s
 // İmzalı zili gönderir, tahtanın tek kullanımlık yanıt kutusuna yazdığını bekler. b: yanıt nesnesi ya da null.
 // israrMs (v2.70.2): tahta o sırada başka bir isteği yürütüyorsa zil alınmaz; bu süre boyunca yeniden denenir. Aynı istek iki kez ulaşsa da
 // tahta bir kez uygular (tek kullanımlık yanıt numarası).
-async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000, israrMs = 0, araMs = 2000 }) {
+async function yanitliZil({ okul, tahta, yanit, govde, getir = globalThis.fetch, kok = ZIL_KOK, sureMs = 15000, azami = 1000, israrMs = 0, araMs = 2000, sinyal = null, zil = {} }) {
   const bas = Date.now(), ac = new AbortController(), z = setTimeout(() => ac.abort(), sureMs + israrMs)
+  if (sinyal) sinyal.addEventListener('abort', () => ac.abort())
   const bekle = (async () => {
     const r = await getir(kok + 'tahta-ayar-yanit/' + yanit, { signal: ac.signal })
     return r.ok ? JSON.parse((await r.text()).slice(0, azami)) : null
   })().catch(() => null)
-  const cal = async () => (await zilCal(okul, [tahta], { getir, govde, kok, carpMs: Math.min(800, araMs) }))[tahta] === true
+  const cal = async () => (await zilCal(okul, [tahta], { getir, govde, kok, carpMs: Math.min(800, araMs), ...zil }))[tahta] === true
   let teslim = await cal()
   while (!teslim && Date.now() - bas < israrMs) { await new Promise((r) => setTimeout(r, araMs)); teslim = await cal() }
   if (!teslim) ac.abort()

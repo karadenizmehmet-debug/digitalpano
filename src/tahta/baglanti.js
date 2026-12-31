@@ -7,6 +7,7 @@ import { komutYap } from './protokol.js'
 import { yetkiliKomutZarfi } from './yetkili.js'
 import { kimlikIsteYap, kimlikKartiDogrula, kimlikKutusu } from './kimlik.js'
 import { yerAl, yerBirak } from './hatSirasi.js'
+import { teslimEdildi } from './teslim.js'
 import { ROLE_KOK, ROLE_ONEK, yeniKutu, zarfYap, zarfCoz } from './role.js'
 
 const PARCA = 256 * 1024
@@ -109,15 +110,17 @@ function roleBirak(kok, peerId, f) {
 // Aynı tahta kutusuna aynı anda tek gönderici olabilir (Piping Server 400 döner): zaman aşımı ve yeniden denemeyle gönder.
 // Sunucu 200'ü alıcı gelmeden döner; mesaj ancak yanıt gövdesi bitince teslim edilmiştir. Gövde beklenmezse kapalı
 // tahtaya giden her istek bağlantıyı açık tutar ve birkaçı paneli kilitler.
-async function roleGonder(adres, govde, sinirMs, oncelik = 1, gecerli = () => true) {
+// bosMs verilirse karşıda dinleyen olmadığı anlaşılınca süre beklenmez (teslim.js).
+async function roleGonder(adres, govde, sinirMs, oncelik = 1, gecerli = () => true, bosMs = 0) {
   for (let d = 0; d < 5; d++) {
     await yerAl(oncelik)
     const ac = new AbortController(), z = setTimeout(() => ac.abort(), sinirMs)
     try {
       if (!gecerli()) throw new Error('bağlantı kapandı')
       const r = await fetch(adres, { method: 'POST', body: govde, signal: ac.signal })
-      if (r.ok) { await r.text(); return }
+      if (r.ok) { if (await teslimEdildi(r, ac, bosMs)) return; throw new Error('dinleyen yok') }
     } catch (e) {
+      if (e.message === 'dinleyen yok') throw e
       if (ac.signal.aborted) throw new Error('tahta yanıt vermiyor')
       if (!gecerli()) throw e
     } finally { clearTimeout(z); yerBirak() }
@@ -134,9 +137,11 @@ export const BAGLANTI_SURELERI = {
   merhabaMs: 10000,      // yedek hatta merhaba beklemesi; istek teslim edildiyse bir kez daha sorulur
   gonderMs: 15000,       // yedek hatta tek gönderim, teslim edilene kadar (güncelleme parçasında 4 katı)
   baglanGonderMs: 4000,  // el sıkışma isteği: tahta kapalıysa bağlantıyı uzun tutmasın
+  bosMs: 1500,           // karşıda dinleyen yoksa el sıkışma ve kimlik isteğinde beklenen süre
+  varMiMs: 500,          // "dinleyen var mı" sorusunda; son açık bilinen tahtanın ilk sorusunda bosMs
   yanitMs: 30000,        // komut yanıtı
   sessizlikMs: 75000,    // bu kadar imzalı mesaj gelmezse bağlantı kopmuş sayılır
-  yoklaSonraMs: { p2p: 20000, role: 45000 },   // bu kadar sessizlikte tahta yoklanır (tahta 15 / 30 sn'de bir bildirir)
+  yoklaSonraMs: { p2p: 20000, role: 35000 },   // bu kadar sessizlikte tahta yoklanır (tahta 15 / 30 sn'de bir bildirir)
   yoklaMs: { p2p: 4000, role: 12000 },         // yoklamaya bu sürede yanıt gelmezse bağlantı kopmuş sayılır
   bekciMs: 5000,
   elSikisAraMs: 6000,    // tahta aynı göndericiden 5 sn'de bir 'baglan' kabul eder
@@ -243,7 +248,7 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     const k = { tur: 'role' }
     const f = (m) => { if (kanal === k) al(m) }
     kutu.dinleyiciler.set(tahta.peerId, f)
-    k.gonder = (m) => roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap(kutu.kutu, m), m.t === 'baglan' ? (deneme ? S.baglanTekrarMs : S.baglanGonderMs) : m.t === 'parca' ? S.gonderMs * 4 : S.gonderMs, m.t === 'baglan' ? (deneme ? 0.5 : oncelikli ? 1.5 : 1) : 2, () => kanal === k && !kapali)
+    k.gonder = (m, bosMs = 0) => roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap(kutu.kutu, m), m.t === 'baglan' ? (deneme ? S.baglanTekrarMs : S.baglanGonderMs) : m.t === 'parca' ? S.gonderMs * 4 : S.gonderMs, m.t === 'baglan' ? (deneme ? 0.5 : oncelikli ? 1.5 : 1) : 2, () => kanal === k && !kapali, m.t === 'baglan' ? S.bosMs : bosMs)
     k.kapat = () => roleBirak(roleSunucu, tahta.peerId, f)
     return k
   }
@@ -260,7 +265,7 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     try {
       const yanit = new Promise((coz) => { f = (m) => { if (m && m.t === 'kimlik') coz(m.zarf) } })
       kutu.dinleyiciler.set(kimden, f)
-      await roleGonder(roleSunucu + ROLE_ONEK + kimden, zarfYap(kutu.kutu, { t: 'kimlik-iste', zarf: kimlikIsteYap({ tahtaId: tahta.id, kutu: kutu.kutu }, gizli) }), S.kimlikMs, 0, () => !kapali && !bagli)
+      await roleGonder(roleSunucu + ROLE_ONEK + kimden, zarfYap(kutu.kutu, { t: 'kimlik-iste', zarf: kimlikIsteYap({ tahtaId: tahta.id, kutu: kutu.kutu }, gizli) }), S.kimlikMs, 0, () => !kapali && !bagli, S.bosMs)
       const kart = kimlikKartiDogrula(await Promise.race([yanit, new Promise((r) => { z = setTimeout(() => r(null), S.kimlikMs) })]), { tahtaId: tahta.id, kutu: kutu.kutu })
       const ayni = kart && kart.peerId === tahta.peerId && kart.acikAnahtar === tahta.acikAnahtar && kart.yardimciAcik === tahta.yardimciAcik
       if (kart && !ayni && kart.okul === tahta.okul && !kapali && !bagli) olay({ tur: 'kimlik', kart })
@@ -284,9 +289,22 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     bagliBekleyenler.clear()
   }
 
+  const p2pDenenir = () => p2p && Date.now() - p2pOlmadi > S.p2pAraMs
+  // Tahta açık mı (v2.88)? Doğrudan yol kapalı tahtayı ancak 5 sn'de anlar; bu arada yedek hatta kutusunu dinleyen var mı diye bakılır.
+  // Dinleyen yoksa hemen bildirilir, doğrudan yol yine de denenir. Gönderici adı panel biçiminde olmadığı için tahta mesajı yok sayar.
+  // Dönen: true (dinliyor) | false (dinleyen yok) | null (anlaşılamadı).
+  async function varMi() {
+    const bos = oncelikli && !deneme ? S.bosMs : S.varMiMs
+    try { await roleGonder(roleSunucu + ROLE_ONEK + tahta.peerId, zarfYap('yokla', { t: 'yokla' }), S.baglanGonderMs, deneme ? 0.5 : oncelikli ? 1.5 : 1, () => !kapali && !bagli, bos); return true } catch (e) {
+      if (e.message !== 'dinleyen yok') return null
+      if (!kapali && !bagli && !imzaHatasi) olay({ tur: 'hata', neden: 'ulasilamadi' })
+      return false
+    }
+  }
+
   // Bir deneme: önce doğrudan (PeerJS), olmazsa yedek hat. Başarılıysa kanal kurulu ve merhaba alınmış olur.
-  async function baglanDene() {
-    const dene = p2p && Date.now() - p2pOlmadi > S.p2pAraMs
+  async function baglanDene(var_) {
+    const dene = p2pDenenir()
     sunucudaYok = false
     if (dene) {
       const k = await p2pKanal()
@@ -296,6 +314,8 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
         if (kanal === k) { k.kapat(); kanal = null }
       }
     }
+    if (kapali) return false
+    if (var_ && (await var_) === false) return false   // az önce bakıldı: kutusunu dinleyen yok
     if (kapali) return false
     // Bağlantı sunucusu tahtayı tanımıyorsa büyük olasılıkla kapalıdır: yedek hat her seferinde değil, iki denemede bir sorulur.
     if (sunucudaYok && deneme > 1 && deneme % 2) return false
@@ -308,10 +328,12 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
 
   // Ana döngü: bağlan → kopana kadar bekle → yeniden bağlan. Bağlanamazsa artan aralıkla yeniden dene.
   ;(async () => {
+    let ilk = p2pDenenir() ? varMi() : null   // yanıt istemediği için sırayı beklemez
     if (gecikmeMs > 0) await uyu(gecikmeMs, true)
     while (!kapali) {
       let ok = false
-      try { ok = await baglanDene() } catch (e) { if (kanal) { kanal.kapat(); kanal = null } }   // beklenmeyen hata döngüyü öldürmesin
+      const var_ = ilk || (p2pDenenir() ? varMi() : null); ilk = null
+      try { ok = await baglanDene(var_) } catch (e) { if (kanal) { kanal.kapat(); kanal = null } }   // beklenmeyen hata döngüyü öldürmesin
       if (kapali) break
       if (ok && kanal) {
         deneme = 0
@@ -331,7 +353,7 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     if (yoklaniyor || kapali || !bagli || !kanal || aktariyor) return
     yoklaniyor = true
     const k = kanal, once = sonSinyal
-    komut('durum').catch(() => {})
+    komut('durum', undefined, 2 * S.bosMs).catch(() => {})   // dinleyen yoksa komut() bağlantıyı hemen koparır
     setTimeout(() => { yoklaniyor = false; if (kanal === k && bagli && !aktariyor && sonSinyal === once) koptu() }, S.yoklaMs[k.tur])
   }
   // Bekçi: uzun süre imzalı mesaj yoksa bağlantı kopmuş sayılır; yedek hatta oturum düşmesin diye arada 'durum' komutu.
@@ -347,7 +369,7 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     return new Promise((r) => { bagliBekleyenler.add(r); setTimeout(() => { bagliBekleyenler.delete(r); r(false) }, ms) })
   }
 
-  async function komut(adi, veri) {
+  async function komut(adi, veri, bosMs = 0) {
     if (kapali) throw new Error('bağlantı kapalı')
     if (!(await bagliBekle(S.komutBekleMs))) throw new Error('tahta bağlı değil')
     const k = kanal
@@ -355,7 +377,7 @@ export function tahtaBaglan(tahta, { gizli, belge = null, peerSunucu, roleSunucu
     const govde = sayac.govde(adi, veri)
     sonKomut = Date.now()
     const y = yanitBekle((g) => g.t === 'yanit' && g.sira === govde.sira)
-    try { const z = komutYap(govde, gizli); await k.gonder(belge ? yetkiliKomutZarfi(z, belge) : z) } catch (e) { y.iptal(); if (kanal === k) koptu(); throw e }
+    try { const z = komutYap(govde, gizli); await k.gonder(belge ? yetkiliKomutZarfi(z, belge) : z, bosMs) } catch (e) { y.iptal(); if (kanal === k) koptu(); throw e }
     try { return await y.soz } catch (e) {
       // Yanıt gelmediyse komut yolda kalmış ya da tahta oturumu düşmüş olabilir: bağlantı baştan kurulur.
       if (kanal === k && bagli) koptu()
