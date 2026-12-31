@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.77",
+      "betik": "2.28.0",
+      "boyut": 1505585,
+      "sha256": "0c368c0c2286e1c009978fd006f589f7229d4a755d5310e46c3d7cb986cd47fa",
+      "tarih": "31 Aralık 2026",
+      "not": "Sağ alttaki Dosya, Yansıt, Kilitle yenilendi; Tahta Ayar'da yer imleri iki kutuda"
+    },
+    {
       "surum": "1.0.76",
       "betik": "2.27.0",
       "boyut": 1503645,
@@ -15,14 +23,6 @@
       "sha256": "4470368d2bf2b0921c53e23887ba574422ecca32a6a9637230e25fb4250df363",
       "tarih": "31 Aralık 2026",
       "not": "Sınırlı panel kullanıcısı: idareciye seçilen tahta yetkileri"
-    },
-    {
-      "surum": "1.0.74",
-      "betik": "2.27.0",
-      "boyut": 1502140,
-      "sha256": "57a0ea365f16580775e475fe9b6d1bc4232b2cb9a40e04657e68570dae45ed13",
-      "tarih": "31 Aralık 2026",
-      "not": "Uzaktan ekran: dokunma düzeldi, yardım 60 saniyede reddedilmezse bağlanır"
     }
   ]
 }
