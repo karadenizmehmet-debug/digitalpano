@@ -1,7 +1,7 @@
 {
   "name": "dijital-pano",
   "private": true,
-  "version": "2.91.0",
+  "version": "2.91.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

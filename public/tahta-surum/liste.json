@@ -1,6 +1,14 @@
 {
   "surumler": [
     {
+      "surum": "1.0.84",
+      "betik": "2.31.1",
+      "boyut": 1513858,
+      "sha256": "19b3c9f0090327a2b25374ecee1a4a234b4578e692e02e215b279867e5e4da39",
+      "tarih": "31 Aralık 2026",
+      "not": "Ev Dizini ve Çöp açılışta yana kaymaz"
+    },
+    {
       "surum": "1.0.83",
       "betik": "2.31.0",
       "boyut": 1513441,
@@ -15,14 +23,6 @@
       "sha256": "11438f883ae546a9d6219875839a31747f13db47c193c1c6dce12bf47a30d5d9",
       "tarih": "31 Aralık 2026",
       "not": "Betikli tahta giriş ekranındayken de Arkada bağlan çalışır"
-    },
-    {
-      "surum": "1.0.81",
-      "betik": "2.30.0",
-      "boyut": 1512837,
-      "sha256": "ef4275d27de12caeabea74d529ada4ab5d1959f71691974b966b144fa33b7c56",
-      "tarih": "31 Aralık 2026",
-      "not": "Betikli tahtalarda da uzaktan kontrol: Yardım et ve Arkada bağlan"
     }
   ]
 }
